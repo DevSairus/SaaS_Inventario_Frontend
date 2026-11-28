@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { confirmDialog } from '../../utils/dialogs';
 
 const STAGE_TYPE_LABELS = { open: 'Abierta', won: 'Ganada', lost: 'Perdida' };
 const CHANNEL_LABELS = { whatsapp: 'WhatsApp', llamada: 'Llamada', email: 'Email' };
@@ -151,7 +152,7 @@ function StagesTab() {
   };
 
   const handleDelete = async (stage) => {
-    if (!window.confirm(`¿Eliminar la etapa "${stage.label}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la etapa "${stage.label}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await crmApi.removePipelineStage(stage.id);
       toast.success('Etapa eliminada');
@@ -309,7 +310,7 @@ function LossReasonsTab() {
   };
 
   const handleDelete = async (r) => {
-    if (!window.confirm(`¿Eliminar el motivo "${r.label}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar el motivo "${r.label}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await crmApi.removeLossReason(r.id);
       toast.success('Motivo eliminado');
@@ -401,7 +402,7 @@ function TemplatesTab() {
   };
 
   const handleDelete = async (t) => {
-    if (!window.confirm(`¿Eliminar la plantilla "${t.name}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la plantilla "${t.name}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await crmApi.removeMessageTemplate(t.id);
       toast.success('Plantilla eliminada');
@@ -572,7 +573,7 @@ function AutomationRulesTab() {
   };
 
   const handleDelete = async (rule) => {
-    if (!window.confirm(`¿Eliminar la automatización "${rule.name}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la automatización "${rule.name}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await crmApi.removeAutomationRule(rule.id);
       toast.success('Automatización eliminada');
@@ -938,7 +939,7 @@ function GoalsTab() {
   };
 
   const handleDelete = async (goal) => {
-    if (!window.confirm(`¿Desactivar la meta "${goal.name}"? El histórico de avance se conserva.`)) return;
+    if (!(await confirmDialog('El histórico de avance se conserva.', { title: `¿Desactivar la meta "${goal.name}"?`, confirmText: 'Desactivar', tone: 'danger' }))) return;
     try {
       await crmApi.removeGoal(goal.id);
       toast.success('Meta desactivada');

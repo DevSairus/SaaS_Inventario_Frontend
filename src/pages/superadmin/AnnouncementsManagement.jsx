@@ -1,4 +1,5 @@
 // src/pages/superadmin/AnnouncementsManagement.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import { useState, useEffect } from 'react';
 import useAnnouncementsStore from '../../store/announcementsStore';
 import toast from 'react-hot-toast';
@@ -101,7 +102,7 @@ const AnnouncementsManagement = () => {
   };
 
   const handleDelete = async (id, title) => {
-    if (window.confirm(`¿Eliminar el anuncio "${title}"?\n\nEsta acción no se puede deshacer.`)) {
+    if (await confirmDialog('Esta acción no se puede deshacer.', { title: `¿Eliminar el anuncio "${title}"?`, confirmText: 'Eliminar', tone: 'danger' })) {
       const success = await deleteAnnouncement(id);
       if (success) {
         toast.success('Anuncio eliminado');

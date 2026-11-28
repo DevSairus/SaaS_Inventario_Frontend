@@ -8,6 +8,7 @@ import useInternalConsumptionsStore from '../../store/internalConsumptionsStore'
 import toast from 'react-hot-toast';
 import { formatNumber } from '../../utils/formatters';
 import { usePermissions } from '../../store/tenantPermissionsStore';
+import { confirmDialog } from '../../utils/dialogs';
 
 const InternalConsumptionsPage = () => {
   const navigate = useNavigate();
@@ -77,7 +78,7 @@ const InternalConsumptionsPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('¿Estás seguro de eliminar este consumo?')) {
+    if (await confirmDialog('¿Estás seguro de eliminar este consumo?', { confirmText: 'Eliminar', tone: 'danger' })) {
       try {
         await deleteConsumption(id);
         toast.success('Consumo eliminado');
@@ -166,6 +167,18 @@ const InternalConsumptionsPage = () => {
 
         {/* Table */}
         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page || 1}
+              totalPages={pagination.pages || 1}
+              onPageChange={(page) => setFilters({ page })}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageSizeChange={(limit) => setFilters({ limit, page: 1 })}
+            />
+          )}
           {loading ? (
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -272,6 +285,7 @@ const InternalConsumptionsPage = () => {
           onPageChange={(page) => setFilters({ page })}
           totalItems={pagination.total}
           pageSize={pagination.limit}
+          onPageSizeChange={(limit) => setFilters({ limit, page: 1 })}
         />
       </div>
 

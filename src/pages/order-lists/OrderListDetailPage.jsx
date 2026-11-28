@@ -8,6 +8,7 @@ import ProductSearchInput from '../../components/common/ProductSearchInput';
 import OrderLineForm from '../../components/order-lists/OrderLineForm';
 import useAuthStore from '../../store/authStore';
 import { bestPhone, buildWaLink, formatColombianPhone } from '../../utils/whatsapp';
+import { confirmDialog } from '../../utils/dialogs';
 import {
   getOrderList, updateOrderListItem, deleteOrderListItem, updateOrderList, closeOrderList,
   cancelOrderList, getOrderListPdf, sendOrderListEmail, logOrderListSend, getPurchaseDraft,
@@ -84,7 +85,7 @@ function ItemRow({ item, editable, onChanged }) {
   };
   const saveNotes = () => { if ((item.notes || '') !== notes.trim()) save({ notes: notes.trim() }); };
   const remove = async () => {
-    if (!window.confirm('¿Quitar esta línea del pedido?')) return;
+    if (!(await confirmDialog('¿Quitar esta línea del pedido?', { confirmText: 'Quitar', tone: 'danger' }))) return;
     try { await deleteOrderListItem(item.id); onChanged(); } catch (e) { toast.error(errMsg(e, 'No se pudo eliminar la línea')); }
   };
 
@@ -309,13 +310,13 @@ export default function OrderListDetailPage() {
     }
   };
 
-  const markOrdered = () => {
-    if (!window.confirm(`¿Marcar el pedido ${list.list_number} como realizado? Pasa al historial y la próxima anotación para ${supplierName} abrirá un pedido nuevo.`)) return;
+  const markOrdered = async () => {
+    if (!(await confirmDialog(`Pasa al historial y la próxima anotación para ${supplierName} abrirá un pedido nuevo.`, { title: `¿Marcar el pedido ${list.list_number} como realizado?`, confirmText: 'Marcar realizado', tone: 'primary' }))) return;
     run(() => closeOrderList(list.id, { notes: notes.trim() }), 'Pedido realizado');
   };
 
-  const discard = () => {
-    if (!window.confirm(`¿Descartar el pedido ${list.list_number}? Queda en el historial como descartado.`)) return;
+  const discard = async () => {
+    if (!(await confirmDialog('Queda en el historial como descartado.', { title: `¿Descartar el pedido ${list.list_number}?`, confirmText: 'Descartar', tone: 'danger' }))) return;
     run(() => cancelOrderList(list.id), 'Pedido descartado');
   };
 

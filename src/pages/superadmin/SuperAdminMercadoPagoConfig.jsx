@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect } from 'react';
 import {
   Save,
@@ -77,9 +78,11 @@ const SuperAdminMercadoPagoConfig = () => {
 
   const handleDelete = async () => {
     if (
-      !window.confirm(
-        '¿Estás seguro de eliminar la configuración de MercadoPago? Los tenants no podrán pagar sus suscripciones.'
-      )
+      !(await confirmDialog('Los tenants no podrán pagar sus suscripciones.', {
+        title: '¿Eliminar la configuración de MercadoPago?',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
     ) {
       return;
     }

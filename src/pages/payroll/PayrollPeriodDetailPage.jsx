@@ -38,6 +38,7 @@ import PayrollNovedadModal from '../../components/payroll/PayrollNovedadModal';
 import PayrollAccountingPanel from '../../components/payroll/PayrollAccountingPanel';
 import PayrollWorkflowPanel from '../../components/payroll/PayrollWorkflowPanel';
 import ProjectHoursModal from '../../components/payroll/ProjectHoursModal';
+import { confirmDialog } from '../../utils/dialogs';
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -204,8 +205,8 @@ const PayrollPeriodDetailPage = () => {
 
   const handleCopyNovedades = async () => {
     if (novedades.length > 0) {
-      if (!window.confirm('Este periodo ya tiene novedades. Copiar del periodo anterior las agrega sin borrar las existentes y puede duplicar si ya copió antes. ¿Continuar?')) return;
-    } else if (!window.confirm('¿Copiar las novedades del periodo anterior (misma sede y periodicidad) a este periodo?')) {
+      if (!(await confirmDialog('Copiar del periodo anterior las agrega sin borrar las existentes y puede duplicar si ya copió antes.', { title: 'Este periodo ya tiene novedades. ¿Continuar?', confirmText: 'Copiar', tone: 'primary' }))) return;
+    } else if (!(await confirmDialog('¿Copiar las novedades del periodo anterior (misma sede y periodicidad) a este periodo?', { confirmText: 'Copiar', tone: 'primary' }))) {
       return;
     }
     setCopyingNovedades(true);
@@ -215,7 +216,7 @@ const PayrollPeriodDetailPage = () => {
   };
 
   const handleDeleteNovedad = async (novedad) => {
-    if (!window.confirm('¿Eliminar esta novedad?')) return;
+    if (!(await confirmDialog('¿Eliminar esta novedad?', { confirmText: 'Eliminar', tone: 'danger' }))) return;
     await deleteNovedad(novedad.id);
     if (period.status === 'liquidado') recalculatePreview(id);
   };
@@ -239,7 +240,7 @@ const PayrollPeriodDetailPage = () => {
   const handleAdvance = async () => {
     if (!nextStatus) return;
     const confirmText = ADVANCE_CONFIRM_TEXT[nextStatus] || `¿Pasar el periodo a "${nextStatus}"?`;
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirmDialog(confirmText, { title: 'Avanzar el periodo', confirmText: 'Continuar', tone: 'primary' }))) return;
 
     setAdvancing(true);
     const result = await changeStatus(id, nextStatus);

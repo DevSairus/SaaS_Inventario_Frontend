@@ -1,4 +1,5 @@
 // frontend/src/pages/settings/TenantSettingsPage.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import axios from '../../api/axios';
@@ -196,7 +197,7 @@ const TenantSettingsPage = () => {
   };
 
   const handleDeleteLogo = async () => {
-    if (!confirm('¿Estás seguro de eliminar el logo?')) {
+    if (!(await confirmDialog('¿Estás seguro de eliminar el logo?', { confirmText: 'Eliminar', tone: 'danger' }))) {
       return;
     }
 
@@ -220,12 +221,13 @@ const TenantSettingsPage = () => {
     e.preventDefault();
 
     const activatingRemisionHiding = config.features?.hide_remisiones_for_non_admin === true && !remisionHidingLocked;
-    if (activatingRemisionHiding && !window.confirm(
+    if (activatingRemisionHiding && !(await confirmDialog(
       'Vas a ocultar las remisiones a TODOS los usuarios, incluidos los administradores.\n\n' +
       'Al guardar se cerrarán todas las sesiones abiertas de la empresa (también la tuya), ' +
       'esta opción desaparecerá de la configuración y solo el superadministrador de Pitbox ' +
-      'podrá desactivarla. ¿Deseas continuar?'
-    )) return;
+      'podrá desactivarla.',
+      { title: '¿Ocultar las remisiones?', confirmText: 'Guardar y cerrar sesiones', tone: 'danger' },
+    ))) return;
 
     try {
       setSaving(true);

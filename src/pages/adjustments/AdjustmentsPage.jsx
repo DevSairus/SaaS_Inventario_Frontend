@@ -7,6 +7,7 @@ import { formatCurrency } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { usePermissions } from '../../store/tenantPermissionsStore';
+import { confirmDialog } from '../../utils/dialogs';
 
 const AdjustmentsPage = () => {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ const AdjustmentsPage = () => {
     fetchAdjustments,
     setFilters,
     setPage,
+    setPageSize,
     deleteAdjustment
   } = useAdjustmentsStore();
 
@@ -28,7 +30,7 @@ const AdjustmentsPage = () => {
   useUrlPageSync(pagination.page, setPage);
   useEffect(() => {
     fetchAdjustments();
-  }, [fetchAdjustments, filters, pagination.page]);
+  }, [fetchAdjustments, filters, pagination.page, pagination.limit]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
@@ -56,7 +58,7 @@ const AdjustmentsPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('¿Estás seguro de eliminar este ajuste?')) {
+    if (await confirmDialog('¿Estás seguro de eliminar este ajuste?', { confirmText: 'Eliminar', tone: 'danger' })) {
       const success = await deleteAdjustment(id);
       if (success) {
         toast.success('Ajuste eliminado exitosamente');
@@ -181,6 +183,18 @@ const AdjustmentsPage = () => {
 
         {/* Tabla */}
         <div className="bg-white rounded-lg shadow overflow-hidden dark:bg-graphite">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -283,6 +297,7 @@ const AdjustmentsPage = () => {
                 totalItems={pagination.total}
                 pageSize={pagination.limit}
                 onPageChange={setPage}
+                onPageSizeChange={setPageSize}
               />
             </>
           )}

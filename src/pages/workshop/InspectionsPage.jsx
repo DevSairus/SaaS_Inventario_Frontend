@@ -41,7 +41,7 @@ export default function InspectionsPage() {
   const filters = useMemo(() => ({ search: debounced || undefined, status: status || undefined, concept: concept || undefined }), [debounced, status, concept]);
   const list = usePaginatedList(
     (params, { signal }) => inspectionsApi.list(params, { signal }).then((r) => r.data),
-    { filters, defaultPageSize: 25, onError: () => toast.error('Error cargando peritajes') },
+    { filters, onError: () => toast.error('Error cargando peritajes') },
   );
 
   const closeNew = () => {
@@ -91,6 +91,9 @@ export default function InspectionsPage() {
         </div>
 
         <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+          {list.total > 0 && (
+            <Pagination {...list.paginationProps} variant="top" className="px-4 py-2 border-b border-gray-100 dark:border-white/10" />
+          )}
           {list.rows.length === 0 && !list.loading ? (
             <div className="text-center py-14 text-gray-400">
               <ClipboardCheck size={30} className="mx-auto mb-2 opacity-30" />

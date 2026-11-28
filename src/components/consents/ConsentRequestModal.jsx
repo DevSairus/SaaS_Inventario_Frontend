@@ -15,6 +15,7 @@ import Modal from '../common/Modal';
 import { consentsAPI } from '../../api/consents';
 import useAuthStore from '../../store/authStore';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
+import { confirmDialog } from '../../utils/dialogs';
 
 const CHANNEL_LABELS = { email: 'Correo', whatsapp: 'WhatsApp' };
 
@@ -145,7 +146,7 @@ export default function ConsentRequestModal({
   };
 
   const cancelRequest = async () => {
-    if (!window.confirm('¿Anular esta solicitud? El enlace enviado dejará de funcionar.')) return;
+    if (!(await confirmDialog('El enlace enviado dejará de funcionar.', { title: '¿Anular esta solicitud?', confirmText: 'Anular' }))) return;
     setBusy(true);
     try {
       await consentsAPI.cancel(consent.id);

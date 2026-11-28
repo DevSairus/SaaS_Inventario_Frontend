@@ -6,6 +6,7 @@ import ProfitMarginsModal from '../../components/categories/ProfitMarginsModal';
 import { productsAPI } from '../../api/products';
 import Layout from '../../components/layout/Layout';
 import { exportCategoriesToExcel } from '../../utils/excelExport';
+import { confirmDialog } from '../../utils/dialogs';
 
 function CategoriesPage() {
   const { user } = useAuthStore();
@@ -66,13 +67,13 @@ function CategoriesPage() {
   };
 
   const handleDeactivate = async (id, name) => {
-    if (window.confirm(`¿Desactivar la categoría "${name}"?\n\nPodrás reactivarla después.`)) {
+    if (await confirmDialog('Podrás reactivarla después.', { title: `¿Desactivar la categoría "${name}"?`, confirmText: 'Desactivar', tone: 'danger' })) {
       await deactivateCategory(id);
     }
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`¿ELIMINAR PERMANENTEMENTE "${name}"?\n\nEsta acción NO se puede deshacer.`)) {
+    if (await confirmDialog('Esta acción NO se puede deshacer.', { title: `¿Eliminar permanentemente "${name}"?`, confirmText: 'Eliminar', tone: 'danger' })) {
       await deleteCategory(id);
     }
   };

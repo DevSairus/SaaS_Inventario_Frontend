@@ -29,6 +29,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { confirmDialog } from '../../utils/dialogs';
 
 const contractLabel = (value) => CONTRACT_TYPES.find((c) => c.value === value)?.label || value;
 const periodicityLabel = (value) => PERIOD_TYPES.find((p) => p.value === value)?.label || value;
@@ -37,7 +38,7 @@ const EmployeesPage = () => {
   const canReadAccounting = useCanReadAccounting();
   const {
     employees, stats, isLoading, pagination, filters,
-    fetchEmployees, fetchStats, setFilters, setPage,
+    fetchEmployees, fetchStats, setFilters, setPage, setPageSize,
     deleteEmployee, deactivateEmployee, activateEmployee,
   } = useEmployeesStore();
 
@@ -63,7 +64,7 @@ const EmployeesPage = () => {
   useUrlPageSync(pagination.page, setPage);
   useEffect(() => {
     fetchEmployees();
-  }, [filters, pagination.page]);
+  }, [filters, pagination.page, pagination.limit]);
 
   const activeFilterCount = [filterActive, filterContractType].filter(Boolean).length;
 
@@ -72,7 +73,7 @@ const EmployeesPage = () => {
   const handleClose = () => { setIsModalOpen(false); setEditingEmployee(null); };
 
   const handleDelete = async (employee) => {
-    if (!window.confirm(`¿Eliminar a ${employee.first_name} ${employee.first_surname}? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: `¿Eliminar a ${employee.first_name} ${employee.first_surname}?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     await deleteEmployee(employee.id);
   };
 
@@ -203,6 +204,18 @@ const EmployeesPage = () => {
 
         {/* Tabla */}
         <div className="bg-white dark:bg-graphite shadow rounded-xl overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading && !employees.length ? (
             <div className="flex items-center justify-center gap-3 py-20 text-gray-400">
               <ArrowPathIcon className="h-6 w-6 animate-spin" />
@@ -324,6 +337,7 @@ const EmployeesPage = () => {
               totalItems={pagination.total}
               pageSize={pagination.limit}
               onPageChange={setPage}
+              onPageSizeChange={setPageSize}
             />
           )}
         </div>

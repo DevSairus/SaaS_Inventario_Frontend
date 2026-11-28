@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import { purchasesAPI } from '../api/purchases';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 export const usePurchasesStore = create((set, get) => ({
   purchases: [],
@@ -11,7 +12,7 @@ export const usePurchasesStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 10,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {

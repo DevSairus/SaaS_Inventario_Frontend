@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import {
   PlusIcon, PencilIcon, TrashIcon, ChevronRightIcon, ChevronDownIcon, BookOpenIcon,
 } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../utils/dialogs';
 
 const TYPE_COLORS = {
   activo: 'bg-blue-100 text-blue-800',
@@ -118,7 +119,7 @@ const ChartOfAccountsPage = () => {
   };
 
   const handleDelete = async (account) => {
-    if (!window.confirm(`¿Eliminar la cuenta ${account.code} - ${account.name}?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la cuenta ${account.code} - ${account.name}?`, { title: 'Eliminar cuenta', confirmText: 'Eliminar' }))) return;
     try {
       await chartOfAccountsAPI.delete(account.id);
       toast.success('Cuenta eliminada');

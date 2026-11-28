@@ -15,8 +15,7 @@ import useCanReadAccounting from '../../hooks/useCanReadAccounting';
 import toast from 'react-hot-toast';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
-
-const PAGE_SIZE = 50;
+import { getPreferredPageSize } from '../../utils/pageSize';
 
 export default function CustomersPage() {
   const canReadAccounting = useCanReadAccounting();
@@ -26,6 +25,7 @@ export default function CustomersPage() {
   const [deleteDialog, setDeleteDialog] = useState({ show: false, customer: null });
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [ledgerCustomer, setLedgerCustomer] = useState(null);
   const [showImport, setShowImport] = useState(false);
 
@@ -36,10 +36,10 @@ export default function CustomersPage() {
   // por cada tecla.
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchCustomers({ search: searchTerm || undefined, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+      fetchCustomers({ search: searchTerm || undefined, limit: pageSize, offset: (page - 1) * pageSize });
     }, searchTerm ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [searchTerm, page]);
+  }, [searchTerm, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const handleSearchChange = (value) => { setSearchTerm(value); setPage(1); };
@@ -51,7 +51,7 @@ export default function CustomersPage() {
 
   const handleCloseModal = () => { setShowModal(false); setEditingCustomer(null); };
 
-  const reload = () => fetchCustomers({ search: searchTerm || undefined, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+  const reload = () => fetchCustomers({ search: searchTerm || undefined, limit: pageSize, offset: (page - 1) * pageSize });
 
   const handleDelete = async () => {
     try { await deleteCustomer(deleteDialog.customer.id); setDeleteDialog({ show: false, customer: null }); reload(); }
@@ -90,6 +90,18 @@ export default function CustomersPage() {
         {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 dark:bg-red-900/30 dark:border-red-800/40 dark:text-red-300">{error}</div>}
 
         <div className="bg-white rounded-lg shadow dark:bg-graphite">
+          {customersTotal > 0 && (
+            <Pagination
+              variant="top"
+              className="px-6 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={Math.ceil(customersTotal / pageSize)}
+              totalItems={customersTotal}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10">
               <thead className="bg-gray-50 dark:bg-graphite-2">
@@ -148,10 +160,11 @@ export default function CustomersPage() {
           <Pagination
             className="px-6 py-3 border-t border-gray-200 dark:border-white/10"
             currentPage={page}
-            totalPages={Math.ceil(customersTotal / PAGE_SIZE)}
+            totalPages={Math.ceil(customersTotal / pageSize)}
             totalItems={customersTotal}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
           />
         </div>
 

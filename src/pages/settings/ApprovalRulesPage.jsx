@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -71,7 +72,7 @@ export default function ApprovalRulesPage() {
   };
 
   const remove = async (rule) => {
-    if (!window.confirm(`¿Eliminar la regla "${rule.name}"? Las solicitudes ya creadas siguen su curso.`)) return;
+    if (!(await confirmDialog('Las solicitudes ya creadas siguen su curso.', { title: `¿Eliminar la regla "${rule.name}"?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await deleteApprovalRule(rule.id);
       load();

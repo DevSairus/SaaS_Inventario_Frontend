@@ -9,6 +9,7 @@ import {
   getPayables, getBankFormats, getPaymentBatches, createPaymentBatch, getBankAccountOptions, saveBankTemplate, deleteBankTemplate,
 } from '../../api/paymentBatches';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 export const BATCH_STATUS = {
   draft: { label: 'Borrador', cls: 'bg-gray-100 text-gray-700' },
@@ -217,7 +218,7 @@ function TemplatesModal({ isOpen, onClose, formats, fields, onChanged }) {
                   <span>{f.label}{f.bank ? ` · ${f.bank}` : ''}</span>
                   <span className="flex gap-3">
                     <button onClick={() => setEdit({ ...blank, ...f.template })} className="text-orange-600 hover:underline">Editar</button>
-                    <button onClick={async () => { if (window.confirm(`¿Eliminar "${f.label}"?`)) { await deleteBankTemplate(f.template.id); onChanged(); } }} className="text-gray-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={async () => { if (await confirmDialog(`¿Eliminar "${f.label}"?`, { confirmText: 'Eliminar', tone: 'danger' })) { await deleteBankTemplate(f.template.id); onChanged(); } }} className="text-gray-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
                   </span>
                 </li>
               ))}

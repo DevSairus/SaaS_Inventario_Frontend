@@ -9,6 +9,7 @@ import ApproveSupplierReturnModal from '../../components/inventory/ApproveSuppli
 import ReverseReturnModal from '../../components/returns/ReverseReturnModal';
 import ReturnStatusTimeline from '../../components/returns/ReturnStatusTimeline';
 import { SUPPLIER_RETURN_REASONS as REASON_LABELS } from '../../utils/returnLabels';
+import { confirmDialog } from '../../utils/dialogs';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
@@ -98,7 +99,7 @@ const SupplierReturnDetailPage = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('¿Eliminar esta devolución? Esta acción no se puede deshacer.')) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: '¿Eliminar esta devolución?', confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await api.delete(`/inventory/supplier-returns/${id}`);
       toast.success('Devolución eliminada');

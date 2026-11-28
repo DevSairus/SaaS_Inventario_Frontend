@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PAGE_SIZE_OPTIONS, savePreferredPageSize } from '../../utils/pageSize';
 
 const BTN = 'px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-graphite-2 border border-gray-300 dark:border-white/10 rounded-lg hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed';
 
@@ -9,7 +10,11 @@ const fmt = (n) => Number(n || 0).toLocaleString('es-CO');
  * Paginación común. Props mínimas: currentPage, totalPages, onPageChange.
  * Opcionales:
  *  - totalItems + pageSize: muestra "Mostrando 51–100 de 1.234".
- *  - onPageSizeChange (+ pageSizeOptions): selector de filas por página.
+ *  - onPageSizeChange (+ pageSizeOptions): selector de filas por página. Lo
+ *    elegido queda como preferencia del usuario para todos los listados
+ *    (utils/pageSize.js).
+ *  - variant="top": barra compacta de una línea para poner ARRIBA de la tabla
+ *    (registros, filas por página y ‹ página ›). La de abajo sigue igual.
  */
 const Pagination = ({
   currentPage,
@@ -18,8 +23,9 @@ const Pagination = ({
   totalItems,
   pageSize,
   onPageSizeChange,
-  pageSizeOptions = [25, 50, 100],
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
   className = '',
+  variant = 'full',
 }) => {
   const pages = [];
   const maxVisible = 5;
@@ -44,6 +50,49 @@ const Pagination = ({
   const from = hasCount ? (currentPage - 1) * pageSize + 1 : 0;
   const to = hasCount ? Math.min(currentPage * pageSize, totalItems) : 0;
 
+  const sizeSelect = onPageSizeChange && (
+    <label className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+      <select
+        value={pageSize}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          savePreferredPageSize(n);
+          onPageSizeChange(n);
+        }}
+        className="px-2 py-1 text-sm border border-gray-300 dark:border-white/10 rounded-lg bg-white dark:bg-graphite-2 text-gray-700 dark:text-gray-300"
+      >
+        {(pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b))
+          .map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+      por página
+    </label>
+  );
+
+  if (variant === 'top') {
+    const SM = 'p-1.5 rounded-md border border-gray-300 dark:border-white/10 bg-white dark:bg-graphite-2 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed';
+    return (
+      <div className={`flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 dark:text-gray-300 ${className}`}>
+        <div className="flex flex-wrap items-center gap-3">
+          {hasCount
+            ? <span><span className="font-medium">{fmt(from)}–{fmt(to)}</span> de <span className="font-medium">{fmt(totalItems)}</span></span>
+            : <span>Página {currentPage} de {lastPage}</span>}
+          {sizeSelect}
+        </div>
+        {lastPage > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage <= 1} className={SM} title="Anterior">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-1 whitespace-nowrap">Pág. <span className="font-medium">{currentPage}</span> de {fmt(lastPage)}</span>
+            <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage >= lastPage} className={SM} title="Siguiente">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
       <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
@@ -58,19 +107,7 @@ const Pagination = ({
             <span className="font-medium">{lastPage}</span>
           </span>
         )}
-        {onPageSizeChange && (
-          <label className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-            <select
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="px-2 py-1 text-sm border border-gray-300 dark:border-white/10 rounded-lg bg-white dark:bg-graphite-2 text-gray-700 dark:text-gray-300"
-            >
-              {(pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b))
-                .map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-            por página
-          </label>
-        )}
+        {sizeSelect}
       </div>
 
       {lastPage > 1 && (

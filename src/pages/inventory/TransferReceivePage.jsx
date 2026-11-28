@@ -5,6 +5,7 @@ import Layout from '../../components/layout/Layout';
 import useTransfersStore from '../../store/transfersStore';
 import toast from 'react-hot-toast';
 import { formatNumber } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 const TransferReceivePage = () => {
   const { id } = useParams();
@@ -66,8 +67,9 @@ const TransferReceivePage = () => {
 
     // Confirmación si hay discrepancias
     if (hasDiscrepancies) {
-      const confirmed = window.confirm(
-        'Hay diferencias entre las cantidades enviadas y recibidas. ¿Deseas continuar?'
+      const confirmed = await confirmDialog(
+        'Hay diferencias entre las cantidades enviadas y recibidas.',
+        { title: '¿Deseas continuar?', confirmText: 'Continuar', tone: 'primary' }
       );
       if (!confirmed) return;
     }

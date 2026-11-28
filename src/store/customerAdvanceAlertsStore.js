@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import * as advanceAlertsApi from '../api/customerAdvanceAlerts';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const useCustomerAdvanceAlertsStore = create((set, get) => ({
   // Estado
@@ -21,7 +22,7 @@ const useCustomerAdvanceAlertsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 50,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {

@@ -23,8 +23,10 @@ import BankAccountSelect from '../../components/accounting/BankAccountSelect';
 import useAuthStore from '../../store/authStore';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import Combobox, { HighlightMatch } from '../../components/common/Combobox';
 import mergeById from '../../utils/mergeById';
+import { confirmDialog } from '../../utils/dialogs';
 
 // Tratamiento de IVA del gasto: tarifa, exento (0 %, sí es IVA) o excluido
 // (no causa IVA). El valor 'excluido' viaja en tax_rate solo en el formulario.
@@ -37,7 +39,6 @@ const IVA_RATE_OPTIONS = [
 const ivaStatusOf = (taxRate) => (taxRate === 'excluido' ? 'excluido' : (parseFloat(taxRate) || 0) > 0 ? 'gravado' : 'exento');
 // Mismo criterio que backend/src/routes/expenses.routes.js (DELETE /:id).
 const DELETE_ROLES = ['admin', 'manager'];
-const PAGE_SIZE = 50;
 
 const emptyForm = {
   category: 'otro',
@@ -93,6 +94,7 @@ const ExpensesPage = () => {
   // Paginación y búsqueda en el backend (antes: 100 más recientes y la
   // búsqueda solo filtraba esos 100).
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const loadSeq = useRef(0); // descarta respuestas viejas al cambiar filtro/página
@@ -108,7 +110,7 @@ const ExpensesPage = () => {
 
   useEffect(() => {
     loadData();
-  }, [filters.category, filters.payment_status, debouncedSearch, page]);
+  }, [filters.category, filters.payment_status, debouncedSearch, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   useEffect(() => {
@@ -128,7 +130,7 @@ const ExpensesPage = () => {
           payment_status: filters.payment_status,
           search: debouncedSearch || undefined,
           page,
-          limit: PAGE_SIZE,
+          limit: pageSize,
         }),
         expensesAPI.getSummary()
       ]);
@@ -211,7 +213,7 @@ const ExpensesPage = () => {
   // Gasto ya registrado sin la marca: se marca y se abre su panel, sin
   // registrar otro gasto (Documentos Soporte DIAN → Nuevo crea uno nuevo).
   const enableSupportDocument = async (expense) => {
-    if (!window.confirm(`¿El gasto "${expense.description}" requiere Documento Soporte (el vendedor no está obligado a facturar)?`)) return;
+    if (!(await confirmDialog('El vendedor no está obligado a facturar.', { title: `¿El gasto "${expense.description}" requiere Documento Soporte?`, confirmText: 'Sí, requiere', tone: 'primary' }))) return;
     try {
       const updated = (await expensesAPI.update(expense.id, { requires_support_document: true }))?.data;
       loadData();
@@ -222,7 +224,7 @@ const ExpensesPage = () => {
   };
 
   const handleDelete = async (expense) => {
-    if (!window.confirm(`¿Eliminar el gasto "${expense.description}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar el gasto "${expense.description}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await expensesAPI.delete(expense.id);
       toast.success('Gasto eliminado');
@@ -384,6 +386,18 @@ const ExpensesPage = () => {
 
         {/* Tabla */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={pagination.pages}
+              onPageChange={setPage}
+              totalItems={pagination.total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
@@ -474,9 +488,16 @@ const ExpensesPage = () => {
               </tbody>
             </table>
           </div>
-          {pagination.pages > 1 && (
+          {pagination.total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
-              <Pagination currentPage={page} totalPages={pagination.pages} onPageChange={setPage} />
+              <Pagination
+                currentPage={page}
+                totalPages={pagination.pages}
+                onPageChange={setPage}
+                totalItems={pagination.total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             </div>
           )}
         </div>

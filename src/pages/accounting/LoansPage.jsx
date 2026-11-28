@@ -161,6 +161,9 @@ const LoansPage = () => {
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          {list.total > 0 && (
+            <Pagination {...list.paginationProps} variant="top" className="px-4 py-2 border-b border-gray-100 dark:border-white/10" />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">

@@ -6,6 +6,7 @@ import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { formatNumber } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import useIsManagement from '../../hooks/useIsManagement';
 import { SUPPLIER_RETURN_REASONS, labelOf } from '../../utils/returnLabels';
@@ -21,7 +22,7 @@ const SupplierReturnsPage = () => {
     search: '',
     status: '',
     page: 1,
-    limit: 20
+    limit: getPreferredPageSize()
   });
   const [pagination, setPagination] = useState({ total: 0, pages: 0 });
   const [showApproveModal, setShowApproveModal] = useState(false);
@@ -154,6 +155,18 @@ const SupplierReturnsPage = () => {
         </div>
 
         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={filters.page}
+              totalPages={pagination.pages}
+              onPageChange={(page) => setFilters(prev => ({ ...prev, page }))}
+              totalItems={pagination.total}
+              pageSize={filters.limit}
+              onPageSizeChange={(limit) => setFilters(prev => ({ ...prev, limit, page: 1 }))}
+            />
+          )}
           {loading ? (
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -248,12 +261,15 @@ const SupplierReturnsPage = () => {
             </table>
             </div>
           )}
-          {pagination.pages > 1 && (
+          {pagination.total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
               <Pagination
                 currentPage={filters.page}
                 totalPages={pagination.pages}
                 onPageChange={(page) => setFilters(prev => ({ ...prev, page }))}
+                totalItems={pagination.total}
+                pageSize={filters.limit}
+                onPageSizeChange={(limit) => setFilters(prev => ({ ...prev, limit, page: 1 }))}
               />
             </div>
           )}

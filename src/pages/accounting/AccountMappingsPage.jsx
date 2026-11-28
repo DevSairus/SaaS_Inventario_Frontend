@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { accountMappingsAPI, chartOfAccountsAPI } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
+import { confirmDialog } from '../../utils/dialogs';
 
 const EVENT_GROUPS = [
   {
@@ -269,7 +270,7 @@ const AccountMappingsPage = () => {
   };
 
   const handleDelete = async (eventType) => {
-    if (!window.confirm('¿Eliminar este tipo de asiento personalizado?')) return;
+    if (!(await confirmDialog('¿Eliminar este tipo de asiento personalizado?', { title: 'Eliminar tipo de asiento', confirmText: 'Eliminar' }))) return;
     try {
       setDeletingKey(eventType);
       await accountMappingsAPI.remove(eventType);

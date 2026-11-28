@@ -10,6 +10,7 @@ import { ShieldCheck, FileDown } from 'lucide-react';
 import { consentsAPI } from '../../api/consents';
 import useAuthStore from '../../store/authStore';
 import ConsentRequestModal from './ConsentRequestModal';
+import { promptDialog } from '../../utils/dialogs';
 
 export const HABEAS_STATUS = {
   accepted: { label: 'Autorizado',   cls: 'bg-green-100 text-green-700' },
@@ -50,7 +51,7 @@ export default function HabeasDataPanel({ customerId }) {
   };
 
   const optOut = async () => {
-    const reason = window.prompt('El cliente ya no recibirá publicidad. Motivo (opcional):', 'Solicitud del titular');
+    const reason = await promptDialog('El cliente ya no recibirá publicidad. Motivo (opcional):', { title: 'Retirar autorización de publicidad', defaultValue: 'Solicitud del titular', multiline: true, confirmText: 'Retirar' });
     if (reason === null) return;
     try {
       await consentsAPI.marketingOptOut(customerId, reason);
@@ -62,7 +63,7 @@ export default function HabeasDataPanel({ customerId }) {
   };
 
   const revoke = async () => {
-    const reason = window.prompt('Revocar la autorización de tratamiento de datos. Motivo (obligatorio):');
+    const reason = await promptDialog('Motivo (obligatorio):', { title: 'Revocar la autorización de tratamiento de datos', required: true, multiline: true, confirmText: 'Revocar' });
     if (!reason?.trim()) return;
     try {
       await consentsAPI.revoke(latestAccepted.id, reason);

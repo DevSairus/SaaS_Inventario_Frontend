@@ -4,6 +4,7 @@ import { fiscalPeriodsAPI } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../utils/dialogs';
 
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -39,9 +40,10 @@ const FiscalPeriodsPage = () => {
   };
 
   const handleClose = async (period) => {
-    if (!window.confirm(
-      `¿Cerrar el período ${MONTH_NAMES[period.month - 1]} ${period.year}? Después de cerrarlo no se podrán crear ni postear asientos con fecha en ese mes, salvo que lo reabras.`
-    )) return;
+    if (!(await confirmDialog(
+      'Después de cerrarlo no se podrán crear ni postear asientos con fecha en ese mes, salvo que lo reabras.',
+      { title: `¿Cerrar el período ${MONTH_NAMES[period.month - 1]} ${period.year}?`, confirmText: 'Cerrar período', tone: 'primary' }
+    ))) return;
 
     try {
       setBusyId(period.id);

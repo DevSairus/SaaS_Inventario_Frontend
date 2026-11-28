@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { getPreferredPageSize, savePreferredPageSize } from '../utils/pageSize';
 
 /**
  * Listado paginado en servidor con el contrato común del backend:
@@ -23,13 +24,15 @@ import { useSearchParams } from 'react-router-dom';
  */
 export default function usePaginatedList(fetcher, {
   filters = {},
-  defaultPageSize = 50,
+  // Sin valor: la preferencia del usuario (utils/pageSize.js, 25 por defecto).
+  defaultPageSize: defaultPageSizeOpt,
   syncUrl = true,
   urlPrefix = '',
   enabled = true,
   onError,
 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [defaultPageSize] = useState(() => defaultPageSizeOpt || getPreferredPageSize());
   const pageKey = `${urlPrefix}page`;
   const limitKey = `${urlPrefix}limit`;
 
@@ -75,6 +78,7 @@ export default function usePaginatedList(fetcher, {
   }, [syncUrl, writeUrl, pageKey]);
 
   const setPageSize = useCallback((size) => {
+    savePreferredPageSize(size);
     if (syncUrl) writeUrl({ [limitKey]: size, [pageKey]: 1 });
     else { setLocalSize(size); setLocalPage(1); }
   }, [syncUrl, writeUrl, limitKey, pageKey]);

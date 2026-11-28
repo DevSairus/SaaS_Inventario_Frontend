@@ -157,6 +157,10 @@ export default function SyncMonitorPage() {
           </div>
         </div>
 
+        {list.total > 0 && (
+          <Pagination {...list.paginationProps} pageSizeOptions={[50, 100, 200]} variant="top" className="mb-2" />
+        )}
+
         {loading && (
           <div className="flex items-center justify-center py-20 text-gray-400">
             <Loader2 className="w-6 h-6 animate-spin" />

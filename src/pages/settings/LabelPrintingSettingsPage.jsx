@@ -3,6 +3,7 @@
 // (backend: labelPrinting.controller.js). Cada equipo elige cuál usa
 // (utils/labelPrinting.js#setDeviceProfileId). Solo Administrador y Gerente
 // crean o modifican perfiles; los demás pueden elegir el de su equipo.
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Printer, Plus, Copy, Trash2, Star, Monitor, Ruler, Save } from 'lucide-react';
@@ -119,8 +120,8 @@ export default function LabelPrintingSettingsPage() {
     setDirty(true);
   };
 
-  const remove = () => {
-    if (!profile || !window.confirm(`¿Eliminar el perfil "${profile.name}"?`)) return;
+  const remove = async () => {
+    if (!profile || !(await confirmDialog(`¿Eliminar el perfil "${profile.name}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     const rest = profiles.filter((p) => p.id !== profile.id);
     setProfiles(rest);
     setDefaults((d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === profile.id ? (rest[0]?.id || null) : v])));

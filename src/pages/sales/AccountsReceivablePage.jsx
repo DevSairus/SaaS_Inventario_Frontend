@@ -350,6 +350,9 @@ const AccountsReceivablePage = () => {
                       <td colSpan="5" className="px-6 py-4 bg-gray-50">
                         <CustomerInvoices customerId={customer.customer_id} filters={filters} refreshKey={refreshKey}>
                         {(customerList) => (<>
+                        {customerList.total > 0 && (
+                          <Pagination {...customerList.paginationProps} onPageSizeChange={undefined} variant="top" className="mb-2" />
+                        )}
                         <div className="space-y-2">
                           {customerList.loading && customerList.rows.length === 0 && <p className="text-sm text-gray-400">Cargando...</p>}
                           {customerList.rows.map((invoice) => (
@@ -423,6 +426,9 @@ const AccountsReceivablePage = () => {
       {/* Vista Todas las Facturas */}
       {view === 'all-invoices' && (
         <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+          {invoicesList.total > 0 && (
+            <Pagination {...invoicesList.paginationProps} variant="top" className="px-6 py-2 border-b border-gray-100 dark:border-white/10" />
+          )}
           <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">

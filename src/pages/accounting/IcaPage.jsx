@@ -11,6 +11,7 @@ import { icaAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
 import useAuthStore from '../../store/authStore';
 import DivipolaCitySelect from '../../components/common/DivipolaCitySelect';
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 
 const STAFF_ROLES = ['admin', 'super_admin', 'accountant'];
 const PERIODICITY_LABELS = { mensual: 'Mensual', bimestral: 'Bimestral', anual: 'Anual' };
@@ -162,7 +163,7 @@ function Liquidacion({ municipalities, isStaff, onGoConfig }) {
 
   const cause = async (kind) => {
     const what = kind === 'autoica' ? 'la autorretención de ICA' : 'el ICA del período (con el cruce de retenciones)';
-    if (!window.confirm(`Se contabilizará ${what} de ${mun.city_name}, ${period.label}. ¿Continuar?`)) return;
+    if (!(await confirmDialog(`Se contabilizará ${what} de ${mun.city_name}, ${period.label}.`, { title: '¿Contabilizar?', confirmText: 'Contabilizar', tone: 'primary' }))) return;
     setBusy(true);
     try {
       const res = await icaAPI.createSettlement({ kind, municipality_id: munId, date_from: period.from, date_to: period.to });
@@ -177,7 +178,7 @@ function Liquidacion({ municipalities, isStaff, onGoConfig }) {
   };
 
   const voidOne = async (s) => {
-    const reason = window.prompt('Motivo de la anulación');
+    const reason = await promptDialog('Motivo de la anulación', { required: true, multiline: true, confirmText: 'Anular', tone: 'danger' });
     if (!reason) return;
     try {
       await icaAPI.voidSettlement(s.id, reason);
@@ -364,7 +365,7 @@ function Configuracion({ config, isStaff, onSaved }) {
   };
 
   const remove = async (m) => {
-    if (!window.confirm(`¿Eliminar ${m.city_name} y sus actividades?`)) return;
+    if (!(await confirmDialog(`¿Eliminar ${m.city_name} y sus actividades?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await icaAPI.deleteMunicipality(m.id);
       onSaved();

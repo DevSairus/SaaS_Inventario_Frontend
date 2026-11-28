@@ -26,13 +26,13 @@ import ReassignAdvanceModal from '../../components/finance/ReassignAdvanceModal'
 import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useIsManagement from '../../hooks/useIsManagement';
 import { MoreVertical, Eye, Undo2, ArrowLeftRight, Ban } from 'lucide-react';
 
 const isCashMethod = (method) => /efectivo|cash/i.test(method || 'Efectivo');
 
 // customerAdvances.controller.js pagina por limit/offset (máx. 200).
-const PAGE_SIZE = 50;
 
 const STATUS_LABELS = {
   active: { label: 'Activo', cls: 'bg-blue-100 text-blue-800' },
@@ -58,6 +58,7 @@ const CustomerAdvancesPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [filters, setFilters] = useState({ status: '', from_date: '', to_date: '' });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [total, setTotal] = useState(0);
   const loadSeq = useRef(0);
 
@@ -87,7 +88,7 @@ const CustomerAdvancesPage = () => {
   }, [search]);
 
   useEffect(() => { setPage(1); }, [filters, debouncedSearch]);
-  useEffect(() => { loadData(); }, [filters, debouncedSearch, page]);
+  useEffect(() => { loadData(); }, [filters, debouncedSearch, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const loadData = async () => {
@@ -97,8 +98,8 @@ const CustomerAdvancesPage = () => {
       const res = await customerAdvancesAPI.list({
         ...filters,
         search: debouncedSearch || undefined,
-        limit: PAGE_SIZE,
-        offset: (page - 1) * PAGE_SIZE,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       });
       if (seq !== loadSeq.current) return;
       setAdvances(res.data.data || []);
@@ -309,6 +310,18 @@ const CustomerAdvancesPage = () => {
 
         {/* Tabla */}
         <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+          {total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={Math.ceil(total / pageSize)}
+              onPageChange={setPage}
+              totalItems={total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
@@ -433,9 +446,16 @@ const CustomerAdvancesPage = () => {
               </tbody>
             </table>
           </div>
-          {total > PAGE_SIZE && (
+          {total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
-              <Pagination currentPage={page} totalPages={Math.ceil(total / PAGE_SIZE)} onPageChange={setPage} />
+              <Pagination
+                currentPage={page}
+                totalPages={Math.ceil(total / pageSize)}
+                onPageChange={setPage}
+                totalItems={total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             </div>
           )}
         </div>

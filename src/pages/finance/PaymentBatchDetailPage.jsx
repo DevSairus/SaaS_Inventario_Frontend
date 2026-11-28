@@ -8,6 +8,7 @@ import { usePermissions } from '../../store/tenantPermissionsStore';
 import { getPaymentBatch, batchAction, downloadBatchFile } from '../../api/paymentBatches';
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters';
 import { BATCH_STATUS } from './PaymentBatchesPage';
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 
 const userName = (u) => (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email : '');
 const ACCOUNT_TYPES = { savings: 'Ahorros', checking: 'Corriente', other: 'Otra' };
@@ -28,8 +29,8 @@ export default function PaymentBatchDetailPage() {
   }, [id, navigate]);
   useEffect(() => { load(); }, [load]);
 
-  const run = async (action, body, confirmText) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  const run = async (action, body, confirmText, confirmOpts = {}) => {
+    if (confirmText && !(await confirmDialog(confirmText, confirmOpts))) return;
     setBusy(true);
     try {
       const res = await batchAction(id, action, body);
@@ -95,18 +96,18 @@ export default function PaymentBatchDetailPage() {
             {batch.status === 'pending_approval' && batch.can_approve && (
               <>
                 <button disabled={busy} onClick={() => run('approve')} className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60"><CheckCircle2 className="w-4 h-4" /> Aprobar</button>
-                <button disabled={busy} onClick={() => { const reason = window.prompt('Motivo del rechazo'); if (reason) run('reject', { reason }); }} className="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-lg hover:bg-red-50">Rechazar</button>
+                <button disabled={busy} onClick={async () => { const reason = await promptDialog('Motivo del rechazo', { required: true, multiline: true, confirmText: 'Rechazar', tone: 'danger' }); if (reason) run('reject', { reason }); }} className="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-lg hover:bg-red-50">Rechazar</button>
               </>
             )}
             {['approved', 'exported'].includes(batch.status) && canApproveRole && (
               <button disabled={busy} onClick={download} className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-60"><Download className="w-4 h-4" /> {batch.status === 'exported' ? 'Descargar de nuevo' : 'Generar archivo del banco'}</button>
             )}
             {batch.status === 'exported' && canSchedule && (
-              <button disabled={busy} onClick={() => run('paid', {}, `¿El banco ya confirmó los pagos del lote ${batch.batch_number}? Se registran ${batch.items.length} abono(s) con sus asientos contables.`)}
+              <button disabled={busy} onClick={() => run('paid', {}, `¿El banco ya confirmó los pagos del lote ${batch.batch_number}? Se registran ${batch.items.length} abono(s) con sus asientos contables.`, { title: 'Marcar el lote como pagado', confirmText: 'Marcar pagado', tone: 'primary' })}
                 className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60"><CheckCircle2 className="w-4 h-4" /> Marcar pagado</button>
             )}
             {['draft', 'pending_approval', 'approved', 'exported'].includes(batch.status) && canSchedule && (
-              <button disabled={busy} onClick={() => run('cancel', {}, `¿Anular el lote ${batch.batch_number}? Los documentos vuelven a quedar disponibles para otro lote.`)} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg"><XCircle className="w-4 h-4" /> Anular</button>
+              <button disabled={busy} onClick={() => run('cancel', {}, `¿Anular el lote ${batch.batch_number}? Los documentos vuelven a quedar disponibles para otro lote.`, { title: 'Anular lote', confirmText: 'Anular', tone: 'danger' })} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg"><XCircle className="w-4 h-4" /> Anular</button>
             )}
           </div>
         </div>

@@ -6,6 +6,7 @@ import Layout from '../../components/layout/Layout';
 import { simple2593API } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
 import useAuthStore from '../../store/authStore';
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 
 // Formulario 2593 — Recibo electrónico del SIMPLE (Resolución DIAN 000081 de
 // 2024). Pitbox calcula las casillas del bimestre con la contabilidad; el
@@ -94,7 +95,7 @@ export default function Simple2593Page() {
   };
 
   const present = async () => {
-    const formNumber = window.prompt('Número del formulario 2593 que asignó la DIAN (opcional):', '');
+    const formNumber = await promptDialog('Número del formulario 2593 que asignó la DIAN (opcional).', { title: 'Presentar formulario 2593', defaultValue: '', confirmText: 'Presentar' });
     if (formNumber === null) return;
     setBusy(true);
     try {
@@ -108,7 +109,7 @@ export default function Simple2593Page() {
   };
 
   const reopen = async () => {
-    if (!window.confirm('El recibo vuelve a borrador y se recalcula con la contabilidad actual. ¿Continuar?')) return;
+    if (!(await confirmDialog('El recibo vuelve a borrador y se recalcula con la contabilidad actual.', { title: '¿Reabrir el recibo?', confirmText: 'Reabrir', tone: 'primary' }))) return;
     setBusy(true);
     try {
       apply(await simple2593API.reopen(year, period));

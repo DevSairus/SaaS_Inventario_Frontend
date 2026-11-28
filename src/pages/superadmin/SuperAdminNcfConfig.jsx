@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -128,7 +129,7 @@ const SuperAdminNcfConfig = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('¿Eliminar las credenciales NCF? Pitbox dejará de poder enviar prefacturas al Núcleo hasta que se reconfigure.')) {
+    if (!(await confirmDialog('Pitbox dejará de poder enviar prefacturas al Núcleo hasta que se reconfigure.', { title: '¿Eliminar las credenciales NCF?', confirmText: 'Eliminar', tone: 'danger' }))) {
       return;
     }
     try {

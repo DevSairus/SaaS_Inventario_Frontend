@@ -5,6 +5,7 @@ import NumericInput from '../inputs/NumericInput';
 import { addBudgetLine, updateBudgetLine, deleteBudgetLine } from '../../api/projects';
 import { formatCurrency } from '../../utils/formatters';
 import { BUDGET_CATEGORIES } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const emptyLine = { category: 'materials', description: '', budget_amount: '' };
 const inputCls = 'w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-gray-800';
@@ -43,7 +44,7 @@ export default function BudgetTab({ project, canManage, onChanged }) {
   };
 
   const remove = async (line) => {
-    if (!window.confirm(`¿Eliminar "${line.description}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar "${line.description}"?`, { title: 'Eliminar línea', confirmText: 'Eliminar' }))) return;
     try {
       await deleteBudgetLine(project.id, line.id);
       onChanged();

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import * as payableAlertsApi from '../api/payableAlerts';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const usePayableAlertsStore = create((set, get) => ({
   // Estado
@@ -20,7 +21,7 @@ const usePayableAlertsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 50,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {

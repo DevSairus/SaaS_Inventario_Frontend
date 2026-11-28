@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -88,14 +89,16 @@ const TenantDetail = () => {
   // vez que el admin del tenant lo activó (ver tenant.controller.js).
   const handleToggleRemisionHiding = async () => {
     const enabled = !tenant.hide_remisiones_for_non_admin;
-    if (enabled && !window.confirm(
+    if (enabled && !(await confirmDialog(
       'Ningún usuario de la empresa (tampoco los admin) verá las remisiones ni sus valores en ventas, ' +
-      'dashboard, informes, cartera y taller. Se cerrarán todas sus sesiones abiertas. ¿Continuar?'
-    )) return;
-    if (!enabled && !window.confirm(
+      'dashboard, informes, cartera y taller. Se cerrarán todas sus sesiones abiertas.',
+      { title: '¿Ocultar las remisiones?', confirmText: 'Ocultar', tone: 'danger' },
+    ))) return;
+    if (!enabled && !(await confirmDialog(
       'Al desactivarlo, todos los usuarios volverán a ver las remisiones y sus valores en ventas, ' +
-      'dashboard, informes, cartera y taller. Se cerrarán todas sus sesiones abiertas. ¿Continuar?'
-    )) return;
+      'dashboard, informes, cartera y taller. Se cerrarán todas sus sesiones abiertas.',
+      { title: '¿Mostrar de nuevo las remisiones?', confirmText: 'Mostrar', tone: 'primary' },
+    ))) return;
     try {
       setTogglingRemisiones(true);
       await api.post(`/superadmin/tenants/${id}/remision-visibility`, { enabled });

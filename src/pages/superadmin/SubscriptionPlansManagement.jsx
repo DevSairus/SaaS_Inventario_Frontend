@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Power, RefreshCw } from 'lucide-react';
 import { subscriptionsAPI } from '@api/subscriptions';
@@ -108,7 +109,7 @@ const SubscriptionPlansManagement = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('¿Eliminar este plan?')) return;
+    if (!(await confirmDialog('¿Eliminar este plan?', { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await subscriptionsAPI.deletePlan(id);
       fetchPlans();

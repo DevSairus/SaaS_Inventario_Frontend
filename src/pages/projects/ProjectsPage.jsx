@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Briefcase, Plus, Search } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
+import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import ProjectFormModal from '../../components/projects/ProjectFormModal';
 import { getProjects } from '../../api/projects';
@@ -30,6 +32,7 @@ export default function ProjectsPage() {
   const [counts, setCounts] = useState({});
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [showNew, setShowNew] = useState(false);
@@ -37,7 +40,7 @@ export default function ProjectsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { page, limit: 50, search: search.trim() || undefined };
+      const params = { page, limit: pageSize, search: search.trim() || undefined };
       if (filter === 'active') params.active = 'true';
       else if (filter !== 'all') params.status = filter;
       const res = await getProjects(params);
@@ -49,7 +52,7 @@ export default function ProjectsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, page, search]);
+  }, [filter, page, pageSize, search]);
 
   useEffect(() => {
     const t = setTimeout(load, search ? 300 : 0);
@@ -120,6 +123,18 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden">
+            {pagination.total > 0 && (
+              <Pagination
+                variant="top"
+                className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+                currentPage={page}
+                totalPages={pagination.pages}
+                onPageChange={setPage}
+                totalItems={pagination.total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700">
@@ -160,14 +175,16 @@ export default function ProjectsPage() {
                 </tbody>
               </table>
             </div>
-            {pagination.pages > 1 && (
-              <div className="bg-gray-50 dark:bg-gray-900/40 px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-sm">
-                <span className="text-gray-600">Página {pagination.page} de {pagination.pages} · {pagination.total} proyectos</span>
-                <div className="flex gap-2">
-                  <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-50">Anterior</button>
-                  <button disabled={page >= pagination.pages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-50">Siguiente</button>
-                </div>
-              </div>
+            {pagination.total > 0 && (
+              <Pagination
+                className="bg-gray-50 dark:bg-gray-900/40 px-4 py-3 border-t border-gray-200 dark:border-gray-700"
+                currentPage={page}
+                totalPages={pagination.pages}
+                onPageChange={setPage}
+                totalItems={pagination.total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             )}
           </div>
         )}

@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { bankAccountsAPI, RECONCILIATION_STATUS_LABELS } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import {
   ArrowUpTrayIcon, ArrowPathIcon, LinkIcon, XMarkIcon, NoSymbolIcon, ArrowLeftIcon,
@@ -30,6 +31,9 @@ const BankReconciliationPage = () => {
   // Cada columna pagina por separado en el servidor.
   const [txPage, setTxPage] = useState(1);
   const [candPage, setCandPage] = useState(1);
+  // El backend usa un solo limit para las dos columnas.
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
+  const changePageSize = (n) => { setPageSize(n); setTxPage(1); setCandPage(1); };
   const [running, setRunning] = useState(false);
 
   // Import en curso
@@ -60,7 +64,7 @@ const BankReconciliationPage = () => {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const params = { page: txPage, candidates_page: candPage };
+      const params = { page: txPage, candidates_page: candPage, limit: pageSize };
       if (statusFilter) params.status = statusFilter;
       const res = await bankAccountsAPI.getReconciliation(id, params);
       setView(res.data);
@@ -74,7 +78,7 @@ const BankReconciliationPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [id, statusFilter, txPage, candPage]);
+  }, [id, statusFilter, txPage, candPage, pageSize]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setTxPage(1); }, [id, statusFilter]);
@@ -247,6 +251,18 @@ const BankReconciliationPage = () => {
               <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
                 <h3 className="text-sm font-semibold text-gray-700">Movimientos del banco ({view.bank_transactions_pagination?.total ?? view.bank_transactions.length})</h3>
               </div>
+              {view.bank_transactions_pagination?.total > 0 && (
+                <Pagination
+                  variant="top"
+                  className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+                  currentPage={txPage}
+                  totalPages={view.bank_transactions_pagination.pages}
+                  onPageChange={setTxPage}
+                  totalItems={view.bank_transactions_pagination.total}
+                  pageSize={view.bank_transactions_pagination.limit}
+                  onPageSizeChange={changePageSize}
+                />
+              )}
               <div className="divide-y divide-gray-100 max-h-[70vh] overflow-y-auto">
                 {view.bank_transactions.length === 0 && (
                   <p className="text-center text-gray-400 py-8 text-sm">Sin movimientos en este filtro</p>
@@ -287,7 +303,7 @@ const BankReconciliationPage = () => {
                   );
                 })}
               </div>
-              {view.bank_transactions_pagination?.pages > 1 && (
+              {view.bank_transactions_pagination?.total > 0 && (
                 <div className="px-4 py-3 border-t border-gray-200">
                   <Pagination
                     currentPage={txPage}
@@ -295,6 +311,7 @@ const BankReconciliationPage = () => {
                     onPageChange={setTxPage}
                     totalItems={view.bank_transactions_pagination.total}
                     pageSize={view.bank_transactions_pagination.limit}
+                    onPageSizeChange={changePageSize}
                   />
                 </div>
               )}
@@ -305,6 +322,18 @@ const BankReconciliationPage = () => {
               <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
                 <h3 className="text-sm font-semibold text-gray-700">Movimientos contables sin conciliar ({view.accounting_candidates_pagination?.total ?? view.accounting_candidates.length})</h3>
               </div>
+              {view.accounting_candidates_pagination?.total > 0 && (
+                <Pagination
+                  variant="top"
+                  className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+                  currentPage={candPage}
+                  totalPages={view.accounting_candidates_pagination.pages}
+                  onPageChange={setCandPage}
+                  totalItems={view.accounting_candidates_pagination.total}
+                  pageSize={view.accounting_candidates_pagination.limit}
+                  onPageSizeChange={changePageSize}
+                />
+              )}
               <div className="divide-y divide-gray-100 max-h-[70vh] overflow-y-auto">
                 {view.accounting_candidates.length === 0 && (
                   <p className="text-center text-gray-400 py-8 text-sm">Sin movimientos contables pendientes en este filtro</p>
@@ -330,7 +359,7 @@ const BankReconciliationPage = () => {
                   );
                 })}
               </div>
-              {view.accounting_candidates_pagination?.pages > 1 && (
+              {view.accounting_candidates_pagination?.total > 0 && (
                 <div className="px-4 py-3 border-t border-gray-200">
                   <Pagination
                     currentPage={candPage}
@@ -338,6 +367,7 @@ const BankReconciliationPage = () => {
                     onPageChange={setCandPage}
                     totalItems={view.accounting_candidates_pagination.total}
                     pageSize={view.accounting_candidates_pagination.limit}
+                    onPageSizeChange={changePageSize}
                   />
                 </div>
               )}

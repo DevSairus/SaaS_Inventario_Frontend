@@ -1,4 +1,5 @@
 // src/pages/superadmin/BlogManagement.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useBlogStore from '../../store/blogStore';
@@ -27,7 +28,7 @@ const BlogManagement = () => {
   }, [statusFilter]);
 
   const handleDelete = async (id, title) => {
-    if (window.confirm(`¿Eliminar el artículo "${title}"?\n\nEsta acción no se puede deshacer.`)) {
+    if (await confirmDialog('Esta acción no se puede deshacer.', { title: `¿Eliminar el artículo "${title}"?`, confirmText: 'Eliminar', tone: 'danger' })) {
       const success = await deletePost(id);
       if (success) toast.success('Artículo eliminado');
       else if (error) toast.error('Error al eliminar: ' + error);

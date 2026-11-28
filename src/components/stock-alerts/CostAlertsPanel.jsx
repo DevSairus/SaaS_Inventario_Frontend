@@ -5,6 +5,7 @@ import { TrendingUp, TrendingDown, Lock, CheckCircle, XCircle, Eye, RefreshCw } 
 import { getCostAlerts, getCostAlertsStats, resolveCostAlert, ignoreCostAlert } from '../../api/costAlerts';
 import useAuthStore from '../../store/authStore';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 const WRITE_ROLES = ['admin', 'manager', 'warehouse_keeper', 'super_admin'];
 
@@ -45,9 +46,10 @@ export default function CostAlertsPanel() {
   useEffect(() => { load(); }, [load]);
 
   const handleResolve = async (alert, applyPrice) => {
-    if (applyPrice && !window.confirm(
-      `¿Cambiar el precio de venta de "${alert.product?.name}" de ${money(alert.product?.base_price)} a ${money(alert.suggested_price)}?`
-    )) return;
+    if (applyPrice && !(await confirmDialog(
+      `¿Cambiar el precio de venta de "${alert.product?.name}" de ${money(alert.product?.base_price)} a ${money(alert.suggested_price)}?`,
+      { title: 'Cambiar precio de venta', confirmText: 'Cambiar precio' }
+    ))) return;
     setBusyId(alert.id);
     try {
       const res = await resolveCostAlert(alert.id, { apply_price: applyPrice });

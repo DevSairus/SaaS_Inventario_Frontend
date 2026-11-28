@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, XCircle, Package, Calendar, User, FileText } from 'lucide-react';
@@ -47,7 +48,7 @@ const CustomerReturnDetailPage = () => {
   const [showReverseModal, setShowReverseModal] = useState(false);
 
   const handleDelete = async () => {
-    if (!window.confirm(`¿Eliminar la devolución ${customerReturn.return_number}?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la devolución ${customerReturn.return_number}?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await customerReturnsApi.delete(id);
       toast.success('Devolución eliminada');

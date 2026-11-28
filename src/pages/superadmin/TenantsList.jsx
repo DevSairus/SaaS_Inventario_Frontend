@@ -18,12 +18,14 @@ import Button from '../../components/common/Button';
 import Loading from '../../components/common/Loading';
 import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Dropdown from '../../components/common/Dropdown';
 import DeleteTenantModal from '../../components/superadmin/DeleteTenantModal';
 
 const TenantsList = () => {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({
     plan: '',
@@ -42,8 +44,8 @@ const TenantsList = () => {
     useSuperAdminStore();
 
   const doFetch = useCallback(() => {
-    fetchTenants({ page, limit: 10, search, ...filters });
-  }, [page, search, filters]);
+    fetchTenants({ page, limit: pageSize, search, ...filters });
+  }, [page, pageSize, search, filters]);
 
   useEffect(() => {
     doFetch();
@@ -218,6 +220,16 @@ const TenantsList = () => {
           </div>
         ) : (
           <>
+            <Pagination
+              variant="top"
+              className="mb-3"
+              currentPage={tenantsPagination.currentPage}
+              totalPages={tenantsPagination.totalPages}
+              onPageChange={setPage}
+              totalItems={tenantsPagination.totalItems}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10">
                 <thead className="bg-gray-50 dark:bg-graphite-2">
@@ -330,6 +342,9 @@ const TenantsList = () => {
                 currentPage={tenantsPagination.currentPage}
                 totalPages={tenantsPagination.totalPages}
                 onPageChange={setPage}
+                totalItems={tenantsPagination.totalItems}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
               />
             </div>
           </>

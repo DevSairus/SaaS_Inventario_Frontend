@@ -92,6 +92,10 @@ export default function LiquidacionesPage() {
           ))}
         </div>
 
+        {list.total > 0 && (
+          <Pagination {...list.paginationProps} variant="top" className="mb-2" />
+        )}
+
         {loading && (
           <div className="flex items-center justify-center py-20 text-gray-400">
             <Loader2 className="w-6 h-6 animate-spin" />

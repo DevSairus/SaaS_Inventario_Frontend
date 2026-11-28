@@ -10,6 +10,7 @@ import { Clock, Download, Upload, Loader2, Save, Search, AlertTriangle, CheckCir
 import Layout from '../../components/layout/Layout';
 import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import NumericInput from '../../components/inputs/NumericInput';
 import { laborTimesAPI, WEEKDAYS } from '../../api/laborTimes';
 import { formatCurrency } from '../../utils/formatters';
@@ -69,7 +70,7 @@ function SettingsCard({ settings, onSaved, canEdit }) {
             </div>
           ))}
         </div>
-        <p className="text-xs text-gray-500 mt-1">Para la productividad. Cada técnico puede tener su propia jornada en Productividad → Jornadas.</p>
+        <p className="text-xs text-gray-500 mt-1">Para la productividad. Cada técnico puede tener su propia jornada en Productividad → Jornadas y ausencias.</p>
       </div>
       {canEdit && (
         <div className="flex justify-end">
@@ -257,19 +258,20 @@ export default function LaborTimesPage() {
   const [search, setSearch] = useState('');
   const [missing, setMissing] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [showImport, setShowImport] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await laborTimesAPI.listServices({ search: search || undefined, missing_hours: missing ? 'true' : undefined, status: 'all', page, limit: 50 });
+      const res = await laborTimesAPI.listServices({ search: search || undefined, missing_hours: missing ? 'true' : undefined, status: 'all', page, limit: pageSize });
       setData(res.data.data);
     } catch {
       toast.error('No se pudo cargar el tempario');
     } finally {
       setLoading(false);
     }
-  }, [search, missing, page]);
+  }, [search, missing, page, pageSize]);
 
   useEffect(() => { laborTimesAPI.getSettings().then((r) => setSettings(r.data.data)).catch(() => {}); }, []);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
@@ -331,6 +333,18 @@ export default function LaborTimesPage() {
               <AlertTriangle size={14} className="text-amber-500" /> Solo sin tiempo
             </label>
           </div>
+          {data.pagination?.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={data.pagination.pages}
+              onPageChange={setPage}
+              totalItems={data.pagination.total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="animate-spin text-gray-400" /></div>
           ) : data.items.length === 0 ? (
@@ -356,9 +370,16 @@ export default function LaborTimesPage() {
               </table>
             </div>
           )}
-          {data.pagination?.pages > 1 && (
+          {data.pagination?.total > 0 && (
             <div className="p-3 border-t border-gray-100 dark:border-white/10">
-              <Pagination currentPage={page} totalPages={data.pagination.pages} onPageChange={setPage} />
+              <Pagination
+                currentPage={page}
+                totalPages={data.pagination.pages}
+                onPageChange={setPage}
+                totalItems={data.pagination.total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             </div>
           )}
         </div>

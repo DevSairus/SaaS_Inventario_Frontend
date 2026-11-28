@@ -6,6 +6,7 @@
 // pendientes — una por una revisando productos (mismo modal del ZIP) o en
 // lote con mapeo automático. Para cargar hace falta el XML de cada factura,
 // que se obtiene de la DIAN con su CUFE (GetXmlByDocumentKey).
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -19,6 +20,7 @@ import DianInvoiceViewModal from '../../components/purchases/DianInvoiceViewModa
 import { dianDocumentsAPI } from '../../api/dianDocuments';
 import { formatCurrency } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 
 const STATUS_TABS = [
@@ -50,6 +52,7 @@ export default function DianDocumentsPage() {
   const [search, setSearch] = useState('');
   const [range, setRange] = useState({ from: '', to: '' });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
 
   const [rows, setRows] = useState([]);
   const [counts, setCounts] = useState({ pending: 0, loaded: 0, discarded: 0 });
@@ -69,7 +72,7 @@ export default function DianDocumentsPage() {
     setLoading(true);
     try {
       const res = await dianDocumentsAPI.list({
-        status, type, search: search || undefined, from: range.from || undefined, to: range.to || undefined, page, limit: 100,
+        status, type, search: search || undefined, from: range.from || undefined, to: range.to || undefined, page, limit: pageSize,
       });
       setRows(res.data);
       setCounts(res.counts);
@@ -81,7 +84,7 @@ export default function DianDocumentsPage() {
     }
   };
 
-  useEffect(() => { setSelected(new Set()); load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [status, type, page]);
+  useEffect(() => { setSelected(new Set()); load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [status, type, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const handleUpload = async (file) => {
@@ -131,11 +134,12 @@ export default function DianDocumentsPage() {
   const loadSelectedAuto = async () => {
     const ids = selectedRows.filter((r) => r.status === 'pending' && r.is_invoice).map((r) => r.id);
     if (ids.length === 0) { toast('Selecciona facturas pendientes'); return; }
-    if (!window.confirm(
+    if (!(await confirmDialog(
       `Se cargarán ${ids.length} factura(s) como compra en borrador con asociación AUTOMÁTICA de productos `
       + '(por código del proveedor, SKU o nombre; si no hay coincidencia se crea el producto). '
-      + 'Las que no tengan detalle se consultan primero en la DIAN.\n\n¿Continuar?'
-    )) return;
+      + 'Las que no tengan detalle se consultan primero en la DIAN.',
+      { title: '¿Cargar como compras?', confirmText: 'Cargar', tone: 'primary' },
+    ))) return;
     setBusy('load');
     setProgress(`Cargando ${ids.length} factura(s)...`);
     try {
@@ -165,7 +169,11 @@ export default function DianDocumentsPage() {
     if (ids.length === 0) return;
     let reason;
     if (newStatus === 'discarded') {
-      reason = window.prompt('Motivo (opcional): ej. "Registrada como gasto", "No corresponde"', '') ?? null;
+      reason = (await promptDialog('Ej. "Registrada como gasto", "No corresponde"', {
+        title: 'Motivo (opcional)',
+        defaultValue: '',
+        confirmText: 'Descartar',
+      })) ?? null;
       if (reason === null) return;
     }
     setBusy('discard');
@@ -319,6 +327,18 @@ export default function DianDocumentsPage() {
 
         {/* Tabla */}
         <div className="bg-white dark:bg-graphite rounded-xl border border-gray-200 dark:border-white/10 overflow-x-auto">
+          {pagination?.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={pagination?.pages}
+              totalItems={pagination?.total}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           <table className="min-w-full divide-y divide-gray-100 dark:divide-white/10 text-sm">
             <thead className="bg-gray-50 dark:bg-graphite-2">
               <tr className="text-xs text-gray-500 uppercase">
@@ -389,8 +409,9 @@ export default function DianDocumentsPage() {
             currentPage={page}
             totalPages={pagination?.pages}
             totalItems={pagination?.total}
-            pageSize={100}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
           />
         </div>
       </div>

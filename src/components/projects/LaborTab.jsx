@@ -11,6 +11,7 @@ import TimeSheetCard from './TimeSheetCard';
 import HoursDistributionTable from './HoursDistributionTable';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { qty } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const inputCls = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800';
 const empName = (e) => (e ? [e.first_name, e.other_names, e.first_surname, e.second_surname].filter(Boolean).join(' ') : '');
@@ -69,7 +70,7 @@ export default function LaborTab({ project, canSeeCosts, onChanged }) {
   };
 
   const remove = async (entry) => {
-    if (!window.confirm('¿Eliminar este registro de horas?')) return;
+    if (!(await confirmDialog('¿Eliminar este registro de horas?', { title: 'Eliminar registro', confirmText: 'Eliminar' }))) return;
     try {
       await deleteProjectTimeEntry(project.id, entry.id);
       load();
@@ -81,7 +82,7 @@ export default function LaborTab({ project, canSeeCosts, onChanged }) {
   const allocate = async () => {
     if (!periodId) return;
     const p = periods.find((x) => x.id === periodId);
-    if (p?.allocated && !window.confirm('Ese periodo ya se repartió. ¿Repartirlo de nuevo con las horas actuales? Reemplaza el reparto anterior en todos los proyectos.')) return;
+    if (p?.allocated && !(await confirmDialog('Ese periodo ya se repartió. Reemplaza el reparto anterior en todos los proyectos.', { title: '¿Repartirlo de nuevo con las horas actuales?', confirmText: 'Repartir' }))) return;
     setBusy(true);
     try {
       const res = await allocateLaborPeriod(periodId);

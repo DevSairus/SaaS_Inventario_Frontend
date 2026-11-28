@@ -8,6 +8,8 @@ import Combobox, { HighlightMatch } from '../../components/common/Combobox';
 import OrderLineForm from '../../components/order-lists/OrderLineForm';
 import { suppliersAPI } from '../../api/suppliers';
 import { getOrderLists } from '../../api/orderLists';
+import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 
 const STATUS = {
   open: { label: 'Abierto', cls: 'bg-orange-100 text-orange-800' },
@@ -27,6 +29,7 @@ export default function OrderListsPage() {
   const [lists, setLists] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +40,7 @@ export default function OrderListsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await getOrderLists({ status: tab, page, limit: 50, search: search.trim() || undefined });
+      const res = await getOrderLists({ status: tab, page, limit: pageSize, search: search.trim() || undefined });
       setLists(res.data || []);
       setPagination(res.pagination || { page: 1, pages: 1, total: 0 });
     } catch (e) {
@@ -45,7 +48,7 @@ export default function OrderListsPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, page, search]);
+  }, [tab, page, pageSize, search]);
 
   useEffect(() => {
     const t = setTimeout(load, search ? 300 : 0);
@@ -110,6 +113,19 @@ export default function OrderListsPage() {
           />
         </div>
 
+        {/* También en la pestaña de abiertos (tarjetas), que no tiene paginación abajo */}
+        {pagination.total > 0 && (
+          <Pagination
+            variant="top"
+            className="mb-2"
+            currentPage={page}
+            totalPages={pagination.pages}
+            totalItems={pagination.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
+        )}
         {loading ? (
           <div className="p-12 text-center">
             <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-orange-600" />
@@ -189,15 +205,15 @@ export default function OrderListsPage() {
                 </tbody>
               </table>
             </div>
-            {pagination.pages > 1 && (
-              <div className="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between text-sm">
-                <span className="text-gray-600">Página {pagination.page} de {pagination.pages} · {pagination.total} pedidos</span>
-                <div className="flex gap-2">
-                  <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-50">Anterior</button>
-                  <button disabled={page >= pagination.pages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-50">Siguiente</button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              className="bg-gray-50 px-4 py-3 border-t border-gray-200"
+              currentPage={page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
           </div>
         )}
       </div>

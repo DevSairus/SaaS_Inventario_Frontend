@@ -5,6 +5,7 @@ import { productsAPI } from '../../api/products';
 import { formatCurrency } from '../../utils/formatters';
 import { maxMarginFor, MARGIN_METHOD_LABELS } from '../../utils/salePricing';
 import useTenantStore from '../../store/tenantStore';
+import { confirmDialog } from '../../utils/dialogs';
 
 // Márgenes de ganancia por categoría y global (backend:
 // services/inventory/productMargin.service.js). Cambiar un margen solo afecta
@@ -126,12 +127,12 @@ function ProfitMarginsModal({ isOpen, onClose, initialTarget = null, onApplied }
   const handleApply = async () => {
     const s = preview.stats;
     const priceChanges = s.price_up + s.price_down;
-    if (!window.confirm(
-      `¿Aplicar ${form.margin === '' ? 'herencia' : `margen de ${pct(form.margin)}`} a "${target.name}"?\n\n`
-      + `${preview.affected} producto(s) afectado(s)`
+    if (!(await confirmDialog(
+      `${preview.affected} producto(s) afectado(s)`
       + (priceChanges ? `, ${priceChanges} cambian de precio` : '')
-      + '.'
-    )) return;
+      + '.',
+      { title: `¿Aplicar ${form.margin === '' ? 'herencia' : `margen de ${pct(form.margin)}`} a "${target.name}"?`, confirmText: 'Aplicar' }
+    ))) return;
     setBusy(true);
     try {
       const res = await productsAPI.applyMargin(params());
@@ -153,15 +154,14 @@ function ProfitMarginsModal({ isOpen, onClose, initialTarget = null, onApplied }
     const example = method === 'markup'
       ? 'Con costo $100 y 30 % el precio será $130 (costo × 1,30).'
       : 'Con costo $100 y 30 % el precio será $142,86 (costo ÷ 0,70); la ganancia es el 30 % del precio.';
-    if (!window.confirm(
-      `¿Cambiar el cálculo a "${MARGIN_METHOD_LABELS[method]}"?
-
-${example}
+    if (!(await confirmDialog(
+      `${example}
 
 `
       + 'Los precios actuales no cambian: el nuevo cálculo se usa en las próximas compras, importaciones, '
-      + 'el formulario del producto y al cambiar márgenes desde aquí.'
-    )) return;
+      + 'el formulario del producto y al cambiar márgenes desde aquí.',
+      { title: `¿Cambiar el cálculo a "${MARGIN_METHOD_LABELS[method]}"?`, confirmText: 'Cambiar' }
+    ))) return;
     setBusy(true);
     try {
       await productsAPI.setMarginMethod(method);

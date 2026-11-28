@@ -15,11 +15,10 @@ import {
 } from 'lucide-react';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useTenantStore from '../../store/tenantStore';
 import VehicleBrandLineInputs from '../../components/workshop/VehicleBrandLineInputs';
 import { MOTO_LIKE_TYPES, vehicleTypeOptionsFor, defaultVehicleType, defaultMeterUnit, meterUnitOf, fmtMeter, METER_UNIT_OPTIONS } from '../../constants/vehicleTypes';
-
-const VEHICLES_PAGE_SIZE = 25;
 
 const FUEL_OPTIONS = [
   { value: 'gasolina', label: 'Gasolina' },
@@ -323,13 +322,14 @@ export default function VehiclesPage() {
   const { vehicles, vehiclesTotal, vehiclesLoading, fetchVehicles } = useWorkshopStore();
   const [search, setSearch]               = useState('');
   const [page, setPage]                   = useState(1);
+  const [pageSize, setPageSize]           = useState(getPreferredPageSize);
   const [showHistory, setShowHistory]     = useState(null);
   const [history, setHistory]             = useState(null);
   const [expandedOrder, setExpandedOrder] = useState(null);
   const [showCreate, setShowCreate]       = useState(false);
   const [deleteTarget, setDeleteTarget]   = useState(null);
 
-  useEffect(() => { fetchVehicles({ search, page, limit: VEHICLES_PAGE_SIZE }); }, [search, page]);
+  useEffect(() => { fetchVehicles({ search, page, limit: pageSize }); }, [search, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const openHistory = async (vehicle) => {
@@ -342,8 +342,8 @@ export default function VehiclesPage() {
 
   const handleCreated = useCallback(() => {
     setShowCreate(false);
-    fetchVehicles({ search, page, limit: VEHICLES_PAGE_SIZE });
-  }, [search, page]);
+    fetchVehicles({ search, page, limit: pageSize });
+  }, [search, page, pageSize]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -351,7 +351,7 @@ export default function VehiclesPage() {
       await vehiclesApi.remove(deleteTarget.id);
       toast.success(`Vehículo ${deleteTarget.plate} eliminado`);
       setDeleteTarget(null);
-      fetchVehicles({ search, page, limit: VEHICLES_PAGE_SIZE });
+      fetchVehicles({ search, page, limit: pageSize });
     } catch (e) { toast.error(e.response?.data?.message || 'Error al eliminar'); }
   };
 
@@ -385,6 +385,18 @@ export default function VehiclesPage() {
         </div>
 
         {/* Lista */}
+        {vehiclesTotal > 0 && (
+          <Pagination
+            variant="top"
+            className="mb-2"
+            currentPage={page}
+            totalPages={Math.ceil((vehiclesTotal || 0) / pageSize)}
+            totalItems={vehiclesTotal || 0}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
+        )}
         {vehiclesLoading ? (
           <div className="text-center py-16 text-gray-400 dark:text-gray-500">Cargando...</div>
         ) : vehicles.length === 0 ? (
@@ -466,10 +478,11 @@ export default function VehiclesPage() {
         <Pagination
           className="mt-6"
           currentPage={page}
-          totalPages={Math.ceil((vehiclesTotal || 0) / VEHICLES_PAGE_SIZE)}
+          totalPages={Math.ceil((vehiclesTotal || 0) / pageSize)}
           totalItems={vehiclesTotal || 0}
-          pageSize={VEHICLES_PAGE_SIZE}
+          pageSize={pageSize}
           onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
         />
 
         {/* Modales */}

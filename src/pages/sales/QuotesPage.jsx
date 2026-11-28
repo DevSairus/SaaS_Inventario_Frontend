@@ -247,6 +247,9 @@ export default function QuotesPage() {
             </div>
           ) : (
             <>
+              {list.total > 0 && (
+                <Pagination {...list.paginationProps} variant="top" className="px-4 py-2 border-b border-gray-100 dark:border-white/10" />
+              )}
               {/* Desktop */}
               <table className="hidden lg:table min-w-full divide-y divide-gray-100 dark:divide-white/10">
                 <thead className="bg-gray-50 dark:bg-graphite-2">

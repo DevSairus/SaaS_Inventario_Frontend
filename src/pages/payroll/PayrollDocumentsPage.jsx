@@ -50,7 +50,7 @@ const PayrollDocumentsPage = () => {
   const navigate = useNavigate();
   const {
     documents, isLoading, pagination, filters,
-    fetchDocuments, setFilters, setPage, downloadXml, downloadPdf,
+    fetchDocuments, setFilters, setPage, setPageSize, downloadXml, downloadPdf,
   } = usePayrollDocumentsStore();
 
   const [periods, setPeriods] = useState([]);
@@ -83,7 +83,7 @@ const PayrollDocumentsPage = () => {
   useUrlPageSync(pagination.page, setPage);
   useEffect(() => {
     fetchDocuments();
-  }, [filters, pagination.page]);
+  }, [filters, pagination.page, pagination.limit]);
 
   const activeFilterCount = [filterStatus, filterPeriod, filterEmployee].filter(Boolean).length;
   const clearAll = () => { setSearch(''); setFilterStatus(''); setFilterPeriod(''); setFilterEmployee(''); };
@@ -194,6 +194,18 @@ const PayrollDocumentsPage = () => {
 
         {/* Tabla */}
         <div className="bg-white dark:bg-graphite shadow rounded-xl overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading && !documents.length ? (
             <div className="flex items-center justify-center gap-3 py-20 text-gray-400">
               <ArrowPathIcon className="h-6 w-6 animate-spin" />
@@ -293,6 +305,7 @@ const PayrollDocumentsPage = () => {
               totalItems={pagination.total}
               pageSize={pagination.limit}
               onPageChange={setPage}
+              onPageSizeChange={setPageSize}
             />
           )}
         </div>

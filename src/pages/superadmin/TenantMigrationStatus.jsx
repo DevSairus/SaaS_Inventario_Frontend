@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database,
@@ -92,9 +93,10 @@ const TenantMigrationStatus = () => {
   };
 
   const handleRollback = async (slug) => {
-    if (!window.confirm(
-      `¿Revertir "${slug}" a modo legado?\n\nEsto sincroniza de vuelta a public los cambios hechos en su schema desde el corte. Los DELETE hechos dentro del schema NO se replican -- revisa eso antes si el tenant lleva tiempo migrado.`
-    )) return;
+    if (!(await confirmDialog(
+      'Esto sincroniza de vuelta a public los cambios hechos en su schema desde el corte. Los DELETE hechos dentro del schema NO se replican -- revisa eso antes si el tenant lleva tiempo migrado.',
+      { title: `¿Revertir "${slug}" a modo legado?`, confirmText: 'Revertir', tone: 'danger' },
+    ))) return;
 
     setActionSlug(slug);
     try {
@@ -109,9 +111,10 @@ const TenantMigrationStatus = () => {
   };
 
   const handleCleanup = async (slug, execute) => {
-    if (execute && !window.confirm(
-      `¿Borrar de forma permanente los datos de "${slug}" en public?\n\nSolo borra tablas donde el conteo coincide exactamente con su schema dedicado. Esta acción no se puede deshacer.`
-    )) return;
+    if (execute && !(await confirmDialog(
+      'Solo borra tablas donde el conteo coincide exactamente con su schema dedicado. Esta acción no se puede deshacer.',
+      { title: `¿Borrar de forma permanente los datos de "${slug}" en public?`, confirmText: 'Borrar', tone: 'danger' },
+    ))) return;
 
     setActionSlug(slug);
     try {

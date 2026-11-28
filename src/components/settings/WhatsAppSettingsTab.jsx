@@ -9,6 +9,7 @@ import useTenantStore from '../../store/tenantStore';
 import MetaLeadAdsSection from './MetaLeadAdsSection';
 import WaEventTemplatesSection from './WaEventTemplatesSection';
 import { invalidateWhatsAppPitboxStatus } from '../../hooks/useWhatsAppPitbox';
+import { confirmDialog } from '../../utils/dialogs';
 
 function WhatsAppIcon({ className }) {
   return (
@@ -305,7 +306,7 @@ export default function WhatsAppSettingsTab() {
               <button
                 type="button"
                 onClick={async () => {
-                  if (!window.confirm('¿Desconectar WhatsApp Cloud API de este tenant?')) return;
+                  if (!(await confirmDialog('¿Desconectar WhatsApp Cloud API de este tenant?', { title: 'Desconectar WhatsApp', confirmText: 'Desconectar', tone: 'danger' }))) return;
                   try {
                     await crmApi.disconnectWhatsAppCloud();
                     toast.success('WhatsApp desconectado');

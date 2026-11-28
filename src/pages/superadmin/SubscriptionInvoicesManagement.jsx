@@ -6,6 +6,7 @@ import Button from '@components/common/Button';
 import Badge from '@components/common/Badge';
 import Loading from '@components/common/Loading';
 import Pagination from '@components/common/Pagination';
+import { getPreferredPageSize } from '@utils/pageSize';
 
 const SubscriptionInvoicesManagement = () => {
   const [invoices, setInvoices] = useState([]);
@@ -13,17 +14,18 @@ const SubscriptionInvoicesManagement = () => {
   const [error, setError] = useState(null);
   // Paginado en el servidor; los contadores vienen calculados sobre todo.
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [pagination, setPagination] = useState(null);
   const [stats, setStats] = useState({ total: 0, paid: 0, pending: 0, total_amount: 0 });
 
   useEffect(() => {
     fetchInvoices();
-  }, [page]);
+  }, [page, pageSize]);
 
   const fetchInvoices = async () => {
     try {
       setLoading(true);
-      const { data } = await api.get('/superadmin/subscription-invoices', { params: { page, limit: 50 } });
+      const { data } = await api.get('/superadmin/subscription-invoices', { params: { page, limit: pageSize } });
       setInvoices(data.invoices || []);
       setPagination(data.pagination || null);
       if (data.stats) setStats(data.stats);
@@ -116,6 +118,19 @@ const SubscriptionInvoicesManagement = () => {
       </div>
 
       <Card>
+        {pagination && pagination.total > 0 && (
+          <div className="px-4 py-2 border-b border-gray-200 dark:border-white/10">
+            <Pagination
+              variant="top"
+              currentPage={page}
+              totalPages={pagination.pages}
+              onPageChange={setPage}
+              totalItems={pagination.total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -201,7 +216,8 @@ const SubscriptionInvoicesManagement = () => {
               totalPages={pagination.pages}
               onPageChange={setPage}
               totalItems={pagination.total}
-              pageSize={pagination.limit}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
             />
           </div>
         )}

@@ -10,6 +10,7 @@ import { consentsAPI } from '../../api/consents';
 import useAuthStore from '../../store/authStore';
 import ConsentRequestModal from './ConsentRequestModal';
 import { HabeasStatusBadge } from './HabeasDataPanel';
+import { promptDialog } from '../../utils/dialogs';
 
 const STATUS = {
   accepted:  { label: 'Aceptada por el cliente', cls: 'bg-green-100 text-green-700' },
@@ -47,7 +48,7 @@ export default function IntakeAuthorizationCard({ workOrderId, info, onChanged }
   };
 
   const revoke = async () => {
-    const reason = window.prompt('Anular el acta aceptada (podrás corregir el inventario y pedirla de nuevo). Motivo:');
+    const reason = await promptDialog('Podrás corregir el inventario y pedirla de nuevo. Motivo:', { title: 'Anular el acta aceptada', required: true, multiline: true, confirmText: 'Anular' });
     if (!reason?.trim()) return;
     try {
       await consentsAPI.revoke(accepted.id, reason);

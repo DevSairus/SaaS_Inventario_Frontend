@@ -9,6 +9,7 @@ import {
   openDispatchActa, getProjectBom,
 } from '../../api/projects';
 import { qty, DISPATCH_ROLES } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50';
 const fmtDay = (v) => (v ? new Date(`${v}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -60,7 +61,7 @@ export default function StagesTab({ project, canManage, canStock, onChanged }) {
     } catch (e) { toast.error(e.response?.data?.message || 'No se pudo cambiar la etapa'); }
   };
   const remove = async (stage) => {
-    if (!window.confirm(`¿Eliminar la etapa ${stage.stage_no} · ${stage.name}?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la etapa ${stage.stage_no} · ${stage.name}?`, { title: 'Eliminar etapa', confirmText: 'Eliminar' }))) return;
     try {
       const res = await deleteProjectStage(project.id, stage.id);
       toast.success(res.message); setData(res.data);

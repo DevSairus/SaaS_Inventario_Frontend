@@ -12,6 +12,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { taxClassificationAPI } from '../../api/accounting';
 import { invalidateRetentionCatalog } from '../../hooks/useRetentionCatalog';
@@ -29,12 +30,12 @@ export default function TaxClassificationPage() {
   const [detail, setDetail] = useState(null); // { concept, lines, page, pages, total, limit }
   const [catSearch, setCatSearch] = useState('');
   const [catPage, setCatPage] = useState(1);
-  const [catPageSize, setCatPageSize] = useState(25);
+  const [catPageSize, setCatPageSize] = useState(getPreferredPageSize);
 
   // Excepciones por producto
   const [filters, setFilters] = useState({ search: '', category_id: '', type: '', only_overrides: false });
-  const [products, setProducts] = useState({ rows: [], total: 0, page: 1, pages: 1, limit: 50 });
-  const [pageSize, setPageSize] = useState(50);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
+  const [products, setProducts] = useState({ rows: [], total: 0, page: 1, pages: 1, limit: pageSize });
   const [selected, setSelected] = useState(new Set());
   const [bulkConcept, setBulkConcept] = useState('');
   const [savingProducts, setSavingProducts] = useState(false);
@@ -243,6 +244,18 @@ export default function TaxClassificationPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
+              {filteredCategories.length > 0 && (
+                <Pagination
+                  variant="top"
+                  className="px-3 py-2 border-b border-gray-100 dark:border-white/10"
+                  currentPage={catPageSafe}
+                  totalPages={catPages}
+                  totalItems={filteredCategories.length}
+                  pageSize={catPageSize}
+                  onPageChange={setCatPage}
+                  onPageSizeChange={(n) => { setCatPageSize(n); setCatPage(1); }}
+                />
+              )}
               <table className="min-w-full text-sm">
                 <thead><tr className="text-xs text-gray-500 uppercase">
                   <th className="px-4 py-2 text-left">Categoría</th>
@@ -328,6 +341,19 @@ export default function TaxClassificationPage() {
             </div>
           )}
 
+          {products.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-3 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={products.page}
+              totalPages={products.pages}
+              totalItems={products.total}
+              pageSize={products.limit}
+              onPageChange={(p) => loadProducts(p)}
+              onPageSizeChange={changePageSize}
+              pageSizeOptions={[25, 50, 100, 200]}
+            />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead><tr className="text-xs text-gray-500 uppercase">

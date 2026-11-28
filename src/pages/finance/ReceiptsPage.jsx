@@ -6,13 +6,13 @@ import { formatCurrency } from '../../utils/formatters';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import { DocumentTextIcon, MagnifyingGlassIcon, PrinterIcon } from '@heroicons/react/24/outline';
 import useAuthStore from '../../store/authStore';
 import { getPosSettings, printPosDocument } from '../../utils/posPrinting';
 
 const SOURCE_LABELS = { sale: 'Venta', work_order: 'Taller' };
 // receipts.controller.js pagina por limit/offset (máx. 200) y devuelve total.
-const PAGE_SIZE = 50;
 
 const toLocalDateString = (date) => {
   const d = date instanceof Date ? date : new Date(date);
@@ -29,6 +29,7 @@ const ReceiptsPage = () => {
   const [total, setTotal] = useState(0);
   const [openingPdfId, setOpeningPdfId] = useState(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const loadSeq = useRef(0);
 
   const [filters, setFilters] = useState({
@@ -43,7 +44,7 @@ const ReceiptsPage = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+      const params = { limit: pageSize, offset: (page - 1) * pageSize };
       if (filters.from_date) params.from_date = filters.from_date;
       if (filters.to_date) params.to_date = filters.to_date;
       if (filters.source_type) params.source_type = filters.source_type;
@@ -57,7 +58,7 @@ const ReceiptsPage = () => {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [filters, page]);
+  }, [filters, page, pageSize]);
 
   useEffect(() => { setPage(1); }, [filters]);
   useEffect(() => { loadData(); }, [loadData]);
@@ -141,6 +142,18 @@ const ReceiptsPage = () => {
           <div className="px-4 py-3 border-b border-gray-200">
             <h3 className="text-sm font-semibold text-gray-700">Recibos ({total})</h3>
           </div>
+          {total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={Math.ceil(total / pageSize)}
+              onPageChange={setPage}
+              totalItems={total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
@@ -195,9 +208,16 @@ const ReceiptsPage = () => {
               </tbody>
             </table>
           </div>
-          {total > PAGE_SIZE && (
+          {total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
-              <Pagination currentPage={page} totalPages={Math.ceil(total / PAGE_SIZE)} onPageChange={setPage} />
+              <Pagination
+                currentPage={page}
+                totalPages={Math.ceil(total / pageSize)}
+                onPageChange={setPage}
+                totalItems={total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             </div>
           )}
         </div>

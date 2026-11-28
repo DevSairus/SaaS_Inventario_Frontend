@@ -1,3 +1,4 @@
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -147,11 +148,20 @@ export default function ProjectDetailPage() {
 
   const changeStatus = async (status) => {
     if (['closed', 'cancelled'].includes(status)
-      && !window.confirm(`¿${STATUS_ACTION[status]} ${project.code}? Se liberan las reservas, la bodega queda inactiva y no admite documentos nuevos.`)) return;
+      && !(await confirmDialog('Se liberan las reservas, la bodega queda inactiva y no admite documentos nuevos.', {
+        title: `¿${STATUS_ACTION[status]} ${project.code}?`,
+        confirmText: STATUS_ACTION[status],
+        tone: 'danger',
+      }))) return;
     // Contrato facturado por cortes y todavía abierto: se ofrece cerrarlo con su saldo.
     let contractReason = null;
     if (['closed', 'cancelled'].includes(status) && project.quote?.quote_status === 'contratada') {
-      const r = window.prompt(`El contrato ${project.quote.sale_number} tiene saldo sin facturar. Para cerrarlo también, escribe el motivo (vacío = dejarlo abierto):`, '');
+      const r = await promptDialog('Para cerrarlo también, escribe el motivo (vacío = dejarlo abierto).', {
+        title: `El contrato ${project.quote.sale_number} tiene saldo sin facturar`,
+        defaultValue: '',
+        multiline: true,
+        confirmText: 'Continuar',
+      });
       if (r === null) return;
       contractReason = r.trim() || null;
     }

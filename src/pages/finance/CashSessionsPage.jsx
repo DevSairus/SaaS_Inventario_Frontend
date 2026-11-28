@@ -500,6 +500,9 @@ const CashSessionsPage = () => {
                 <div className="px-4 py-3 border-b border-gray-200">
                   <h3 className="text-sm font-semibold text-gray-700">Historial de cajas</h3>
                 </div>
+                {historyList.total > 0 && (
+                  <Pagination {...historyList.paginationProps} variant="top" className="px-4 py-2 border-b border-gray-100 dark:border-white/10" />
+                )}
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">

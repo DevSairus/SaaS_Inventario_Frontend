@@ -18,6 +18,7 @@ import Button from '../../components/common/Button';
 import Loading from '../../components/common/Loading';
 import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Dropdown from '../../components/common/Dropdown';
@@ -30,6 +31,7 @@ const UsersPage = () => {
 
   // ── todos los hooks deben ir ANTES de cualquier return condicional ──
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ role: '', is_active: undefined, has_system_access: undefined });
   const [showFilters, setShowFilters] = useState(false);
@@ -43,8 +45,8 @@ const UsersPage = () => {
     useUsersStore();
 
   const doFetch = useCallback(() => {
-    fetchUsers({ page, limit: 10, search, ...filters });
-  }, [page, search, filters, fetchUsers]);
+    fetchUsers({ page, limit: pageSize, search, ...filters });
+  }, [page, pageSize, search, filters, fetchUsers]);
 
   useEffect(() => {
     doFetch();
@@ -98,7 +100,7 @@ const UsersPage = () => {
 
   const confirmAction = async () => {
     // parámetros actuales para que la lista no pierda página/filtros
-    const currentParams = { page, limit: 10, search, ...filters };
+    const currentParams = { page, limit: pageSize, search, ...filters };
     let success = false;
     if (confirmDialog.action === 'toggle') {
       success = await toggleUserStatus(confirmDialog.user.id, currentParams);
@@ -251,6 +253,16 @@ const UsersPage = () => {
           </div>
         ) : (
           <>
+            <Pagination
+              variant="top"
+              className="mb-3"
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              onPageChange={setPage}
+              totalItems={pagination.totalItems}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
@@ -357,6 +369,9 @@ const UsersPage = () => {
                 currentPage={pagination.currentPage}
                 totalPages={pagination.totalPages}
                 onPageChange={setPage}
+                totalItems={pagination.totalItems}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
               />
             </div>
           </>

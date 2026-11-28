@@ -15,6 +15,7 @@ import {
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { CONTRACT_OPEN, CONTRACT_STATUS } from './projectConstants';
 import AiuFields, { aiuFormOf, aiuPayload } from './AiuFields';
+import { confirmDialog } from '../../utils/dialogs';
 
 const inputCls = 'w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800';
 const STATUS = {
@@ -320,7 +321,12 @@ export default function BillingTab({ project, onChanged }) {
   };
 
   const remove = async (cut) => {
-    if (!window.confirm(cut.status === 'draft' ? `¿Eliminar el corte ${cut.cut_no}?` : `¿Anular el corte ${cut.cut_no}? Ya estaba aprobado por el cliente.`)) return;
+    if (!(await confirmDialog(
+      cut.status === 'draft' ? `¿Eliminar el corte ${cut.cut_no}?` : 'Ya estaba aprobado por el cliente.',
+      cut.status === 'draft'
+        ? { title: 'Eliminar corte', confirmText: 'Eliminar' }
+        : { title: `¿Anular el corte ${cut.cut_no}?`, confirmText: 'Anular' }
+    ))) return;
     try {
       const r = await deleteProjectCut(project.id, cut.id);
       toast.success(r.message);
@@ -331,7 +337,7 @@ export default function BillingTab({ project, onChanged }) {
   };
 
   const release = async () => {
-    if (!window.confirm(`¿Liberar la retención de garantía (${formatCurrency(data.retention_held)})? Pasa a cobrarse: se hace al entregar la obra.`)) return;
+    if (!(await confirmDialog('Pasa a cobrarse: se hace al entregar la obra.', { title: `¿Liberar la retención de garantía (${formatCurrency(data.retention_held)})?`, confirmText: 'Liberar' }))) return;
     try {
       const r = await releaseProjectRetention(project.id);
       toast.success(r.message, { duration: 7000 });

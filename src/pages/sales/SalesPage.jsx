@@ -153,7 +153,7 @@ export default function SalesPage() {
   const isImpersonating = useAuthStore(s => s.isImpersonating);
   const hideRemisiones = tenantFeatures?.hide_remisiones_for_non_admin === true && !isImpersonating();
   const navigate = useNavigate();
-  const { sales, loading, fetchSales, setFilters, filters, stats, fetchStats, notesStats, fetchNotesStats, page, pageSize, total } = useSalesStore();
+  const { sales, loading, fetchSales, setFilters, filters, stats, fetchStats, notesStats, fetchNotesStats, page, pageSize, total, setPageSize } = useSalesStore();
   const { branches, fetchBranches } = useBranchStore();
   const hasCrm = (useTenantStore(s => s.enabledModules) || []).includes('crm');
   const { sendViaWhatsApp } = useWhatsAppPitbox();
@@ -576,6 +576,18 @@ export default function SalesPage() {
         />
 
         <div id="tour-sales-table" className="bg-white dark:bg-graphite rounded-lg border border-gray-200 dark:border-white/10 overflow-hidden">
+          {total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={Math.ceil(total / pageSize)}
+              onPageChange={handlePageChange}
+              totalItems={total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setSelectedIds([]); setPageSize(n); }}
+            />
+          )}
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -768,9 +780,16 @@ export default function SalesPage() {
           )}
         </div>
 
-        {total > pageSize && (
+        {total > 0 && (
           <div className="bg-white dark:bg-graphite rounded-lg border border-gray-200 dark:border-white/10 px-4 py-3">
-            <Pagination currentPage={page} totalPages={Math.ceil(total / pageSize)} onPageChange={handlePageChange} />
+            <Pagination
+              currentPage={page}
+              totalPages={Math.ceil(total / pageSize)}
+              onPageChange={handlePageChange}
+              totalItems={total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setSelectedIds([]); setPageSize(n); }}
+            />
           </div>
         )}
 

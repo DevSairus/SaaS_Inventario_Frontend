@@ -22,6 +22,7 @@ import ImportOpeningInventoryModal from '../../components/accounting/ImportOpeni
 import Layout from '../../components/layout/Layout';
 import { formatCurrency } from '../../utils/formatters';
 import NumericInput from '../../components/inputs/NumericInput';
+import { promptDialog } from '../../utils/dialogs';
 
 const TABS = [
   { key: 'receivable', label: 'Cartera' },
@@ -184,7 +185,7 @@ const OpeningBalancesPage = () => {
   };
 
   const handleVoid = async (row) => {
-    const reason = window.prompt('Motivo de la anulación (opcional):') || '';
+    const reason = (await promptDialog('Motivo de la anulación (opcional)', { multiline: true, confirmText: 'Anular', tone: 'danger' })) || '';
     try {
       await openingBalancesAPI.voidOpeningBalance(row.id, reason);
       toast.success('Saldo inicial anulado');

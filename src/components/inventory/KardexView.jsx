@@ -14,8 +14,8 @@ import { getMovementReasonLabel } from '../../constants/movementReasons';
 import { formatCurrency } from '../../utils/formatters';
 import { exportKardexToExcel } from '../../utils/excelExport';
 import Pagination from '../common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 
-const PAGE_SIZE = 25;
 
 const fmtDate = (value) => {
   if (!value) return '—';
@@ -39,6 +39,7 @@ function Stat({ label, value, sub, tone = 'text-gray-900' }) {
 export default function KardexView({ productId, compact = false }) {
   const [filters, setFilters] = useState({ start_date: '', end_date: '', warehouse_id: '' });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -60,12 +61,12 @@ export default function KardexView({ productId, compact = false }) {
     if (!productId) return;
     let stale = false;
     setLoading(true);
-    movementsAPI.getKardex(productId, params({ page, limit: PAGE_SIZE }))
+    movementsAPI.getKardex(productId, params({ page, limit: pageSize }))
       .then((r) => { if (!stale) setData(r.data); })
       .catch((e) => { if (!stale) toast.error(e.response?.data?.message || 'No se pudo cargar el kardex'); })
       .finally(() => { if (!stale) setLoading(false); });
     return () => { stale = true; };
-  }, [productId, page, params]);
+  }, [productId, page, pageSize, params]);
 
   const setFilter = (k, v) => { setPage(1); setFilters((f) => ({ ...f, [k]: v })); };
 
@@ -151,8 +152,27 @@ export default function KardexView({ productId, compact = false }) {
           tone={(sales.profit || 0) < 0 ? 'text-red-600' : 'text-green-700'} />
       </div>
 
+      {Math.abs(summary.undocumented_qty || 0) > 0.0001 && (
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          El saldo inicial incluye {fmtQty(summary.undocumented_qty)} und ({formatCurrency(summary.undocumented_value || 0)}) sin movimiento de soporte:
+          existencia cargada sin kardex (por ejemplo al migrar datos), ubicada en la bodega asignada al producto.
+        </p>
+      )}
+
       {/* Movimientos */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {data?.pagination?.total > 0 && (
+          <Pagination
+            variant="top"
+            className="px-4 py-2 border-b border-gray-100"
+            currentPage={page}
+            totalPages={data.pagination.pages}
+            totalItems={data.pagination.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
+        )}
         {movements.length === 0 ? (
           <div className="text-center py-10">
             <Activity className="w-10 h-10 text-gray-300 mx-auto mb-2" />
@@ -197,14 +217,15 @@ export default function KardexView({ productId, compact = false }) {
             </table>
           </div>
         )}
-        {data?.pagination?.pages > 1 && (
+        {data?.pagination?.total > 0 && (
           <Pagination
             className="px-4 py-3 border-t border-gray-100"
             currentPage={page}
             totalPages={data.pagination.pages}
             totalItems={data.pagination.total}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
           />
         )}
       </div>

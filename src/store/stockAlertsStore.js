@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import * as stockAlertsApi from '../api/stockAlerts';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const useStockAlertsStore = create((set, get) => ({
   // Estado
@@ -21,7 +22,7 @@ const useStockAlertsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 50,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {

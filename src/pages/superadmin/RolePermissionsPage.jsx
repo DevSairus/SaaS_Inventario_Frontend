@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useState, useEffect } from 'react';
 import { Shield, Check, X, Save, AlertCircle } from 'lucide-react';
 import usePermissionsStore from '../../store/permissionsStore';
@@ -137,10 +138,10 @@ const RolePermissionsPage = () => {
           {roles.map((role) => (
             <button
               key={role.value}
-              onClick={() => {
+              onClick={async () => {
                 if (
                   !hasChanges ||
-                  window.confirm('¿Descartar cambios sin guardar?')
+                  (await confirmDialog('¿Descartar cambios sin guardar?', { confirmText: 'Descartar', tone: 'danger' }))
                 ) {
                   setSelectedRole(role.value);
                 }

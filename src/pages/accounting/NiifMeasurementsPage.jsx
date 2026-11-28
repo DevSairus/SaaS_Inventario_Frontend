@@ -12,6 +12,7 @@ import Layout from '../../components/layout/Layout';
 import ThirdPartyPicker from '../../components/accounting/ThirdPartyPicker';
 import { niifMeasurementsAPI, chartOfAccountsAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog, promptDialog } from '../../utils/dialogs';
 
 const TABS = [
   { id: 'receivable_impairment', label: 'Deterioro de cartera' },
@@ -467,7 +468,7 @@ const NiifMeasurementsPage = () => {
     if (tab === 'fx_remeasurement') what = `ganancia ${money(result.summary.gains)} y pérdida ${money(result.summary.losses)}`;
     else if (tab === 'deferred_tax') what = `impuesto diferido: activo ${money(result.summary.dta_required)}, pasivo ${money(result.summary.dtl_required)} (${result.summary.expense >= 0 ? 'gasto' : 'ingreso'} de ${money(Math.abs(result.summary.expense))})`;
     else what = `${adj > 0 ? 'un gasto por deterioro' : 'una recuperación'} de ${money(Math.abs(adj))}`;
-    if (!window.confirm(`Se contabilizará al ${fmtDate(cutoff)} ${what}. ¿Continuar?`)) return;
+    if (!(await confirmDialog(`Se contabilizará al ${fmtDate(cutoff)} ${what}.`, { title: '¿Contabilizar la medición?', confirmText: 'Contabilizar', tone: 'primary' }))) return;
     try {
       setApplying(true);
       const r = await niifMeasurementsAPI.apply(tab, { cutoff_date: cutoff, params });
@@ -482,7 +483,10 @@ const NiifMeasurementsPage = () => {
   };
 
   const reverseIt = async (h) => {
-    const reason = window.prompt(`Reversar ${KIND_LABEL[h.kind].toLowerCase()} al ${fmtDate(h.cutoff_date)} (${h.entry_number}). Motivo:`);
+    const reason = await promptDialog('Motivo de la reversión', {
+      title: `Reversar ${KIND_LABEL[h.kind].toLowerCase()} al ${fmtDate(h.cutoff_date)} (${h.entry_number})`,
+      multiline: true, confirmText: 'Reversar', tone: 'danger',
+    });
     if (reason === null) return;
     try {
       await niifMeasurementsAPI.reverse(h.id, reason);

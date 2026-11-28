@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { ArrowRightIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { chartOfAccountsAPI, accountMigrationsAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 const MODES = [
   {
@@ -83,9 +84,9 @@ const AccountMigrationsPage = () => {
   const handleExecute = async () => {
     if (!form.reason.trim()) { toast.error('El motivo es obligatorio'); return; }
     const msg = form.mode === 'direct'
-      ? `Se cambiará la cuenta de ${preview.totals.lines_count} movimientos de ${accountLabel(preview.from_account)} a ${accountLabel(preview.to_account)}. ¿Continuar?`
-      : `Se contabilizará un asiento de reclasificación de ${accountLabel(preview.from_account)} a ${accountLabel(preview.to_account)} con fecha ${form.entry_date}. ¿Continuar?`;
-    if (!window.confirm(msg)) return;
+      ? `Se cambiará la cuenta de ${preview.totals.lines_count} movimientos de ${accountLabel(preview.from_account)} a ${accountLabel(preview.to_account)}.`
+      : `Se contabilizará un asiento de reclasificación de ${accountLabel(preview.from_account)} a ${accountLabel(preview.to_account)} con fecha ${form.entry_date}.`;
+    if (!(await confirmDialog(msg, { title: '¿Continuar con el traslado?', confirmText: 'Continuar', tone: 'primary' }))) return;
 
     setExecuting(true);
     try {

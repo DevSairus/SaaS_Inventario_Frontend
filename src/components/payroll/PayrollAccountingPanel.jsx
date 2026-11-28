@@ -22,6 +22,7 @@ import {
   ExclamationTriangleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../utils/dialogs';
 
 const ENTRY_TYPE_LABELS = {
   payroll: 'Comprobante de nómina',
@@ -209,7 +210,7 @@ const PayrollAccountingPanel = ({ period, canRegenerate = false }) => {
   };
 
   const handleRegenerate = async () => {
-    if (!window.confirm('Se reemplazarán los comprobantes del periodo por unos recalculados con la configuración, los fondos y las notas de ajuste vigentes. Los borradores se anulan; si alguno ya estaba contabilizado se reversa. Los pagos registrados no cambian. ¿Continuar?')) return;
+    if (!(await confirmDialog('Se reemplazarán los comprobantes del periodo por unos recalculados con la configuración, los fondos y las notas de ajuste vigentes. Los borradores se anulan; si alguno ya estaba contabilizado se reversa. Los pagos registrados no cambian.', { title: '¿Regenerar los comprobantes del periodo?', confirmText: 'Regenerar', tone: 'primary' }))) return;
     setRegenerating(true);
     try {
       const res = await payrollAccountingAPI.regenerate(period.id);
@@ -238,7 +239,7 @@ const PayrollAccountingPanel = ({ period, canRegenerate = false }) => {
   };
 
   const handleVoid = async (payment) => {
-    if (!window.confirm(`¿Anular el pago de ${PAYMENT_TYPE_LABELS[payment.payment_type].toLowerCase()} por ${formatCurrencyCOP(payment.amount)}? Se reversa su asiento contable.`)) return;
+    if (!(await confirmDialog('Se reversa su asiento contable.', { title: `¿Anular el pago de ${PAYMENT_TYPE_LABELS[payment.payment_type].toLowerCase()} por ${formatCurrencyCOP(payment.amount)}?`, confirmText: 'Anular' }))) return;
     try {
       await payrollAccountingAPI.voidPayment(period.id, payment.id);
       toast.success('Pago anulado');

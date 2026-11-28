@@ -16,9 +16,8 @@ import {
 } from '@heroicons/react/24/outline';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
-
-const PAGE_SIZE = 20;
 
 const STATUS_CONFIG = {
   recibido:   {
@@ -82,6 +81,7 @@ export default function WorkOrdersPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('activas'); // activas = excluye entregado/cancelado
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [sendingId, setSendingId] = useState(null);
   const [showQuick, setShowQuick] = useState(false);
 
@@ -95,8 +95,8 @@ export default function WorkOrdersPage() {
   const activeStatuses = ['recibido','en_proceso','en_espera','listo'];
   useEffect(() => {
     const statusParam = status === 'activas' ? activeStatuses.join(',') : status;
-    fetchWorkOrders({ search, status: statusParam, page, limit: PAGE_SIZE });
-  }, [search, status, page]);
+    fetchWorkOrders({ search, status: statusParam, page, limit: pageSize });
+  }, [search, status, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const statuses = Object.entries(STATUS_CONFIG);
@@ -173,6 +173,18 @@ export default function WorkOrdersPage() {
       </div>
 
       {/* Lista */}
+      {workOrdersTotal > 0 && (
+        <Pagination
+          variant="top"
+          className="mb-2"
+          currentPage={page}
+          totalPages={Math.ceil((workOrdersTotal || 0) / pageSize)}
+          totalItems={workOrdersTotal || 0}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+        />
+      )}
       {workOrdersLoading ? (
         <div className="text-center py-16 text-gray-400">Cargando...</div>
       ) : workOrders.length === 0 ? (
@@ -252,10 +264,11 @@ export default function WorkOrdersPage() {
       <Pagination
         className="mt-6"
         currentPage={page}
-        totalPages={Math.ceil((workOrdersTotal || 0) / PAGE_SIZE)}
+        totalPages={Math.ceil((workOrdersTotal || 0) / pageSize)}
         totalItems={workOrdersTotal || 0}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         onPageChange={setPage}
+        onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
       />
     </div>
     </Layout>

@@ -20,6 +20,7 @@ import Button from '../../components/common/Button';
 import Loading from '../../components/common/Loading';
 import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import AddTenantUserModal from '../../components/superadmin/AddTenantUserModal';
 import toast from 'react-hot-toast';
@@ -28,6 +29,7 @@ const TenantUsers = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({
     role: '',
@@ -63,8 +65,8 @@ const TenantUsers = () => {
   } = useSuperAdminStore();
 
   const doFetch = useCallback(() => {
-    fetchTenantUsers(id, { page, limit: 10, search, ...filters });
-  }, [id, page, search, filters]);
+    fetchTenantUsers(id, { page, limit: pageSize, search, ...filters });
+  }, [id, page, pageSize, search, filters]);
 
   useEffect(() => {
     doFetch();
@@ -317,6 +319,16 @@ const TenantUsers = () => {
           </div>
         ) : (
           <>
+            <Pagination
+              variant="top"
+              className="mb-3"
+              currentPage={tenantUsersPagination.currentPage}
+              totalPages={tenantUsersPagination.totalPages}
+              onPageChange={setPage}
+              totalItems={tenantUsersPagination.totalItems}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
@@ -427,6 +439,9 @@ const TenantUsers = () => {
                 currentPage={tenantUsersPagination.currentPage}
                 totalPages={tenantUsersPagination.totalPages}
                 onPageChange={setPage}
+                totalItems={tenantUsersPagination.totalItems}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
               />
             </div>
           </>

@@ -5,6 +5,7 @@ import useAuthStore from '../../store/authStore';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import { getAttachments, uploadAttachment, downloadAttachment, deleteAttachment } from '../../api/attachments';
 import { formatDateTime } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 export const ATTACHMENT_KINDS = {
   invoice_pdf: 'Factura (PDF)',
@@ -104,7 +105,7 @@ export default function AttachmentsPanel({ entityType, entityId, title = 'Adjunt
   };
 
   const remove = async (att) => {
-    if (!window.confirm(`¿Quitar "${att.file_name}"?`)) return;
+    if (!(await confirmDialog(`¿Quitar "${att.file_name}"?`, { title: 'Quitar adjunto', confirmText: 'Quitar' }))) return;
     try {
       await deleteAttachment(att.id);
       toast.success('Adjunto eliminado');

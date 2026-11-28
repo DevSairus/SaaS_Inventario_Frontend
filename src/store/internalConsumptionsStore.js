@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { internalConsumptionsApi } from '../api/internalConsumptions';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const useInternalConsumptionsStore = create((set, get) => ({
   consumptions: [],
@@ -9,7 +10,7 @@ const useInternalConsumptionsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 10,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {
@@ -20,7 +21,7 @@ const useInternalConsumptionsStore = create((set, get) => ({
     start_date: '',
     end_date: '',
     page: 1,
-    limit: 10
+    limit: getPreferredPageSize()
   },
 
   setFilters: (filters) => {

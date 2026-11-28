@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { renderLegalMarkdown } from '../../utils/legalMarkdown';
+import { confirmDialog } from '../../utils/dialogs';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const accentOf = (tenant) => (HEX.test(tenant?.primary_color || '') ? tenant.primary_color : '#1e3a8a');
@@ -274,7 +275,7 @@ export default function ConsentPublicPage() {
   };
 
   const reject = async () => {
-    if (!window.confirm('¿Confirmas que NO autorizas el tratamiento de tus datos personales?')) return;
+    if (!(await confirmDialog('¿Confirmas que NO autorizas el tratamiento de tus datos personales?', { title: 'No autorizar', confirmText: 'No autorizo', tone: 'danger' }))) return;
     try {
       await api.post(`/public/consents/${token}/reject`);
       await load();

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useState, useRef } from 'react';
 import Layout from '../../components/layout/Layout';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -389,7 +390,7 @@ export default function WorkOrderDetailPage() {
   };
 
   const handleRemoveCombo = async (entry) => {
-    if (!window.confirm(`¿Quitar el combo "${entry.name}" y sus ${entry.rows.length} línea(s) de la OT?`)) return;
+    if (!(await confirmDialog(`¿Quitar el combo "${entry.name}" y sus ${entry.rows.length} línea(s) de la OT?`, { confirmText: 'Quitar', tone: 'danger' }))) return;
     try {
       await workOrdersApi.removeCombo(id, entry.groupId);
       toast.success('Combo eliminado');
@@ -967,15 +968,15 @@ export default function WorkOrderDetailPage() {
             ))}
             {!isClosed && (
               <button
-                onClick={() => {
+                onClick={async () => {
                   const itemsConStock = order.items?.filter(i => i.item_type === 'repuesto' && i.inventory_movement_id) || [];
                   const paidNote = parseFloat(order.paid_amount || 0) > 0
-                    ? `\n\nLos abonos (${COP(order.paid_amount)}) quedarán como anticipo del cliente: se pueden aplicar a otra factura o devolver desde Anticipos.`
+                    ? `Los abonos (${COP(order.paid_amount)}) quedarán como anticipo del cliente: se pueden aplicar a otra factura o devolver desde Anticipos.\n\n`
                     : '';
                   const msg = itemsConStock.length > 0
-                    ? `¿Cancelar la OT ${order.order_number}?\n\nSe devolverán al inventario ${itemsConStock.length} repuesto(s) descontados:\n${itemsConStock.map(i => `• ${i.product_name} (×${parseFloat(i.quantity)})`).join('\n')}${paidNote}\n\nEsta acción no se puede deshacer.`
-                    : `¿Cancelar la OT ${order.order_number}?${paidNote}\n\nEsta acción no se puede deshacer.`;
-                  if (window.confirm(msg)) changeStatus(id, 'cancelado');
+                    ? `Se devolverán al inventario ${itemsConStock.length} repuesto(s) descontados:\n${itemsConStock.map(i => `• ${i.product_name} (×${parseFloat(i.quantity)})`).join('\n')}\n\n${paidNote}Esta acción no se puede deshacer.`
+                    : `${paidNote}Esta acción no se puede deshacer.`;
+                  if (await confirmDialog(msg, { title: `¿Cancelar la OT ${order.order_number}?`, confirmText: 'Cancelar OT', cancelText: 'Volver', tone: 'danger' })) changeStatus(id, 'cancelado');
                 }}
                 className="px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/40 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition">
                 Cancelar OT

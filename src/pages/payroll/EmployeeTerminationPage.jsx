@@ -13,6 +13,7 @@ import { payrollTerminationAPI } from '../../api/payroll';
 import { downloadFile } from '../../utils/helpers';
 import Layout from '../../components/layout/Layout';
 import { terminationReasonLabel } from '../../constants/terminationReasons';
+import { confirmDialog } from '../../utils/dialogs';
 import {
   ArrowPathIcon,
   UserMinusIcon,
@@ -95,7 +96,7 @@ const TerminationDetailPanel = ({ item, onEmitted }) => {
   };
 
   const handleEmit = async () => {
-    if (!window.confirm(`¿Emitir la liquidación definitiva de ${item.employee_name} a la DIAN? Esta acción genera y firma el documento — no se puede deshacer.`)) {
+    if (!(await confirmDialog('Esta acción genera y firma el documento — no se puede deshacer.', { title: `¿Emitir la liquidación definitiva de ${item.employee_name} a la DIAN?`, confirmText: 'Emitir', tone: 'primary' }))) {
       return;
     }
     setIsEmitting(true);

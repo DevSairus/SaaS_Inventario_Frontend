@@ -9,6 +9,7 @@ import { usePayrollConceptsStore } from '../../store/payrollConceptsStore';
 import PayrollConceptModal from '../../components/payroll/PayrollConceptModal';
 import Layout from '../../components/layout/Layout';
 import { CALCULATION_TYPES } from '../../constants/payroll';
+import { confirmDialog } from '../../utils/dialogs';
 import {
   PlusIcon,
   PencilIcon,
@@ -59,7 +60,7 @@ const PayrollConceptsPage = () => {
   const handleClose = () => { setIsModalOpen(false); setEditingConcept(null); };
 
   const handleDelete = async (concept) => {
-    if (!window.confirm(`¿Eliminar el concepto "${concept.name}"? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: `¿Eliminar el concepto "${concept.name}"?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     await deleteConcept(concept.id);
   };
 

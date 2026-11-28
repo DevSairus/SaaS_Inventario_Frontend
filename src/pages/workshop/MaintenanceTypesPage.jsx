@@ -4,6 +4,7 @@
 // Al entregar una OT con un ítem que contenga alguna de las palabras clave,
 // se registra solo el servicio y se calcula el próximo -- ver
 // plan-portal-mantenimiento-vehiculo.md.
+import { confirmDialog } from '../../utils/dialogs';
 import { useState, useEffect, useCallback } from 'react';
 import Layout from '../../components/layout/Layout';
 import { maintenanceTypesApi } from '../../api/workshop';
@@ -85,7 +86,7 @@ export default function MaintenanceTypesPage() {
   };
 
   const handleDelete = async (t) => {
-    if (!window.confirm(`¿Eliminar "${t.name}" (${VEHICLE_TYPE_LABELS[t.vehicle_type]})? El historial ya registrado se conserva.`)) return;
+    if (!(await confirmDialog('El historial ya registrado se conserva.', { title: `¿Eliminar "${t.name}" (${VEHICLE_TYPE_LABELS[t.vehicle_type]})?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await maintenanceTypesApi.remove(t.id);
       toast.success('Mantenimiento eliminado');

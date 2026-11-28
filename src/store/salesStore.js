@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import salesApi from '../api/sales';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const useSalesStore = create((set, get) => ({
   sales: [],
@@ -26,7 +27,7 @@ const useSalesStore = create((set, get) => ({
   notesStats: null,
   // Paginación del listado (limit/offset en el backend, máx. 200)
   page: 1,
-  pageSize: 50,
+  pageSize: getPreferredPageSize(),
   total: 0,
   stats: {
     total_sales: 0,
@@ -55,6 +56,12 @@ const useSalesStore = create((set, get) => ({
         loading: false 
       });
     }
+  },
+
+  // Cambiar filas por página: vuelve a la página 1 y recarga
+  setPageSize: (pageSize) => {
+    set({ pageSize });
+    return get().fetchSales({ page: 1 });
   },
 
   // Cargar una venta específica

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import { productsAPI } from '../api/products';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 // Mensajes de error legibles según el código HTTP
 const getSearchErrorMessage = (error) => {
@@ -23,7 +24,7 @@ const useProductsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 25,
+    limit: getPreferredPageSize(),
     totalPages: 0
   },
   filters: {

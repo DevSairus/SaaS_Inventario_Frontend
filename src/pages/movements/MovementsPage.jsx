@@ -26,6 +26,7 @@ const MovementsPage = () => {
     fetchKardex,
     setFilters,
     setPage,
+    setPageSize,
     clearKardex
   } = useMovementsStore();
   // Recalcular costos: mismos roles que la ruta del backend.
@@ -46,7 +47,7 @@ const MovementsPage = () => {
     fetchProducts();
     fetchMovements();
     fetchBranches();
-  }, [fetchMovements, filters, pagination.page]);
+  }, [fetchMovements, filters, pagination.page, pagination.limit]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
@@ -225,6 +226,18 @@ const MovementsPage = () => {
 
         {/* Tabla */}
         <div className="bg-white rounded-lg shadow overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -234,44 +247,44 @@ const MovementsPage = () => {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Número</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Producto</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Razón</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Cantidad</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Stock Anterior</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Stock Nuevo</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Número</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Producto</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Razón</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Cantidad</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Stock Anterior</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Stock Nuevo</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {movements.map((movement) => (
                     <tr key={movement.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-4 py-2.5 whitespace-nowrap text-sm text-gray-500">
                         {formatMovementDate(movement.movement_date)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      <td className="px-4 py-2.5 whitespace-nowrap text-sm font-medium text-gray-900">
                         {movement.movement_number}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-2.5 min-w-[260px]">
                         <div className="text-sm font-medium text-gray-900">{movement.product?.name}</div>
                         <div className="text-sm text-gray-500">{movement.product?.sku}</div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         {getTypeBadge(movement.direction)}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{getReasonLabel(movement.movement_reason)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium text-gray-900">
+                      <td className="px-4 py-2.5 text-sm text-gray-900">{getReasonLabel(movement.movement_reason)}</td>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-right text-sm font-medium text-gray-900">
                         {movement.quantity}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                      <td className="px-4 py-2.5 whitespace-nowrap text-right text-sm text-gray-500">
                         {movement.previous_stock}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900">
+                      <td className="px-4 py-2.5 whitespace-nowrap text-right text-sm font-semibold text-gray-900">
                         {movement.new_stock}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
+                      <td className="px-4 py-2.5 whitespace-nowrap text-right text-sm">
                         <button
                           onClick={() => navigate(`/inventory/kardex?product=${movement.product_id}`)}
                           className="text-blue-600 hover:text-blue-900"
@@ -298,6 +311,7 @@ const MovementsPage = () => {
           totalItems={pagination.total}
           pageSize={pagination.limit}
           onPageChange={setPage}
+          onPageSizeChange={setPageSize}
         />
 
         {/* Modal de Kardex — via portal: escapa del stacking context de <main>

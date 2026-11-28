@@ -1,6 +1,6 @@
 import api from './axios';
 
-// Inventario físico (conteo por Excel).
+// Inventario físico (conteo por Excel y en línea).
 // Ver: 00 - Documentación/Pitbox-Tecnicos-InventarioFisico-EnTramite-Analisis-y-Plan.md, sección 2.
 export const physicalCountsAPI = {
   // Historial paginado
@@ -46,6 +46,16 @@ export const physicalCountsAPI = {
     });
     return response.data;
   },
+
+  // ── Conteo en línea (buscar/escanear y contar en pantalla) ──
+  // Backend: services/inventory/physicalCountLive.service.js
+  createLive: async (data) => (await api.post('/inventory/physical-counts/live', data)).data,
+  getLive: async (id) => (await api.get(`/inventory/physical-counts/${id}/live`)).data,
+  // { product_id } o { code } (código de barras / SKU exacto), quantity, mode 'set' | 'add'
+  recordLive: async (id, data) => (await api.post(`/inventory/physical-counts/${id}/live/items`, data)).data,
+  removeLiveItem: async (id, itemId) => (await api.delete(`/inventory/physical-counts/${id}/live/items/${itemId}`)).data,
+  applyLive: async (id) => (await api.post(`/inventory/physical-counts/${id}/live/apply`, {}, { timeout: 300000 })).data,
+  cancelLive: async (id) => (await api.post(`/inventory/physical-counts/${id}/live/cancel`)).data,
 
   // Informe de resultados en Excel (opcional, si el backend lo expone)
   downloadReport: async (id) => {

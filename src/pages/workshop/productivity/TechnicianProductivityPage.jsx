@@ -10,6 +10,7 @@ import Layout from '../../../components/layout/Layout';
 import Modal from '../../../components/common/Modal';
 import { laborTimesAPI, WEEKDAYS, ABSENCE_REASONS } from '../../../api/laborTimes';
 import { formatCurrency } from '../../../utils/formatters';
+import { confirmDialog } from '../../../utils/dialogs';
 
 const localToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 const fmtH = (h) => Number(h || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 });
@@ -91,6 +92,7 @@ function SchedulesModal({ isOpen, onClose, onChanged }) {
     }
   };
   const removeAbsence = async (id) => {
+    if (!(await confirmDialog('Las horas de esos días vuelven a contar como disponibles.', { title: '¿Eliminar la ausencia?', confirmText: 'Eliminar' }))) return;
     try {
       await laborTimesAPI.deleteAbsence(id);
       setAbsences((a) => a.filter((x) => x.id !== id));
@@ -321,7 +323,8 @@ export default function TechnicianProductivityPage() {
           Cuentan las OT en estado Listo o Entregado según su fecha de terminación, con el técnico de cada línea (o el de la OT). Verde ≥ 85 %, ámbar 60–85 %, rojo &lt; 60 %.
         </p>
       </div>
-      <SchedulesModal isOpen={showSchedules} onClose={() => setShowSchedules(false)} onChanged={() => {}} />
+      {/* Al cerrar se recalcula la tabla con las jornadas y ausencias nuevas. */}
+      <SchedulesModal isOpen={showSchedules} onClose={() => { setShowSchedules(false); load(); }} onChanged={() => {}} />
     </Layout>
   );
 }

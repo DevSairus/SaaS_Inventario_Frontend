@@ -12,6 +12,7 @@ import { payrollAccountingAPI } from '../../api/payroll';
 import { bankAccountsAPI } from '../../api/accounting';
 import useCanReadAccounting from '../../hooks/useCanReadAccounting';
 import { ArrowPathIcon, BanknotesIcon, CalculatorIcon } from '@heroicons/react/24/outline';
+import { confirmDialog } from '../../utils/dialogs';
 
 const formatCurrencyCOP = (value) =>
   Number(value || 0).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
@@ -71,7 +72,7 @@ const CesantiasAnnualPanel = ({ mode }) => {
     : 'Compara lo provisionado en el año con el valor legal (los intereses se provisionan al 12% y el valor legal depende de los días trabajados) y registra la diferencia.';
 
   const handleClose = async () => {
-    if (!window.confirm(`${closeLabel} de ${year}. ¿Continuar?`)) return;
+    if (!(await confirmDialog(`${closeLabel} de ${year}. ¿Continuar?`, { title: closeLabel, confirmText: 'Continuar' }))) return;
     setClosing(true);
     try {
       const res = await payrollAccountingAPI.closeCesantiasYear(year);
@@ -100,7 +101,7 @@ const CesantiasAnnualPanel = ({ mode }) => {
       toast.error('Seleccione al menos un empleado');
       return;
     }
-    if (!window.confirm(`Registrar la consignación de ${formatCurrencyCOP(totalSeleccionado)} en cesantías de ${year}?`)) return;
+    if (!(await confirmDialog(`¿Registrar la consignación de ${formatCurrencyCOP(totalSeleccionado)} en cesantías de ${year}?`, { title: 'Registrar consignación', confirmText: 'Registrar' }))) return;
     setConsigning(true);
     try {
       const res = await payrollAccountingAPI.consignCesantias({
@@ -120,7 +121,7 @@ const CesantiasAnnualPanel = ({ mode }) => {
   };
 
   const handleVoid = async (payment) => {
-    if (!window.confirm(`¿Anular la consignación por ${formatCurrencyCOP(payment.amount)}? Se reversa su asiento contable.`)) return;
+    if (!(await confirmDialog('Se reversa su asiento contable.', { title: `¿Anular la consignación por ${formatCurrencyCOP(payment.amount)}?`, confirmText: 'Anular' }))) return;
     try {
       await payrollAccountingAPI.voidCesantiasPayment(payment.id);
       toast.success('Consignación anulada');

@@ -146,6 +146,10 @@ export default function NexaApprovalsPage() {
           ))}
         </div>
 
+        {list.total > 0 && (
+          <Pagination {...list.paginationProps} variant="top" className="mb-2" />
+        )}
+
         {loading ? (
           <div className="py-16 text-center text-gray-400 text-sm">Cargando propuestas…</div>
         ) : proposals.length === 0 ? (

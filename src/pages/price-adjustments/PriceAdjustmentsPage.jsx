@@ -12,6 +12,7 @@ import {
   getPriceAdjustments, getPriceAdjustment, PRICE_ADJUSTMENT_WRITE_ROLES, COST_SOURCE_LABELS,
 } from '../../api/priceAdjustments';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 
 // Ajustes de precio de venta (AJP-): historial de todos los cambios de precio
@@ -113,6 +114,7 @@ export default function PriceAdjustmentsPage() {
   const [rows, setRows] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [showNew, setShowNew] = useState(false);
@@ -124,7 +126,7 @@ export default function PriceAdjustmentsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await getPriceAdjustments({ page, limit: 50, search: search.trim() || undefined });
+      const res = await getPriceAdjustments({ page, limit: pageSize, search: search.trim() || undefined });
       setRows(res.data.adjustments || []);
       setPagination(res.data.pagination || { page: 1, pages: 1, total: 0 });
     } catch (e) {
@@ -132,7 +134,7 @@ export default function PriceAdjustmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, pageSize, search]);
 
   useEffect(() => {
     const t = setTimeout(load, search ? 300 : 0);
@@ -173,6 +175,18 @@ export default function PriceAdjustmentsPage() {
           />
         </div>
 
+        {pagination.total > 0 && (
+          <Pagination
+            variant="top"
+            className="mb-2"
+            currentPage={page}
+            totalPages={pagination.pages}
+            totalItems={pagination.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
+        )}
         {loading ? (
           <div className="p-12 text-center">
             <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-orange-600" />
@@ -213,8 +227,9 @@ export default function PriceAdjustmentsPage() {
               currentPage={page}
               totalPages={pagination.pages}
               totalItems={pagination.total}
-              pageSize={50}
+              pageSize={pageSize}
               onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
             />
           </div>
         )}

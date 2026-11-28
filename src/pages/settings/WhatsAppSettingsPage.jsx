@@ -1,4 +1,5 @@
 // frontend/src/pages/settings/WhatsAppSettingsPage.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useCallback, useEffect, useState } from 'react';
 import Layout from '../../components/layout/Layout';
 import api from '../../api/axios';
@@ -299,7 +300,7 @@ export default function WhatsAppSettingsPage() {
               <button
                 type="button"
                 onClick={async () => {
-                  if (!window.confirm('¿Desconectar WhatsApp Cloud API de este tenant?')) return;
+                  if (!(await confirmDialog('¿Desconectar WhatsApp Cloud API de este tenant?', { confirmText: 'Desconectar', tone: 'danger' }))) return;
                   try {
                     await crmApi.disconnectWhatsAppCloud();
                     toast.success('WhatsApp desconectado');

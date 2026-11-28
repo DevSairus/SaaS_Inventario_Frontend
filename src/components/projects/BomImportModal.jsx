@@ -7,6 +7,7 @@ import { previewProjectBom, saveProjectBom } from '../../api/projects';
 import { formatCurrency } from '../../utils/formatters';
 import { downloadProjectBomTemplate } from '../../utils/excelExport';
 import { qty } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const MATCH = {
   matched: { label: 'Emparejado', cls: 'bg-green-100 text-green-800', Icon: CheckCircle2 },
@@ -114,7 +115,7 @@ export default function BomImportModal({ isOpen, onClose, project, hasLines, loc
 
   const save = async () => {
     if (!rows.length) return;
-    if (withoutProduct && !window.confirm(`${withoutProduct} línea(s) quedan sin producto del catálogo. Se guardan como texto (no se pueden reservar ni pedir hasta enlazarlas). ¿Continuar?`)) return;
+    if (withoutProduct && !(await confirmDialog(`${withoutProduct} línea(s) quedan sin producto del catálogo. Se guardan como texto (no se pueden reservar ni pedir hasta enlazarlas).`, { title: '¿Guardar líneas sin producto?', confirmText: 'Guardar' }))) return;
     setBusy(true);
     try {
       const res = await saveProjectBom(project.id, {

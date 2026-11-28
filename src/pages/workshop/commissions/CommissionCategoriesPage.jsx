@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../utils/dialogs';
 import { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/layout/Layout';
 import { commissionCategoriesApi, commissionApi } from '../../../api/workshop';
@@ -97,7 +98,7 @@ export default function CommissionCategoriesPage() {
   };
 
   const handleDelete = async (cat) => {
-    if (!window.confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la categoría "${cat.name}"?`, { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await commissionCategoriesApi.remove(cat.id);
       notify('Categoría eliminada');

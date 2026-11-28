@@ -26,6 +26,7 @@ const AdjustmentDetailPage = lazy(() => import('./pages/adjustments/AdjustmentDe
 const PhysicalCountsPage = lazy(() => import('./pages/inventory/PhysicalCountsPage'));
 const PhysicalCountPage = lazy(() => import('./pages/inventory/PhysicalCountPage'));
 const PhysicalCountDetailPage = lazy(() => import('./pages/inventory/PhysicalCountDetailPage'));
+const PhysicalCountLivePage = lazy(() => import('./pages/inventory/PhysicalCountLivePage'));
 const MovementsPage = lazy(() => import('./pages/movements/MovementsPage'));
 const FiscalReportsPage = lazy(() => import('./pages/reports/FiscalReportsPage'));
 const KardexPage = lazy(() => import('./pages/inventory/KardexPage'));
@@ -240,6 +241,7 @@ const RemoteSessionsHistory = lazy(() => import('./pages/superadmin/support/Remo
 // Auth / Session
 import SessionMonitor from './components/auth/SessionMonitor';
 import { Toaster } from 'react-hot-toast';
+import DialogHost from './components/common/DialogHost';
 import PrivateRoute from './components/auth/PrivateRoute';
 import useAuthStore from './store/authStore';
 import useTenantStore from './store/tenantStore';
@@ -352,6 +354,8 @@ function App() {
           error:   { duration: 4000, iconTheme: { primary: '#ef4444', secondary: '#fff' } },
         }}
       />
+      {/* Diálogos de la app en vez de window.confirm/prompt (utils/dialogs.js) */}
+      <DialogHost />
       <SessionMonitor />
       {isTenantUser && <RemoteSessionNotifier />}
 
@@ -452,6 +456,7 @@ function App() {
         <Route path="inventory/physical-counts"     element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><PhysicalCountsPage /></Suspense></TenantRoute>} />
         <Route path="inventory/physical-counts/new" element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><PhysicalCountPage /></Suspense></TenantRoute>} />
         <Route path="inventory/physical-counts/:id/upload" element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><PhysicalCountPage /></Suspense></TenantRoute>} />
+        <Route path="inventory/physical-counts/:id/live" element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><PhysicalCountLivePage /></Suspense></TenantRoute>} />
         <Route path="inventory/physical-counts/:id" element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><PhysicalCountDetailPage /></Suspense></TenantRoute>} />
 
         <Route path="movements"   element={<TenantRoute module="inventory"><Suspense fallback={<Loading fullScreen />}><MovementsPage /></Suspense></TenantRoute>} />

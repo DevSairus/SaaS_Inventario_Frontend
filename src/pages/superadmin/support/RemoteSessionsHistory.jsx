@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Monitor, Clock, CheckCircle, XCircle, AlertCircle, Loader2, Filter, X } from 'lucide-react';
 import { getRemoteSessions } from '../../../api/superadminSupport';
 import Pagination from '../../../components/common/Pagination';
+import { getPreferredPageSize } from '../../../utils/pageSize';
 import useUrlPageSync from '../../../hooks/useUrlPageSync';
 
 const STATUS_OPTIONS = [
@@ -27,6 +28,7 @@ export default function RemoteSessionsHistory() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
@@ -42,7 +44,7 @@ export default function RemoteSessionsHistory() {
     const load = async () => {
       setLoading(true);
       try {
-        const params = { page, limit: 20 };
+        const params = { page, limit: pageSize };
         if (filters.status) params.status = filters.status;
         if (filters.agent_id) params.agent_id = filters.agent_id;
         if (filters.tenant_id) params.tenant_id = filters.tenant_id;
@@ -59,7 +61,7 @@ export default function RemoteSessionsHistory() {
       setLoading(false);
     };
     load();
-  }, [page, filters]);
+  }, [page, pageSize, filters]);
   useUrlPageSync(page, setPage);
 
   const handleFilterChange = (key, value) => {
@@ -174,6 +176,16 @@ export default function RemoteSessionsHistory() {
         </div>
       ) : (
         <>
+          <Pagination
+            variant="top"
+            className="mb-2"
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          />
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden dark:bg-graphite dark:border-white/10">
             <table className="w-full text-sm">
               <thead>
@@ -238,8 +250,9 @@ export default function RemoteSessionsHistory() {
             currentPage={page}
             totalPages={totalPages}
             totalItems={total}
-            pageSize={20}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
           />
         </>
       )}

@@ -12,6 +12,7 @@ import InstallationFormModal from './InstallationFormModal';
 import { formatDate } from '../../utils/formatters';
 import { CloseVisitModal, RescheduleVisitModal, VisitBadge } from './MaintenanceVisitModals';
 import { userName } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const inputCls = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800';
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -169,8 +170,12 @@ export default function InstallationMaintenance({ installationId, initial = null
   }, [load]);
 
   const setPlanStatus = async (plan, status) => {
-    const msg = { paused: '¿Pausar el plan? No avisa ni programa la siguiente visita hasta reactivarlo.', ended: '¿Finalizar el plan? Se cancela la visita pendiente.', active: '¿Reactivar el plan?' }[status];
-    if (!window.confirm(msg)) return;
+    const [msg, opts] = {
+      paused: ['No avisa ni programa la siguiente visita hasta reactivarlo.', { title: '¿Pausar el plan?', confirmText: 'Pausar' }],
+      ended: ['Se cancela la visita pendiente.', { title: '¿Finalizar el plan?', confirmText: 'Finalizar', tone: 'danger' }],
+      active: ['¿Reactivar el plan?', { title: 'Reactivar plan', confirmText: 'Reactivar' }],
+    }[status];
+    if (!(await confirmDialog(msg, opts))) return;
     try {
       await updateMaintenancePlan(plan.id, { status });
       load();

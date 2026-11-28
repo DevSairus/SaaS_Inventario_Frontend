@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import Card from '../common/Card';
 import useBranchStore from '../../store/branchStore';
 import { workshopBoardApi, BAY_KINDS, bayKindLabel } from '../../api/workshopBoard';
+import { confirmDialog } from '../../utils/dialogs';
 
 const apiMsg = (e, fallback) => e?.response?.data?.message || fallback;
 const noSubmit = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn?.(); } };
@@ -163,7 +164,7 @@ export default function WorkshopBaysSettings({ canEdit }) {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => window.confirm(`¿Eliminar la bahía "${b.name}"?`) && run(() => workshopBoardApi.deleteBay(b.id), 'Bahía eliminada')}
+                            onClick={async () => (await confirmDialog(`¿Eliminar la bahía "${b.name}"?`, { title: 'Eliminar bahía', confirmText: 'Eliminar' })) && run(() => workshopBoardApi.deleteBay(b.id), 'Bahía eliminada')}
                             className="text-red-600 hover:underline"
                           >
                             Eliminar
@@ -217,7 +218,7 @@ export default function WorkshopBaysSettings({ canEdit }) {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => window.confirm('Se generará un enlace nuevo y el actual dejará de funcionar en los TV donde esté abierto. ¿Continuar?')
+                    onClick={async () => (await confirmDialog('Se generará un enlace nuevo y el actual dejará de funcionar en los TV donde esté abierto.', { title: '¿Regenerar el enlace?', confirmText: 'Regenerar' }))
                       && run(() => workshopBoardApi.regenerateDisplay(branchId), 'Enlace regenerado')}
                     className="text-blue-600 hover:underline"
                   >
@@ -226,7 +227,7 @@ export default function WorkshopBaysSettings({ canEdit }) {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => window.confirm('El enlace dejará de funcionar en los TV donde esté abierto. ¿Desactivar la pantalla?')
+                    onClick={async () => (await confirmDialog('El enlace dejará de funcionar en los TV donde esté abierto.', { title: '¿Desactivar la pantalla?', confirmText: 'Desactivar' }))
                       && run(() => workshopBoardApi.revokeDisplay(branchId), 'Pantalla desactivada')}
                     className="text-red-600 hover:underline"
                   >

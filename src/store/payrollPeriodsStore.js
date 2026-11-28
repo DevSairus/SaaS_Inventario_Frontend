@@ -17,6 +17,7 @@
 // — se guarda en `liquidationPreview` para que la página lo muestre como
 // punto de revisión antes de emitir.
 import { create } from 'zustand';
+import { getPreferredPageSize } from '../utils/pageSize';
 import toast from 'react-hot-toast';
 import { payrollPeriodsAPI } from '../api/payroll';
 
@@ -37,7 +38,7 @@ export const usePayrollPeriodsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 20,
+    limit: getPreferredPageSize(),
     pages: 0,
   },
   filters: {
@@ -174,6 +175,9 @@ export const usePayrollPeriodsStore = create((set, get) => ({
   setFilters: (filters) => {
     set({ filters: { ...get().filters, ...filters }, pagination: { ...get().pagination, page: 1 } });
   },
+  // Filas por página (vuelve a la página 1)
+  setPageSize: (limit) => set({ pagination: { ...get().pagination, limit, page: 1 } }),
+
   setPage: (page) => set({ pagination: { ...get().pagination, page } }),
 
   clearError: () => set({ error: null }),

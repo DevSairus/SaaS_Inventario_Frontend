@@ -5,6 +5,7 @@
 // de Ajuste. La emisión del NominaIndividual normal se dispara desde
 // payrollPeriodsStore.changeStatus('emitido'), no desde aquí.
 import { create } from 'zustand';
+import { getPreferredPageSize } from '../utils/pageSize';
 import toast from 'react-hot-toast';
 import { payrollDocumentsAPI } from '../api/payroll';
 import { downloadFile } from '../utils/helpers';
@@ -20,7 +21,7 @@ export const usePayrollDocumentsStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 20,
+    limit: getPreferredPageSize(),
     pages: 0,
   },
   filters: {
@@ -118,6 +119,9 @@ export const usePayrollDocumentsStore = create((set, get) => ({
   setFilters: (filters) => {
     set({ filters: { ...get().filters, ...filters }, pagination: { ...get().pagination, page: 1 } });
   },
+  // Filas por página (vuelve a la página 1)
+  setPageSize: (limit) => set({ pagination: { ...get().pagination, limit, page: 1 } }),
+
   setPage: (page) => set({ pagination: { ...get().pagination, page } }),
 
   clearError: () => set({ error: null }),

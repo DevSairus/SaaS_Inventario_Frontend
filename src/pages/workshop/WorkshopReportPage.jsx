@@ -1,3 +1,4 @@
+import { alertDialog } from '../../utils/dialogs';
 import { useState } from 'react';
 import Layout from '../../components/layout/Layout';
 import axios from '../../api/axios';
@@ -27,7 +28,7 @@ export default function WorkshopReportPage() {
       });
       setData(res.data);
     } catch (e) {
-      alert('Error al cargar reporte');
+      alertDialog('Error al cargar reporte');
     } finally {
       setLoading(false);
     }

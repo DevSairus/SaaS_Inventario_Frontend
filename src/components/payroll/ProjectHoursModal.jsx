@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import Modal from '../common/Modal';
 import { payrollPeriodsAPI } from '../../api/payroll';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 const qty = (n) => Number(n || 0).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 
@@ -25,7 +26,7 @@ export default function ProjectHoursModal({ isOpen, onClose, periodId, canGenera
   }, [isOpen, periodId]);
 
   const generate = async () => {
-    if (data?.generated > 0 && !window.confirm(`Ya hay ${data.generated} novedad(es) generadas desde las horas. Se reemplazan con las horas actuales (las novedades manuales no se tocan). ¿Continuar?`)) return;
+    if (data?.generated > 0 && !(await confirmDialog(`Ya hay ${data.generated} novedad(es) generadas desde las horas. Se reemplazan con las horas actuales (las novedades manuales no se tocan).`, { title: '¿Generar de nuevo las novedades?', confirmText: 'Continuar' }))) return;
     setBusy(true);
     try {
       const r = (await payrollPeriodsAPI.generateProjectHours(periodId)).data;

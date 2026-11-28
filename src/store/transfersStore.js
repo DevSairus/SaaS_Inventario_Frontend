@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { transfersApi } from '../api/transfers';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 const useTransfersStore = create((set, get) => ({
   transfers: [],
@@ -9,7 +10,7 @@ const useTransfersStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 10,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {
@@ -20,7 +21,7 @@ const useTransfersStore = create((set, get) => ({
     start_date: '',
     end_date: '',
     page: 1,
-    limit: 10
+    limit: getPreferredPageSize()
   },
 
   setFilters: (filters) => {

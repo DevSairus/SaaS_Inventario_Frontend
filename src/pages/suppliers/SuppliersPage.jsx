@@ -1,4 +1,5 @@
 // frontend/src/pages/suppliers/SuppliersPage.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSuppliersStore } from '../../store/suppliersStore';
 import SupplierModal from '../../components/suppliers/SupplierModal';
@@ -30,7 +31,7 @@ const SuppliersPage = () => {
   const canReadAccounting = useCanReadAccounting();
   const {
     suppliers, stats, isLoading, pagination, filters,
-    fetchSuppliers, fetchStats, setFilters, setPage,
+    fetchSuppliers, fetchStats, setFilters, setPage, setPageSize,
     deleteSupplier, deactivateSupplier, activateSupplier,
   } = useSuppliersStore();
 
@@ -75,7 +76,7 @@ const SuppliersPage = () => {
   useUrlPageSync(pagination.page, setPage);
   useEffect(() => {
     fetchSuppliers();
-  }, [pagination.page]);
+  }, [pagination.page, pagination.limit]);
 
   const activeCount = [filterActive].filter(Boolean).length;
 
@@ -84,7 +85,7 @@ const SuppliersPage = () => {
   const handleClose = () => { setIsModalOpen(false); setEditingSupplier(null); };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('¿Eliminar este proveedor? Esta acción no se puede deshacer.')) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: '¿Eliminar este proveedor?', confirmText: 'Eliminar', tone: 'danger' }))) return;
     const ok = await deleteSupplier(id);
     if (ok) fetchSuppliers();
   };
@@ -216,6 +217,18 @@ const SuppliersPage = () => {
 
         {/* ── Tabla ── */}
         <div className="bg-white shadow rounded-xl overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages || pagination.totalPages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading && !suppliers.length ? (
             <div className="flex items-center justify-center gap-3 py-20 text-gray-400">
               <ArrowPathIcon className="h-6 w-6 animate-spin" />
@@ -347,6 +360,7 @@ const SuppliersPage = () => {
               totalItems={pagination.total}
               pageSize={pagination.limit}
               onPageChange={setPage}
+              onPageSizeChange={setPageSize}
             />
           )}
         </div>

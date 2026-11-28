@@ -13,6 +13,7 @@ import Pagination from '../../components/common/Pagination';
 import usePaginatedList from '../../hooks/usePaginatedList';
 import useTenantStore from '../../store/tenantStore';
 import { getProjectOptions } from '../../api/projects';
+import { promptDialog } from '../../utils/dialogs';
 
 const STATUS_STYLES = {
   draft: 'bg-yellow-100 text-yellow-800',
@@ -103,7 +104,7 @@ const JournalEntriesPage = () => {
   };
 
   const handleVoid = async (id) => {
-    const reason = window.prompt('Motivo de la anulación:');
+    const reason = await promptDialog('Motivo de la anulación', { multiline: true, confirmText: 'Anular', tone: 'danger' });
     if (reason === null) return;
     try {
       await journalEntriesAPI.void(id, reason);
@@ -116,7 +117,7 @@ const JournalEntriesPage = () => {
   };
 
   const handleReverse = async (id) => {
-    const reason = window.prompt('Motivo de la reversión:');
+    const reason = await promptDialog('Motivo de la reversión', { multiline: true, confirmText: 'Reversar', tone: 'danger' });
     if (reason === null) return;
     try {
       await journalEntriesAPI.reverse(id, reason);
@@ -268,6 +269,9 @@ const JournalEntriesPage = () => {
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          {list.total > 0 && (
+            <Pagination {...list.paginationProps} variant="top" className="px-4 py-2 border-b border-gray-100 dark:border-white/10" />
+          )}
           <div className={`overflow-x-auto transition-opacity ${loading && entries.length ? 'opacity-60' : ''}`}>
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">

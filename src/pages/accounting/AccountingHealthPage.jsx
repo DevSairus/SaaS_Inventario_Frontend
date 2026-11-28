@@ -12,6 +12,7 @@ import {
   CheckCircleIcon, ExclamationTriangleIcon, ClockIcon, ScaleIcon,
 } from '@heroicons/react/24/outline';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 // Tipo de documento sin asiento, en español.
 const SOURCE_LABELS = { sale: 'Venta', credit_note: 'Nota crédito', debit_note: 'Nota débito', purchase: 'Compra', expense: 'Gasto', expense_payment: 'Pago de gasto', cash_session: 'Cierre de caja', project_labor: 'Nómina a obras' };
@@ -61,9 +62,10 @@ const AccountingHealthPage = () => {
 
   const handleGenerateAll = async () => {
     if (!data?.missing_entries?.items?.length) return;
-    if (!window.confirm(
-      `Se intentará generar el asiento de ${data.missing_entries.items.length} movimiento(s)${data.missing_entries.truncated ? ` (de ${data.missing_entries.total_missing} en total — solo los que se están mostrando)` : ''}. Quedarán en borrador para revisar antes de postear. ¿Continuar?`
-    )) return;
+    if (!(await confirmDialog(
+      `Se intentará generar el asiento de ${data.missing_entries.items.length} movimiento(s)${data.missing_entries.truncated ? ` (de ${data.missing_entries.total_missing} en total — solo los que se están mostrando)` : ''}. Quedarán en borrador para revisar antes de postear.`,
+      { title: '¿Generar los asientos faltantes?', confirmText: 'Generar' }
+    ))) return;
     try {
       setBusyKey('bulk');
       const res = await accountingHealthAPI.generateAllEntries(

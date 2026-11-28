@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 
 const STATUS_COLORS = {
   accepted: 'bg-green-100 text-green-800',
@@ -34,15 +35,15 @@ export default function DianEventsPage() {
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
-  const LIMIT = 20;
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
 
-  useEffect(() => { load(); }, [offset]);
-  useUrlPageSync(Math.floor(offset / LIMIT) + 1, (p) => setOffset((p - 1) * LIMIT));
+  useEffect(() => { load(); }, [offset, pageSize]);
+  useUrlPageSync(Math.floor(offset / pageSize) + 1, (p) => setOffset((p - 1) * pageSize));
 
   async function load() {
     setLoading(true);
     try {
-      const r = await getDianEvents({ limit: LIMIT, offset });
+      const r = await getDianEvents({ limit: pageSize, offset });
       setEvents(r.data.data || []);
       setTotal(r.data.pagination?.total || 0);
     } catch (e) {
@@ -64,6 +65,18 @@ export default function DianEventsPage() {
         </div>
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {total > 0 && (
+          <Pagination
+            variant="top"
+            className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+            currentPage={Math.floor(offset / pageSize) + 1}
+            totalPages={Math.ceil(total / pageSize)}
+            totalItems={total}
+            pageSize={pageSize}
+            onPageChange={(p) => setOffset((p - 1) * pageSize)}
+            onPageSizeChange={(n) => { setPageSize(n); setOffset(0); }}
+          />
+        )}
         {loading ? (
           <div className="p-12 text-center text-gray-400">Cargando...</div>
         ) : events.length === 0 ? (
@@ -130,11 +143,12 @@ export default function DianEventsPage() {
 
       {/* Paginación */}
       <Pagination
-        currentPage={Math.floor(offset / LIMIT) + 1}
-        totalPages={Math.ceil(total / LIMIT)}
+        currentPage={Math.floor(offset / pageSize) + 1}
+        totalPages={Math.ceil(total / pageSize)}
         totalItems={total}
-        pageSize={LIMIT}
-        onPageChange={(p) => setOffset((p - 1) * LIMIT)}
+        pageSize={pageSize}
+        onPageChange={(p) => setOffset((p - 1) * pageSize)}
+        onPageSizeChange={(n) => { setPageSize(n); setOffset(0); }}
       />
     </div>
     </Layout>

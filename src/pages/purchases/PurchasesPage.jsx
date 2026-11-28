@@ -1,4 +1,5 @@
 // frontend/src/pages/purchases/PurchasesPage.jsx
+import { confirmDialog } from '../../utils/dialogs';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePurchasesStore } from '../../store/purchasesStore';
@@ -119,7 +120,7 @@ const PurchasesPage = () => {
   const activeCount = Object.values(serverFilters).filter(Boolean).length;
 
   const handleDelete = async (id) => {
-    if (!window.confirm('¿Eliminar esta compra?')) return;
+    if (!(await confirmDialog('¿Eliminar esta compra?', { confirmText: 'Eliminar', tone: 'danger' }))) return;
     const ok = await deletePurchase(id);
     if (ok) { fetchPurchases(serverFilters); fetchStats(); }
   };
@@ -318,6 +319,19 @@ const PurchasesPage = () => {
 
         {/* ── Tabla ── */}
         <div className="bg-white shadow rounded-xl overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setLimit}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          )}
           {isLoading && !purchases.length ? (
             <div className="flex items-center justify-center gap-3 py-20 text-gray-400">
               <ArrowPathIcon className="h-6 w-6 animate-spin" />

@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Facebook, CheckCircle2, Building2, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import crmApi from '../../api/crm';
+import { confirmDialog } from '../../utils/dialogs';
 
 const fmtDateTime = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
@@ -87,7 +88,7 @@ export default function MetaLeadAdsSection() {
   };
 
   const handleDisconnect = async () => {
-    if (!window.confirm('¿Desconectar los formularios de Meta? Los leads nuevos dejarán de crear oportunidades automáticamente.')) return;
+    if (!(await confirmDialog('Los leads nuevos dejarán de crear oportunidades automáticamente.', { title: '¿Desconectar los formularios de Meta?', confirmText: 'Desconectar', tone: 'danger' }))) return;
     try {
       await crmApi.disconnectMetaIntegration();
       toast.success('Formularios desconectados');

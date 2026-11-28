@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { warehouseLocationsService } from '../../api/warehouseLocations';
 import { usePermissions } from '../../store/tenantPermissionsStore';
+import { confirmDialog } from '../../utils/dialogs';
 
 // Ubicaciones físicas de una bodega (pasillo / estante / nivel), req. 2.2.
 // El stock sigue siendo uno solo por producto: la ubicación dice dónde se guarda.
@@ -81,7 +82,7 @@ const WarehouseLocationsModal = ({ warehouse, onClose }) => {
     const msg = loc.product_count
       ? `${loc.code} tiene ${loc.product_count} producto(s): quedarán sin ubicación. ¿Eliminarla?`
       : `¿Eliminar la ubicación ${loc.code}?`;
-    if (!window.confirm(msg)) return;
+    if (!(await confirmDialog(msg, { title: 'Eliminar ubicación', confirmText: 'Eliminar' }))) return;
     await run(() => warehouseLocationsService.remove(loc.id), 'Ubicación eliminada');
   };
 

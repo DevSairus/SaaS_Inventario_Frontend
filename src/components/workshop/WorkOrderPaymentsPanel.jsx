@@ -10,6 +10,7 @@ import NumericInput from '../inputs/NumericInput';
 import BankAccountSelect from '../accounting/BankAccountSelect';
 import useAuthStore from '../../store/authStore';
 import { getPosSettings, printPosDocument } from '../../utils/posPrinting';
+import { confirmDialog } from '../../utils/dialogs';
 
 const METHODS = ['Efectivo', 'Transferencia', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Cheque'];
 const METHOD_LABELS = { cash: 'Efectivo', transfer: 'Transferencia', credit_card: 'T. Crédito', debit_card: 'T. Débito', check: 'Cheque' };
@@ -87,8 +88,10 @@ export default function WorkOrderPaymentsPanel({ order, onChanged }) {
       const autoPrinted = payment_id
         ? await printPosDocument('payment', payment_id, { tenantId, auto: true }).catch(() => false)
         : false;
-      if (!autoPrinted && receipt_number && window.confirm('¿Imprimir el recibo del abono?')) {
-        printReceipt({ payment_id, amount: amount_applied ?? value, method, notes, date: new Date().toISOString(), receipt_number });
+      if (!autoPrinted && receipt_number) {
+        // Sin await: el formulario no queda "guardando" mientras se responde
+        confirmDialog('¿Imprimir el recibo del abono?', { title: `Recibo ${receipt_number}`, confirmText: 'Imprimir', cancelText: 'No', tone: 'primary' })
+          .then((ok) => ok && printReceipt({ payment_id, amount: amount_applied ?? value, method, notes, date: new Date().toISOString(), receipt_number }));
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Error registrando el abono');

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -66,7 +67,7 @@ export default function TenantRolePermissionsPage() {
   };
 
   const reset = async () => {
-    if (!window.confirm('¿Volver todos los roles a los permisos por defecto? Se pierden los cambios de esta empresa.')) return;
+    if (!(await confirmDialog('Se pierden los cambios de esta empresa.', { title: '¿Volver todos los roles a los permisos por defecto?', confirmText: 'Restablecer', tone: 'danger' }))) return;
     try {
       const res = await resetRolePermissions();
       toast.success(res.message);

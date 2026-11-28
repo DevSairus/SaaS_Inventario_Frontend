@@ -4,6 +4,7 @@
 // devuelve el puntaje recalculado; de la respuesta solo se toman el puntaje,
 // el concepto sugerido y el resultado por sistema, para no pisar lo que el
 // perito siga escribiendo.
+import { confirmDialog } from '../../utils/dialogs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -156,7 +157,7 @@ export default function InspectionDetailPage() {
   };
 
   const removeDraft = async () => {
-    if (!window.confirm('¿Eliminar este borrador? No se puede deshacer.')) return;
+    if (!(await confirmDialog('No se puede deshacer.', { title: '¿Eliminar este borrador?', confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await inspectionsApi.remove(id);
       toast.success('Borrador eliminado');

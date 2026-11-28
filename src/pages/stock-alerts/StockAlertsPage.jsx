@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import toast from 'react-hot-toast';
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { InformationCircleIcon, ExclamationTriangleIcon, XCircleIcon as XCircleS
 import useStockAlertsStore from '../../store/stockAlertsStore';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import CostAlertsPanel from '../../components/stock-alerts/CostAlertsPanel';
 import AddToOrderListModal from '../../components/order-lists/AddToOrderListModal';
 import { getPendingProducts } from '../../api/orderLists';
@@ -97,7 +99,7 @@ const StockAlertsPage = () => {
   };
 
   const handleIgnore = async (alertId) => {
-    if (window.confirm('¿Estás seguro de ignorar esta alerta?')) {
+    if (await confirmDialog('¿Estás seguro de ignorar esta alerta?', { confirmText: 'Ignorar' })) {
       if (ignoreAlert) {
         await ignoreAlert(alertId);
         if (fetchAlerts) fetchAlerts();
@@ -420,6 +422,18 @@ const StockAlertsPage = () => {
 
         {/* Tabla de alertas */}
         <div className="bg-white rounded-xl shadow-md overflow-hidden">
+          {pagination?.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination?.page || 1}
+              totalPages={pagination?.pages || 1}
+              onPageChange={handlePageChange}
+              totalItems={pagination?.total || 0}
+              pageSize={pagination?.limit || getPreferredPageSize()}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {loading ? (
             <div className="p-12 text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
@@ -582,7 +596,7 @@ const StockAlertsPage = () => {
                   totalPages={pagination?.pages || 1}
                   onPageChange={handlePageChange}
                   totalItems={pagination?.total || 0}
-                  pageSize={pagination?.limit || 50}
+                  pageSize={pagination?.limit || getPreferredPageSize()}
                   onPageSizeChange={setPageSize}
                 />
               </div>

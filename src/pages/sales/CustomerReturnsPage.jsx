@@ -2,12 +2,14 @@
 // Lista de devoluciones de clientes. Antes esta ruta mostraba una copia del
 // formulario de creación y las devoluciones existentes no se podían ver
 // (solo escribiendo /sales/customer-returns/:id a mano).
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, Search, Eye, CheckCircle, XCircle, Plus, Trash2 } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { getPreferredPageSize } from '../../utils/pageSize';
 import { customerReturnsApi } from '../../api/customerReturns';
 import toast from 'react-hot-toast';
 import { formatCurrency } from '../../utils/formatters';
@@ -15,7 +17,6 @@ import useIsManagement from '../../hooks/useIsManagement';
 import { CUSTOMER_RETURN_REASONS, labelOf } from '../../utils/returnLabels';
 import ApproveCustomerReturnModal from '../../components/sales/ApproveCustomerReturnModal';
 
-const PAGE_SIZE = 20;
 
 const STATUS_BADGES = {
   pending: { label: 'Pendiente', cls: 'bg-yellow-100 text-yellow-800' },
@@ -38,6 +39,7 @@ const CustomerReturnsPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [pagination, setPagination] = useState({ total: 0, pages: 0 });
   const loadSeq = useRef(0);
 
@@ -52,7 +54,7 @@ const CustomerReturnsPage = () => {
   }, [search]);
 
   useEffect(() => { setPage(1); }, [debouncedSearch, status]);
-  useEffect(() => { fetchReturns(); }, [debouncedSearch, status, page]);
+  useEffect(() => { fetchReturns(); }, [debouncedSearch, status, page, pageSize]);
   useUrlPageSync(page, setPage);
 
   const fetchReturns = async () => {
@@ -63,7 +65,7 @@ const CustomerReturnsPage = () => {
         search: debouncedSearch || undefined,
         status: status || undefined,
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
       });
       if (seq !== loadSeq.current) return;
       setReturns(res.data || []);
@@ -76,7 +78,7 @@ const CustomerReturnsPage = () => {
   };
 
   const handleDelete = async (ret) => {
-    if (!window.confirm(`¿Eliminar la devolución ${ret.return_number}? Solo se pueden eliminar devoluciones pendientes.`)) return;
+    if (!(await confirmDialog('Solo se pueden eliminar devoluciones pendientes.', { title: `¿Eliminar la devolución ${ret.return_number}?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await customerReturnsApi.delete(ret.id);
       toast.success('Devolución eliminada');
@@ -162,6 +164,18 @@ const CustomerReturnsPage = () => {
           <div className="px-4 py-3 border-b border-gray-200">
             <h3 className="text-sm font-semibold text-gray-700">Devoluciones ({pagination.total || 0})</h3>
           </div>
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={page}
+              totalPages={pagination.pages}
+              onPageChange={setPage}
+              totalItems={pagination.total}
+              pageSize={pageSize}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
           {loading && returns.length === 0 ? (
             <div className="flex justify-center items-center h-48">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600" />
@@ -231,9 +245,16 @@ const CustomerReturnsPage = () => {
               </table>
             </div>
           )}
-          {pagination.pages > 1 && (
+          {pagination.total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
-              <Pagination currentPage={page} totalPages={pagination.pages} onPageChange={setPage} />
+              <Pagination
+                currentPage={page}
+                totalPages={pagination.pages}
+                onPageChange={setPage}
+                totalItems={pagination.total}
+                pageSize={pageSize}
+                onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+              />
             </div>
           )}
         </div>

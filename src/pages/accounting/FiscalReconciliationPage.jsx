@@ -13,6 +13,7 @@ import { TableCellsIcon, TrashIcon, ChevronDownIcon, ChevronRightIcon } from '@h
 import Layout from '../../components/layout/Layout';
 import { fiscalReconciliationAPI, chartOfAccountsAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
+import { confirmDialog } from '../../utils/dialogs';
 
 const money = (v) => {
   const n = Number(v || 0);
@@ -267,7 +268,7 @@ const FiscalReconciliationPage = () => {
   useEffect(() => { load(); }, [year]);
 
   const del = async (id) => {
-    if (!window.confirm('¿Eliminar este ajuste manual?')) return;
+    if (!(await confirmDialog('¿Eliminar este ajuste manual?', { confirmText: 'Eliminar', tone: 'danger' }))) return;
     try { await fiscalReconciliationAPI.deleteAdjustment(id); load(); } catch { toast.error('Error eliminando'); }
   };
   const copyPrev = async () => {

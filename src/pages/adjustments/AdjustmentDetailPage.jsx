@@ -5,6 +5,7 @@ import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { formatCurrency } from '../../utils/formatters';
 import { usePermissions } from '../../store/tenantPermissionsStore';
+import { confirmDialog } from '../../utils/dialogs';
 
 const AdjustmentDetailPage = () => {
   const can = usePermissions();
@@ -25,7 +26,7 @@ const AdjustmentDetailPage = () => {
   }, [id]);
 
   const handleConfirm = async () => {
-    if (window.confirm('¿Confirmar este ajuste? Esta acción actualizará el inventario y no podrá deshacerse.')) {
+    if (await confirmDialog('Esta acción actualizará el inventario y no podrá deshacerse.', { title: '¿Confirmar este ajuste?', confirmText: 'Confirmar', tone: 'primary' })) {
       const success = await confirmAdjustment(id);
       if (success) {
         toast.success('Ajuste confirmado exitosamente');
@@ -36,7 +37,7 @@ const AdjustmentDetailPage = () => {
   };
 
   const handleCancel = async () => {
-    if (window.confirm('¿Cancelar este ajuste?')) {
+    if (await confirmDialog('¿Cancelar este ajuste?', { confirmText: 'Cancelar ajuste', cancelText: 'Volver', tone: 'danger' })) {
       const success = await cancelAdjustment(id);
       if (success) {
         toast.success('Ajuste cancelado exitosamente');

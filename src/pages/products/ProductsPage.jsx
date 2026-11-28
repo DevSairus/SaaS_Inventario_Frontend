@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import { Car, X } from 'lucide-react';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { confirmDialog } from '../../utils/dialogs';
 
 function ProductsPage() {
   const navigate = useNavigate();
@@ -136,7 +137,7 @@ function ProductsPage() {
   }, [searchInput]);
 
   const handleDeactivate = async (id, name) => {
-    if (window.confirm(`¿Desactivar el producto "${name}"?\n\nPodrás reactivarlo después.`)) {
+    if (await confirmDialog('Podrás reactivarlo después.', { title: `¿Desactivar el producto "${name}"?`, confirmText: 'Desactivar', tone: 'danger' })) {
       const success = await deactivateProduct(id);
       if (success) {
         fetchStats();
@@ -145,7 +146,7 @@ function ProductsPage() {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`¿ELIMINAR PERMANENTEMENTE "${name}"?\n\nEsta acción NO se puede deshacer.`)) {
+    if (await confirmDialog('Esta acción NO se puede deshacer.', { title: `¿Eliminar permanentemente "${name}"?`, confirmText: 'Eliminar', tone: 'danger' })) {
       const success = await deleteProduct(id);
       if (success) {
         fetchStats();
@@ -504,6 +505,19 @@ function ProductsPage() {
 
         {/* Products Table */}
         <div className="bg-white rounded-xl shadow-md overflow-hidden dark:bg-graphite">
+          {pagination?.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setLimit}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          )}
           {isLoading ? (
             <div className="text-center py-12">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -705,7 +719,7 @@ function ProductsPage() {
                   pageSize={pagination.limit}
                   onPageChange={setPage}
                   onPageSizeChange={setLimit}
-                  pageSizeOptions={[25, 50, 100, 200]}
+                  pageSizeOptions={[10, 25, 50, 100, 200]}
                 />
               )}
             </>

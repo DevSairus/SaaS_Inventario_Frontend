@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import { suppliersAPI } from '../api/suppliers';
+import { getPreferredPageSize } from '../utils/pageSize';
 
 export const useSuppliersStore = create((set, get) => ({
   suppliers: [],
@@ -11,7 +12,7 @@ export const useSuppliersStore = create((set, get) => ({
   pagination: {
     total: 0,
     page: 1,
-    limit: 10,
+    limit: getPreferredPageSize(),
     pages: 0
   },
   filters: {
@@ -169,6 +170,11 @@ export const useSuppliersStore = create((set, get) => ({
   // Cambiar página
   setPage: (page) => {
     set({ pagination: { ...get().pagination, page } });
+  },
+
+  // Cambiar filas por página (vuelve a la página 1)
+  setPageSize: (limit) => {
+    set({ pagination: { ...get().pagination, limit, page: 1 } });
   },
 
   // Limpiar errores

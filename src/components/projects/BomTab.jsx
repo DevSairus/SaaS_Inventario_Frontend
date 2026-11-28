@@ -11,6 +11,7 @@ import {
   updateBomItem, deleteBomItem,
 } from '../../api/projects';
 import { qty } from './projectConstants';
+import { confirmDialog } from '../../utils/dialogs';
 
 const btn = 'inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50';
 
@@ -40,7 +41,7 @@ function LineRow({ line, project, canManage, onChanged }) {
     }
   };
   const remove = async () => {
-    if (!window.confirm(`¿Eliminar la línea ${line.line_no}?`)) return;
+    if (!(await confirmDialog(`¿Eliminar la línea ${line.line_no}?`, { title: 'Eliminar línea', confirmText: 'Eliminar' }))) return;
     try {
       await deleteBomItem(project.id, line.id);
       onChanged();
@@ -185,7 +186,7 @@ export default function BomTab({ project, canManage, canStock, onChanged }) {
               <Truck className="w-4 h-4" /> Despachar a la obra
             </button>
             {s.qty_reserved > 0 && (
-              <button disabled={busy} onClick={() => window.confirm('¿Liberar todas las reservas de este proyecto?') && run(() => releaseProjectBom(project.id))} className={`${btn} text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700`}>
+              <button disabled={busy} onClick={async () => (await confirmDialog('¿Liberar todas las reservas de este proyecto?', { title: 'Liberar reservas', confirmText: 'Liberar' })) && run(() => releaseProjectBom(project.id))} className={`${btn} text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700`}>
                 <Unlock className="w-4 h-4" /> Liberar reservas
               </button>
             )}

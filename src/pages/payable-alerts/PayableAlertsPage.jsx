@@ -12,6 +12,8 @@ import {
 import usePayableAlertsStore from '../../store/payableAlertsStore';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
+import { getPreferredPageSize } from '../../utils/pageSize';
+import { confirmDialog } from '../../utils/dialogs';
 
 const PayableAlertsPage = () => {
   const navigate = useNavigate();
@@ -72,7 +74,7 @@ const PayableAlertsPage = () => {
   };
 
   const handleIgnore = async (alertId) => {
-    if (window.confirm('¿Ignorar esta alerta? Dejará de aparecer en la campana de notificaciones.')) {
+    if (await confirmDialog('Dejará de aparecer en la campana de notificaciones.', { title: '¿Ignorar esta alerta?', confirmText: 'Ignorar', tone: 'primary' })) {
       await ignoreAlert(alertId);
     }
   };
@@ -82,7 +84,7 @@ const PayableAlertsPage = () => {
   };
 
   const handleDelete = async (alertId) => {
-    if (window.confirm('¿Eliminar esta alerta permanentemente?')) {
+    if (await confirmDialog('¿Eliminar esta alerta permanentemente?', { confirmText: 'Eliminar', tone: 'danger' })) {
       await deleteAlert(alertId);
     }
   };
@@ -177,6 +179,18 @@ const PayableAlertsPage = () => {
 
         {/* Tabla */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          {pagination?.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page || 1}
+              totalPages={pagination.pages}
+              onPageChange={setPage}
+              totalItems={pagination.total || 0}
+              pageSize={pagination.limit || getPreferredPageSize()}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
@@ -283,14 +297,14 @@ const PayableAlertsPage = () => {
               </table>
             </div>
           )}
-          {pagination?.pages > 1 && (
+          {pagination?.total > 0 && (
             <div className="px-4 py-3 border-t border-gray-200">
               <Pagination
                 currentPage={pagination.page || 1}
                 totalPages={pagination.pages}
                 onPageChange={setPage}
                 totalItems={pagination.total || 0}
-                pageSize={pagination.limit || 50}
+                pageSize={pagination.limit || getPreferredPageSize()}
                 onPageSizeChange={setPageSize}
               />
             </div>

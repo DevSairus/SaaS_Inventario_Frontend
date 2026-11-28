@@ -24,6 +24,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { confirmDialog } from '../../utils/dialogs';
 
 const periodTypeLabel = (value) => PERIOD_TYPES.find((p) => p.value === value)?.label || value;
 
@@ -45,7 +46,7 @@ const PayrollPeriodsPage = () => {
   const navigate = useNavigate();
   const {
     periods, isLoading, pagination, filters,
-    fetchPeriods, setFilters, setPage, deletePeriod,
+    fetchPeriods, setFilters, setPage, setPageSize, deletePeriod,
   } = usePayrollPeriodsStore();
   const { branches, fetchBranches, loaded: branchesLoaded } = useBranchStore();
 
@@ -70,7 +71,7 @@ const PayrollPeriodsPage = () => {
   useUrlPageSync(pagination.page, setPage);
   useEffect(() => {
     fetchPeriods();
-  }, [filters, pagination.page]);
+  }, [filters, pagination.page, pagination.limit]);
 
   const activeFilterCount = [filterStatus, filterBranch, filterType].filter(Boolean).length;
   const clearAll = () => { setFilterStatus(''); setFilterBranch(''); setFilterType(''); };
@@ -81,7 +82,7 @@ const PayrollPeriodsPage = () => {
 
   const handleDelete = async (e, period) => {
     e.stopPropagation();
-    if (!window.confirm(`¿Eliminar el periodo ${formatDate(period.start_date)} – ${formatDate(period.end_date)}? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: `¿Eliminar el periodo ${formatDate(period.start_date)} – ${formatDate(period.end_date)}?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     await deletePeriod(period.id);
   };
 
@@ -185,6 +186,18 @@ const PayrollPeriodsPage = () => {
 
         {/* Tabla */}
         <div className="bg-white dark:bg-graphite shadow rounded-xl overflow-hidden">
+          {pagination.total > 0 && (
+            <Pagination
+              variant="top"
+              className="px-4 py-2 border-b border-gray-100 dark:border-white/10"
+              currentPage={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              pageSize={pagination.limit}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
           {isLoading && !periods.length ? (
             <div className="flex items-center justify-center gap-3 py-20 text-gray-400">
               <ArrowPathIcon className="h-6 w-6 animate-spin" />
@@ -277,6 +290,7 @@ const PayrollPeriodsPage = () => {
               totalItems={pagination.total}
               pageSize={pagination.limit}
               onPageChange={setPage}
+              onPageSizeChange={setPageSize}
             />
           )}
         </div>

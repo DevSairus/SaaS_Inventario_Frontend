@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/dialogs';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -248,8 +249,9 @@ function ContractForm({ initial, onClose, onSaved }) {
 
 function ContractDetail({ contract: c, isStaff, onClose, onEdit, onChanged }) {
   const [busy, setBusy] = useState(false);
-  const act = async (fn, confirmText) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  // ask = { message, title, confirmText, tone } para pedir confirmación antes
+  const act = async (fn, ask) => {
+    if (ask && !(await confirmDialog(ask.message, ask))) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -280,12 +282,12 @@ function ContractDetail({ contract: c, isStaff, onClose, onEdit, onChanged }) {
 
         {isStaff && open && (
           <div className="flex flex-wrap gap-2">
-            {due && <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.runNow(c.id), 'Se emitirán ahora las facturas vencidas de este contrato y se enviarán a la DIAN. ¿Continuar?')} className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm disabled:opacity-50">{c.last_error ? 'Reintentar ahora' : 'Facturar ahora'}</button>}
+            {due && <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.runNow(c.id), { title: '¿Facturar ahora?', message: 'Se emitirán ahora las facturas vencidas de este contrato y se enviarán a la DIAN.', confirmText: 'Facturar', tone: 'primary' })} className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm disabled:opacity-50">{c.last_error ? 'Reintentar ahora' : 'Facturar ahora'}</button>}
             <button disabled={busy} onClick={onEdit} className="px-3 py-2 rounded-md border border-gray-300 text-sm">Editar</button>
             {c.status === 'active'
               ? <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.setStatus(c.id, 'paused'))} className="px-3 py-2 rounded-md border border-gray-300 text-sm">Pausar</button>
               : <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.setStatus(c.id, 'active'))} className="px-3 py-2 rounded-md border border-gray-300 text-sm">Reanudar</button>}
-            <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.setStatus(c.id, 'cancelled'), 'El contrato deja de facturar para siempre. ¿Terminarlo?')} className="px-3 py-2 rounded-md border border-red-300 text-red-700 text-sm">Terminar</button>
+            <button disabled={busy} onClick={() => act(() => recurringInvoicesApi.setStatus(c.id, 'cancelled'), { title: '¿Terminar el contrato?', message: 'El contrato deja de facturar para siempre.', confirmText: 'Terminar', tone: 'danger' })} className="px-3 py-2 rounded-md border border-red-300 text-red-700 text-sm">Terminar</button>
           </div>
         )}
 

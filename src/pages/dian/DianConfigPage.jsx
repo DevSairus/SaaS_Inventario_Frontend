@@ -13,6 +13,7 @@ import { branchesService } from '../../api/branches';
 import Layout from '../../components/layout/Layout';
 import DivipolaCitySelect from '../../components/common/DivipolaCitySelect';
 import { FISCAL_RESPONSIBILITIES, parseResponsibilities } from '../../constants/fiscalResponsibilities';
+import { confirmDialog } from '../../utils/dialogs';
 import {
   Cog6ToothIcon,
   ClipboardDocumentListIcon,
@@ -289,7 +290,7 @@ export default function DianConfigPage() {
   }
 
   async function handleDeactivate(id) {
-    if (!confirm('¿Desactivar esta resolución?')) return;
+    if (!(await confirmDialog('¿Desactivar esta resolución?', { confirmText: 'Desactivar', tone: 'danger' }))) return;
     try {
       await deactivateResolution(id);
       showToast('Resolución desactivada');
@@ -300,7 +301,7 @@ export default function DianConfigPage() {
   }
 
   async function handleReactivate(id) {
-    if (!confirm('¿Reactivar esta resolución? Se desactivará cualquier otra resolución activa del mismo tipo en esta sede.')) return;
+    if (!(await confirmDialog('Se desactivará cualquier otra resolución activa del mismo tipo en esta sede.', { title: '¿Reactivar esta resolución?', confirmText: 'Reactivar', tone: 'primary' }))) return;
     try {
       await reactivateResolution(id);
       showToast('Resolución reactivada');
@@ -311,7 +312,7 @@ export default function DianConfigPage() {
   }
 
   async function handleDeletePermanent(id) {
-    if (!confirm('¿Eliminar esta resolución definitivamente? Esta acción no se puede deshacer.')) return;
+    if (!(await confirmDialog('Esta acción no se puede deshacer.', { title: '¿Eliminar esta resolución definitivamente?', confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await deleteResolution(id);
       showToast('Resolución eliminada');

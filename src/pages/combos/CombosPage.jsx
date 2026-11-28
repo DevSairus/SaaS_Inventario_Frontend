@@ -10,6 +10,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { estimateComboTotal } from '../../components/combos/comboUtils';
 import { Layers, Plus, Pencil, Trash2, Loader2, Search, Power } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { confirmDialog } from '../../utils/dialogs';
 
 const WRITE_ROLES = ['admin', 'manager', 'super_admin'];
 
@@ -64,7 +65,7 @@ export default function CombosPage() {
   };
 
   const handleDelete = async (combo) => {
-    if (!window.confirm(`¿Eliminar el combo "${combo.name}"? Los documentos donde ya se usó no cambian.`)) return;
+    if (!(await confirmDialog('Los documentos donde ya se usó no cambian.', { title: `¿Eliminar el combo "${combo.name}"?`, confirmText: 'Eliminar', tone: 'danger' }))) return;
     try {
       await combosAPI.remove(combo.id);
       toast.success('Combo eliminado');
