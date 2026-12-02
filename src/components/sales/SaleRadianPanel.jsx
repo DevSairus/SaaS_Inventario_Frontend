@@ -199,10 +199,16 @@ export default function SaleRadianPanel({ sale }) {
               </p>
             )}
             {syncResult.skipped?.map(s => <p key={s} className="text-amber-700">No registrado — {s}</p>)}
+            {syncResult.found && !syncResult.events?.length && syncResult.dian_responses?.length > 0 && (
+              <p className="text-gray-700">
+                La DIAN no reporta eventos del cliente: {syncResult.dian_responses.map(r => [r.code, r.description].filter(Boolean).join(' ')).join('; ')}
+              </p>
+            )}
             {syncResult.xmlSample && (
               <details className="text-gray-500">
-                <summary className="cursor-pointer">La DIAN respondió, pero no se reconocieron eventos: ver respuesta</summary>
-                <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[10px] max-h-48 overflow-auto">{syncResult.xmlSample}</pre>
+                <summary className="cursor-pointer">Ver la respuesta de la DIAN (sin la firma)</summary>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(syncResult.xmlSample)} className="mt-1 text-orange-700 hover:underline">Copiar respuesta</button>
+                <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[10px] max-h-72 overflow-auto">{syncResult.xmlSample}</pre>
               </details>
             )}
           </div>
