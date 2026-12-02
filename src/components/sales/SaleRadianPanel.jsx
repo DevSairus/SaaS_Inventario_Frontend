@@ -199,7 +199,10 @@ export default function SaleRadianPanel({ sale }) {
               </p>
             )}
             {syncResult.skipped?.map(s => <p key={s} className="text-amber-700">No registrado — {s}</p>)}
-            {syncResult.found && !syncResult.events?.length && syncResult.dian_responses?.length > 0 && (
+            {syncResult.found && syncResult.no_events && (
+              <p className="text-gray-700">La DIAN no tiene eventos sobre esta factura: el cliente aún no ha emitido el acuse (030) ni el recibo del bien (032).</p>
+            )}
+            {syncResult.found && !syncResult.events?.length && !syncResult.no_events && syncResult.dian_responses?.length > 0 && (
               <p className="text-gray-700">
                 La DIAN no reporta eventos del cliente: {syncResult.dian_responses.map(r => [r.code, r.description].filter(Boolean).join(' ')).join('; ')}
               </p>
