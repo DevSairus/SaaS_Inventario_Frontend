@@ -10,6 +10,7 @@ import MetaLeadAdsSection from './MetaLeadAdsSection';
 import WaEventTemplatesSection from './WaEventTemplatesSection';
 import { invalidateWhatsAppPitboxStatus } from '../../hooks/useWhatsAppPitbox';
 import { confirmDialog } from '../../utils/dialogs';
+import { parseEmbeddedSignupMessage } from '../../utils/waEmbeddedSignup';
 
 function WhatsAppIcon({ className }) {
   return (
@@ -159,6 +160,7 @@ export default function WhatsAppSettingsTab() {
     }
     try {
       setConnecting(true);
+      window.__pitboxWaSession = null;
       const FB = await loadFacebookSdk(waStatus.app_id);
       FB.login(
         (response) => {
@@ -168,13 +170,13 @@ export default function WhatsAppSettingsTab() {
             setConnecting(false);
             return;
           }
-          // Tras Embedded Signup, Meta también entrega waba_id / phone_number_id
-          // vía sessionInfoListener. Si no llega, el admin completa el form manual.
+          // En coexistencia Meta puede enviar solo waba_id; el backend obtiene el
+          // número. Si no llega ni eso, el admin completa el form manual.
           const wabaId = window.__pitboxWaSession?.waba_id;
           const phoneId = window.__pitboxWaSession?.phone_number_id;
-          if (!wabaId || !phoneId) {
+          if (!wabaId) {
             toast(
-              'Autorización OK. Completa WABA ID y Phone Number ID en el formulario (sesión Embedded Signup).',
+              'Autorización OK. Completa el WABA ID en el formulario antes de 5 minutos (el code vence).',
               { duration: 6000 }
             );
             setManual((m) => ({ ...m, code }));
@@ -207,17 +209,8 @@ export default function WhatsAppSettingsTab() {
 
   useEffect(() => {
     const handler = (event) => {
-      if (!event.origin.includes('facebook.com')) return;
-      try {
-        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        if (data?.type === 'WA_EMBEDDED_SIGNUP') {
-          window.__pitboxWaSession = {
-            waba_id: data.data?.waba_id,
-            phone_number_id: data.data?.phone_number_id,
-            display_phone: data.data?.display_phone_number,
-          };
-        }
-      } catch (_) { /* ignore */ }
+      const session = parseEmbeddedSignupMessage(event);
+      if (session) window.__pitboxWaSession = session;
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -225,8 +218,8 @@ export default function WhatsAppSettingsTab() {
 
   const handleManualSubmit = async (e) => {
     e.preventDefault();
-    if (!manual.code || !manual.waba_id || !manual.phone_number_id) {
-      toast.error('code, waba_id y phone_number_id son obligatorios');
+    if (!manual.code || !manual.waba_id) {
+      toast.error('code y waba_id son obligatorios');
       return;
     }
     await submitEmbeddedComplete(manual);
@@ -426,7 +419,7 @@ export default function WhatsAppSettingsTab() {
                 <input
                   key={field}
                   className="w-full text-xs border border-gray-200 rounded-lg px-3 py-2"
-                  placeholder={field}
+                  placeholder={['code', 'waba_id'].includes(field) ? field : `${field} (opcional)`}
                   value={manual[field]}
                   onChange={(e) => setManual((m) => ({ ...m, [field]: e.target.value }))}
                 />
