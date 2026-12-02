@@ -34,6 +34,28 @@ const StockAlertsPage = lazy(() => import('./pages/stock-alerts/StockAlertsPage'
 const OrderListsPage = lazy(() => import('./pages/order-lists/OrderListsPage'));
 const OrderListDetailPage = lazy(() => import('./pages/order-lists/OrderListDetailPage'));
 const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage'));
+const OphthalmicHomePage = lazy(() => import('./pages/ophthalmic/OphthalmicHomePage'));
+const OphthalmicSettingsPage = lazy(() => import('./pages/ophthalmic/OphthalmicSettingsPage'));
+const OphthalmicTemplateEditorPage = lazy(() => import('./pages/ophthalmic/OphthalmicTemplateEditorPage'));
+const OphthalmicRdaPage = lazy(() => import('./pages/ophthalmic/OphthalmicRdaPage'));
+const PublicBookingPage = lazy(() => import('./pages/ophthalmic/PublicBookingPage'));
+const PublicBookingStatusPage = lazy(() => import('./pages/ophthalmic/PublicBookingStatusPage'));
+const OphthalmicPatientsPage = lazy(() => import('./pages/ophthalmic/OphthalmicPatientsPage'));
+const OphthalmicPatientPage = lazy(() => import('./pages/ophthalmic/OphthalmicPatientPage'));
+const OphthalmicAgendaPage = lazy(() => import('./pages/ophthalmic/OphthalmicAgendaPage'));
+const OphthalmicEncounterPage = lazy(() => import('./pages/ophthalmic/OphthalmicEncounterPage'));
+const OphthalmicChargesPage = lazy(() => import('./pages/ophthalmic/OphthalmicChargesPage'));
+const OpticalOrdersPage = lazy(() => import('./pages/optical/OpticalOrdersPage'));
+const OpticalOrderPage = lazy(() => import('./pages/optical/OpticalOrderPage'));
+const OpticalCatalogPage = lazy(() => import('./pages/optical/OpticalCatalogPage'));
+const OpticalLabsPage = lazy(() => import('./pages/optical/OpticalLabsPage'));
+const OpticalIncidentsPage = lazy(() => import('./pages/optical/OpticalIncidentsPage'));
+const OpticalIncidentPage = lazy(() => import('./pages/optical/OpticalIncidentPage'));
+const OpticalTrackingPage = lazy(() => import('./pages/optical/OpticalTrackingPage'));
+const OphthalmicRemindersPage = lazy(() => import('./pages/ophthalmic/OphthalmicRemindersPage'));
+const OphthalmicRipsPage = lazy(() => import('./pages/ophthalmic/OphthalmicRipsPage'));
+const OphthalmicRipsInvoicePage = lazy(() => import('./pages/ophthalmic/OphthalmicRipsInvoicePage'));
+const OphthalmicPayersPage = lazy(() => import('./pages/ophthalmic/OphthalmicPayersPage'));
 const TenantRolePermissionsPage = lazy(() => import('./pages/settings/TenantRolePermissionsPage'));
 const ApprovalsPage = lazy(() => import('./pages/approvals/ApprovalsPage'));
 const ApprovalRulesPage = lazy(() => import('./pages/settings/ApprovalRulesPage'));
@@ -386,6 +408,10 @@ function App() {
         <Route path="/aprobar/:token" element={<ApprovalPublicPage />} />
         <Route path="/portal/vehiculo/:token" element={<VehiclePortalPage />} />
         <Route path="/peritaje/:token" element={<Suspense fallback={<Loading fullScreen />}><InspectionVerifyPage /></Suspense>} />
+        <Route path="/gafas/:token" element={<Suspense fallback={<Loading fullScreen />}><OpticalTrackingPage /></Suspense>} />
+        {/* Agendamiento en línea del consultorio (enlace para redes sociales) */}
+        <Route path="/citas/estado/:token" element={<Suspense fallback={<Loading fullScreen />}><PublicBookingStatusPage /></Suspense>} />
+        <Route path="/citas/:slug" element={<Suspense fallback={<Loading fullScreen />}><PublicBookingPage /></Suspense>} />
         <Route path="/blog"           element={<Suspense fallback={<Loading fullScreen />}><BlogListPage /></Suspense>} />
         <Route path="/blog/:slug"     element={<Suspense fallback={<Loading fullScreen />}><BlogPostPage /></Suspense>} />
         <Route path="/ensambladora/seguimiento/:tipo/:token" element={<SeguimientoPublicoPage />} />
@@ -467,10 +493,30 @@ function App() {
         <Route path="projects"     element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><ProjectsPage /></Suspense></TenantRoute>} />
         <Route path="projects/:id" element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><ProjectDetailPage /></Suspense></TenantRoute>} />
         <Route path="work-hours"   element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><WorkHoursPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicHomePage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/settings" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicSettingsPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/rda" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicRdaPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/templates/:key" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicTemplateEditorPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/agenda" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicAgendaPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/patients" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicPatientsPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/patients/new" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicPatientPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/patients/:id" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicPatientPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/encounters/:id" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicEncounterPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/charges" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicChargesPage /></Suspense></TenantRoute>} />
+        <Route path="optical/orders" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalOrdersPage /></Suspense></TenantRoute>} />
+        <Route path="optical/orders/:id" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalOrderPage /></Suspense></TenantRoute>} />
+        <Route path="optical/catalog" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalCatalogPage /></Suspense></TenantRoute>} />
+        <Route path="optical/labs" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalLabsPage /></Suspense></TenantRoute>} />
+        <Route path="optical/incidents" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalIncidentsPage /></Suspense></TenantRoute>} />
+        <Route path="optical/incidents/:id" element={<TenantRoute module="ophthalmic_optical"><Suspense fallback={<Loading fullScreen />}><OpticalIncidentPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/rips" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicRipsPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/rips/:saleId" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicRipsInvoicePage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/payers" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicPayersPage /></Suspense></TenantRoute>} />
+        <Route path="ophthalmic/reminders" element={<TenantRoute module="ophthalmic_clinic"><Suspense fallback={<Loading fullScreen />}><OphthalmicRemindersPage /></Suspense></TenantRoute>} />
         <Route path="maintenance"  element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><MaintenancePage /></Suspense></TenantRoute>} />
         <Route path="maintenance/installations/:id" element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><MaintenanceInstallationPage /></Suspense></TenantRoute>} />
-        <Route path="tools"        element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><ToolsPage /></Suspense></TenantRoute>} />
-        <Route path="tools/:id"    element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><ToolDetailPage /></Suspense></TenantRoute>} />
+        <Route path="tools"        element={<TenantRoute module={['projects', 'ophthalmic_clinic']}><Suspense fallback={<Loading fullScreen />}><ToolsPage /></Suspense></TenantRoute>} />
+        <Route path="tools/:id"    element={<TenantRoute module={['projects', 'ophthalmic_clinic']}><Suspense fallback={<Loading fullScreen />}><ToolDetailPage /></Suspense></TenantRoute>} />
         <Route path="solar"          element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><SolarStudiesPage /></Suspense></TenantRoute>} />
         <Route path="solar/leads"    element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><SolarLeadsPage /></Suspense></TenantRoute>} />
         <Route path="solar/settings" element={<TenantRoute module="projects"><Suspense fallback={<Loading fullScreen />}><SolarSettingsPage /></Suspense></TenantRoute>} />

@@ -4,6 +4,7 @@ import Modal from '../common/Modal';
 import Combobox from '../common/Combobox';
 import NumericInput from '../inputs/NumericInput';
 import ProjectSelect from '../projects/ProjectSelect';
+import useTenantStore from '../../store/tenantStore';
 import SignaturePad from './SignaturePad';
 import { suppliersAPI } from '../../api/suppliers';
 import {
@@ -37,6 +38,7 @@ const offerActa = (assignmentId, kind) => {
 /** Entrega de una herramienta (acta de entrega con firma). */
 export function AssignToolModal({ isOpen, onClose, tool, defaultProject = null, onDone }) {
   const [form, setForm] = useState({});
+  const hasProjects = (useTenantStore((s) => s.enabledModules) || []).includes('projects');
   const [people, setPeople] = useState({ employees: [], users: [] });
   const [saving, setSaving] = useState(false);
 
@@ -118,7 +120,8 @@ export function AssignToolModal({ isOpen, onClose, tool, defaultProject = null, 
             <div><Label>Documento</Label><input value={form.responsible_document} onChange={set('responsible_document')} className={inputCls} /></div>
           </div>
         )}
-        <ProjectSelect value={form.project_id} onChange={(id) => setForm((f) => ({ ...f, project_id: id }))} label="Proyecto" />
+        {/* Herramientas también sirve al consultorio oftálmico (equipos), que puede no tener Proyectos. */}
+        {hasProjects && <ProjectSelect value={form.project_id} onChange={(id) => setForm((f) => ({ ...f, project_id: id }))} label="Proyecto" />}
         {Number(tool.usage_rate_daily) > 0 && form.project_id && (
           <p className="text-xs text-gray-500 -mt-2">Se cargará {formatCurrency(tool.usage_rate_daily)} por día de uso al proyecto.</p>
         )}

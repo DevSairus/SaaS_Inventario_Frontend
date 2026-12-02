@@ -30,6 +30,7 @@ const I = {
   nexa:      <NexaIcon size={17} className="rounded-[4px] shrink-0" />,
   target:    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[17px] h-[17px] shrink-0"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>,
   briefcase: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[17px] h-[17px] shrink-0"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>,
+  eye:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[17px] h-[17px] shrink-0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
   car:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[17px] h-[17px] shrink-0"><path d="M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="1.5"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>,
 };
 
@@ -90,6 +91,36 @@ const NAV = [
       { label: "Cotizador solar", path: "/solar" },
       { label: "Interesados (simulador)", path: "/solar/leads" },
       { label: "Herramientas", path: "/tools" },
+    ],
+  },
+  {
+    // Óptica del consultorio (Fase 4). Ver pages/optical.
+    id: "optical", label: "Óptica", icon: "eye", module: "ophthalmic_optical",
+    children: [
+      { label: "Pedidos de gafas", path: "/optical/orders" },
+      { label: "Catálogo", path: "/optical/catalog" },
+      { label: "Laboratorios", path: "/optical/labs" },
+      { label: "Posventa", path: "/optical/incidents" },
+    ],
+  },
+  {
+    // Consultorio oftálmico (Fases 0 y 1). Ver pages/ophthalmic.
+    id: "ophthalmic", label: "Consultorio", icon: "eye", module: "ophthalmic_clinic",
+    children: [
+      { label: "Inicio", path: "/ophthalmic", excludePaths: ["/ophthalmic/agenda", "/ophthalmic/patients", "/ophthalmic/settings", "/ophthalmic/encounters", "/ophthalmic/charges", "/ophthalmic/reminders", "/ophthalmic/rips", "/ophthalmic/payers", "/ophthalmic/templates", "/ophthalmic/rda"] },
+      { label: "Agenda", path: "/ophthalmic/agenda" },
+      { label: "Pacientes", path: "/ophthalmic/patients" },
+      { label: "Cobros", path: "/ophthalmic/charges" },
+      { label: "Controles por vencer", path: "/ophthalmic/reminders" },
+      // Fase 6: RIPS y factura en salud (permiso ophthalmic.rips: por defecto gerencia y contabilidad).
+      { label: "RIPS y radicación", path: "/ophthalmic/rips", roles: ["admin", "manager", "accountant", "super_admin"] },
+      { label: "Pagadores y contratos", path: "/ophthalmic/payers", roles: ["admin", "manager", "accountant", "super_admin"] },
+      // RDA al Ministerio (Res. 1888 de 2025): permiso ophthalmic.clinical.read.
+      { label: "RDA (Ministerio)", path: "/ophthalmic/rda" },
+      // Equipos diagnósticos (hoja de vida, mantenimiento, calibración): el módulo Herramientas.
+      { label: "Equipos", path: "/tools" },
+      // PUT /api/ophthalmic/settings exige ophthalmic.settings (por defecto admin/manager).
+      { label: "Configuración", path: "/ophthalmic/settings", roles: ["admin", "manager", "super_admin"] },
     ],
   },
   {

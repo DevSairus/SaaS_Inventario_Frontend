@@ -44,7 +44,7 @@ const guessKind = (file, fallback) => {
  * Adjuntos de un documento: subir (botón o arrastrar), ver, descargar y quitar.
  * defaultKind: tipo preseleccionado (p. ej. 'payment_proof' en un pago).
  */
-export default function AttachmentsPanel({ entityType, entityId, title = 'Adjuntos', defaultKind = 'other', kinds = DEFAULT_KIND_KEYS, compact = false, readOnly = false }) {
+export default function AttachmentsPanel({ entityType, entityId, title = 'Adjuntos', defaultKind = 'other', kinds = DEFAULT_KIND_KEYS, compact = false, readOnly = false, emptyHint = null }) {
   const user = useAuthStore((s) => s.user);
   const can = usePermissions();
   const canWrite = !readOnly && can('attachments.write');
@@ -154,7 +154,7 @@ export default function AttachmentsPanel({ entityType, entityId, title = 'Adjunt
         <p className="text-sm text-gray-500">Cargando...</p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-gray-500">
-          Sin adjuntos.{canWrite && ' Arrastra aquí la factura, el XML, el soporte de pago o fotos (PDF, XML, imagen, Excel; máx. 10 MB).'}
+          Sin adjuntos.{canWrite && ` ${emptyHint || 'Arrastra aquí la factura, el XML, el soporte de pago o fotos'} (PDF, XML, imagen, Excel; máx. 10 MB).`}
         </p>
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-700">
