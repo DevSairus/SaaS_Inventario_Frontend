@@ -8,7 +8,7 @@ import NexaIcon from "../common/NexaIcon";
 
 const ROLE_LABELS = {
   super_admin: "Super Admin", admin: "Administrador", manager: "Gerente", accountant: "Contador",
-  seller: "Vendedor", warehouse_keeper: "Bodeguero", inventory_lead: "Líder de inventarios", technician: "Técnico", user: "Usuario", viewer: "Visualizador",
+  seller: "Vendedor", warehouse_keeper: "Bodeguero", inventory_lead: "Líder de inventarios", accounting_assistant: "Auxiliar contable", technician: "Técnico", user: "Usuario", viewer: "Visualizador",
 };
 
 const I = {
@@ -113,8 +113,8 @@ const NAV = [
       { label: "Cobros", path: "/ophthalmic/charges" },
       { label: "Controles por vencer", path: "/ophthalmic/reminders" },
       // Fase 6: RIPS y factura en salud (permiso ophthalmic.rips: por defecto gerencia y contabilidad).
-      { label: "RIPS y radicación", path: "/ophthalmic/rips", roles: ["admin", "manager", "accountant", "super_admin"] },
-      { label: "Pagadores y contratos", path: "/ophthalmic/payers", roles: ["admin", "manager", "accountant", "super_admin"] },
+      { label: "RIPS y radicación", path: "/ophthalmic/rips", roles: ["admin", "manager", "accountant", "accounting_assistant", "super_admin"] },
+      { label: "Pagadores y contratos", path: "/ophthalmic/payers", roles: ["admin", "manager", "accountant", "accounting_assistant", "super_admin"] },
       // RDA al Ministerio (Res. 1888 de 2025): permiso ophthalmic.clinical.read.
       { label: "RDA (Ministerio)", path: "/ophthalmic/rda" },
       // Equipos diagnósticos (hoja de vida, mantenimiento, calibración): el módulo Herramientas.
@@ -158,7 +158,7 @@ const NAV = [
       // permite admin/manager/accountant en /summary y /aging-report (el
       // resto de rutas de ese módulo sí admite "seller", pero esta pantalla
       // carga el resumen al entrar).
-      { label: "Cuentas por Cobrar",   path: "/accounts-receivable", roles: ["admin", "super_admin", "manager", "accountant"] },
+      { label: "Cuentas por Cobrar",   path: "/accounts-receivable", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
       { label: "Anticipos",            path: "/customer-advances" },
       { label: "Antigüedad de Anticipos", path: "/customer-advance-alerts" },
       { label: "Devoluciones Clientes", path: "/sales/customer-returns" },
@@ -171,12 +171,12 @@ const NAV = [
       // accounts-payable/expenses/cashflow: admin/manager/accountant only en
       // el backend -- "seller" no debe ver estas opciones (era el origen de
       // los 403 al cargar el dashboard/menú).
-      { label: "Cuentas por Pagar",   path: "/accounts-payable", roles: ["admin", "super_admin", "manager", "accountant"] },
+      { label: "Cuentas por Pagar",   path: "/accounts-payable", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
       // Lotes de pago con archivo plano (permisos payments.schedule / payments.approve).
-      { label: "Pagos programados",   path: "/payment-batches", roles: ["admin", "super_admin", "manager", "accountant"] },
-      { label: "Gastos Operativos",   path: "/expenses", roles: ["admin", "super_admin", "manager", "accountant"] },
-      { label: "Documentos Soporte DIAN", path: "/support-documents", roles: ["admin", "super_admin", "manager", "accountant"] },
-      { label: "Flujo de Caja",       path: "/cashflow", roles: ["admin", "super_admin", "manager", "accountant"] },
+      { label: "Pagos programados",   path: "/payment-batches", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
+      { label: "Gastos Operativos",   path: "/expenses", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
+      { label: "Documentos Soporte DIAN", path: "/support-documents", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
+      { label: "Flujo de Caja",       path: "/cashflow", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
       // Cajas y Recibos sí admiten "seller" (cashSessions.routes.js / receipts.routes.js).
       { label: "Cajas",               path: "/cash-sessions" },
       { label: "Recibos",             path: "/receipts" },
@@ -188,15 +188,15 @@ const NAV = [
     // entrar a los libros contables (el backend ya lo bloquea con checkRole
     // + requireModule('accounting') en server.js; esto solo evita mostrar un
     // menú que igual daría 403).
-    roles: ["admin", "super_admin", "manager", "accountant"],
+    roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"],
     children: [
       { label: "Plan de Cuentas",     path: "/accounting/chart-of-accounts" },
       { label: "Asientos Contables",  path: "/accounting/journal-entries" },
       { label: "Mapeo de Cuentas",    path: "/accounting/account-mappings" },
-      { label: "Migración de Cuentas", path: "/accounting/account-migrations", roles: ["admin", "super_admin", "accountant"] },
+      { label: "Migración de Cuentas", path: "/accounting/account-migrations", roles: ["admin", "super_admin", "accountant", "accounting_assistant"] },
       { label: "Reportes Financieros", path: "/accounting/reports" },
       { label: "Estados Financieros NIIF", path: "/accounting/niif-statements" },
-      { label: "Ajustes NIIF de cierre", path: "/accounting/niif-measurements", roles: ["admin", "super_admin", "accountant"] },
+      { label: "Ajustes NIIF de cierre", path: "/accounting/niif-measurements", roles: ["admin", "super_admin", "accountant", "accounting_assistant"] },
       { label: "Conciliación fiscal", path: "/accounting/fiscal-reconciliation" },
       { label: "Períodos Fiscales",    path: "/accounting/fiscal-periods" },
       { label: "Salud Contable",       path: "/accounting/health" },
@@ -225,8 +225,9 @@ const NAV = [
       { label: "Periodos",            path: "/payroll/periods" },
       { label: "Documentos",          path: "/payroll/documents" },
       { label: "Certificados",        path: "/payroll/certificates" },
-      { label: "Seguridad social (PILA)", path: "/payroll/pila", roles: ["admin", "super_admin", "accountant", "manager"] },
+      { label: "Seguridad social (PILA)", path: "/payroll/pila", roles: ["admin", "super_admin", "accountant", "accounting_assistant", "manager"] },
       { label: "Liquidación definitiva", path: "/payroll/termination" },
+      { label: "Saldos iniciales",    path: "/payroll/opening-balances", roles: ["admin", "super_admin", "accountant", "accounting_assistant"] },
       { label: "Dashboard de costos", path: "/payroll/costs-dashboard" },
       { label: "Configuración",        path: "/payroll/settings", roles: ["admin", "super_admin"] },
     ],
@@ -254,11 +255,11 @@ const NAV = [
   },
   { id: "reports",  label: "Informes", icon: "chart", path: "/reports" },
   // Renta sin contabilidad: sale de los documentos, no exige el módulo contable.
-  { id: "fiscal-reports", label: "Informes fiscales", icon: "file", path: "/reports/fiscal", roles: ["admin", "super_admin", "manager", "accountant"] },
+  { id: "fiscal-reports", label: "Informes fiscales", icon: "file", path: "/reports/fiscal", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
   // Órdenes de compra que esperan visto bueno (services/approvals en el backend).
   { id: "approvals", label: "Aprobaciones", icon: "file", path: "/approvals" },
   // aiProposals.controller.js: solo admin/manager/accountant (y super_admin).
-  { id: "nexa", label: "Aprobaciones NEXA", icon: "nexa", path: "/nexa/aprobaciones", module: "ai_assistant", roles: ["admin", "super_admin", "manager", "accountant"] },
+  { id: "nexa", label: "Aprobaciones NEXA", icon: "nexa", path: "/nexa/aprobaciones", module: "ai_assistant", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
   {
     id: "support", label: "Soporte", icon: "headset",
     children: [
@@ -276,7 +277,9 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, set
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   // El Líder de inventarios hereda de bodeguero en las listas fijas de roles.
-  const hasRole = (roles) => roles.includes(user?.role) || (user?.role === 'inventory_lead' && roles.includes('warehouse_keeper'));
+  const hasRole = (roles) => roles.includes(user?.role)
+    || (user?.role === 'inventory_lead' && roles.includes('warehouse_keeper'))
+    || (user?.role === 'accounting_assistant' && roles.includes('accountant'));
   const enabledModules = useTenantStore((s) => s.enabledModules);
   const currentPath = location.pathname;
 

@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { loansAPI, LOAN_TYPE_LABELS } from '../../api/accounting';
+import { loansAPI, LOAN_TYPE_LABELS, AMORTIZATION_SYSTEM_LABELS, PAYMENT_FREQUENCY_LABELS } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
 import { formatCurrency, formatDate, formatPercentage } from '../../utils/formatters';
 import { ArrowLeftIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
@@ -83,7 +83,12 @@ const LoanDetailPage = () => {
   }
 
   const paidCount = (loan.installments || []).filter((i) => i.status === 'pagada').length;
-  const progressPct = loan.term_months > 0 ? (paidCount / loan.term_months) * 100 : 0;
+  // Número de cuotas (con periodicidad distinta de mensual no es igual al plazo en meses).
+  const installmentCount = (loan.installments || []).length || loan.term_months;
+  const progressPct = installmentCount > 0 ? (paidCount / installmentCount) * 100 : 0;
+  const graceLabel = Number(loan.grace_periods) > 0
+    ? ` · ${loan.grace_periods} cuota(s) de gracia ${loan.grace_type === 'total' ? 'total (interés capitalizado)' : 'solo intereses'}`
+    : '';
 
   return (
     <Layout>
@@ -94,7 +99,7 @@ const LoanDetailPage = () => {
           </button>
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-gray-900">{loan.lender_name}</h1>
-            <p className="text-sm text-gray-500 mt-1">{LOAN_TYPE_LABELS[loan.loan_type] || loan.loan_type} · Sistema francés</p>
+            <p className="text-sm text-gray-500 mt-1">{LOAN_TYPE_LABELS[loan.loan_type] || loan.loan_type} · {AMORTIZATION_SYSTEM_LABELS[loan.amortization_system] || 'Francés (cuota fija)'} · {PAYMENT_FREQUENCY_LABELS[loan.payment_frequency_months || 1]}{graceLabel}</p>
           </div>
           <span className={`ml-auto text-xs font-medium px-2 py-1 rounded-full ${STATUS_LABELS[loan.status]?.className || 'bg-gray-100 text-gray-700'}`}>
             {STATUS_LABELS[loan.status]?.label || loan.status}
@@ -111,7 +116,7 @@ const LoanDetailPage = () => {
             <p className="text-lg font-semibold text-gray-900 mt-1">{formatCurrency(loan.pending_balance)}</p>
           </div>
           <div className="bg-white rounded-xl border border-gray-200 p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Tasa anual</p>
+            <p className="text-xs text-gray-500 uppercase tracking-wide">Tasa {loan.rate_type === 'efectiva' ? 'efectiva anual' : 'nominal anual'}</p>
             <p className="text-lg font-semibold text-gray-900 mt-1">{formatPercentage(loan.annual_interest_rate)}</p>
           </div>
           <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -123,7 +128,7 @@ const LoanDetailPage = () => {
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <div className="flex justify-between text-xs text-gray-500 mb-1">
             <span>Cuotas pagadas</span>
-            <span>{paidCount} / {loan.term_months}</span>
+            <span>{paidCount} / {installmentCount}</span>
           </div>
           <div className="w-full bg-gray-100 rounded-full h-2">
             <div className="bg-indigo-500 h-2 rounded-full" style={{ width: `${progressPct}%` }} />
@@ -155,7 +160,11 @@ const LoanDetailPage = () => {
                   <tr key={inst.id} className={inst.status === 'vencida' ? 'bg-red-50/40' : ''}>
                     <td className="px-3 py-2 text-gray-500">{inst.installment_number}</td>
                     <td className="px-3 py-2 text-gray-700 whitespace-nowrap">{formatDate(inst.due_date)}</td>
-                    <td className="px-3 py-2 text-gray-700 whitespace-nowrap">{formatCurrency(inst.principal_amount)}</td>
+                    <td className="px-3 py-2 text-gray-700 whitespace-nowrap">
+                      {Number(inst.principal_amount) < 0
+                        ? <span className="text-amber-700" title="Gracia total: el interés se suma al crédito">+{formatCurrency(-inst.principal_amount)} capitalizado</span>
+                        : formatCurrency(inst.principal_amount)}
+                    </td>
                     <td className="px-3 py-2 text-gray-700 whitespace-nowrap">{formatCurrency(inst.interest_amount)}</td>
                     <td className="px-3 py-2 font-medium text-gray-900 whitespace-nowrap">{formatCurrency(inst.total_amount)}</td>
                     <td className="px-3 py-2 text-gray-700 whitespace-nowrap">{formatCurrency(inst.balance_after)}</td>

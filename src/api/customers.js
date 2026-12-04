@@ -21,6 +21,14 @@ const customersApi = {
   // Crear nuevo cliente
   create: (data) => api.post('/customers', data),
 
+  // Leer el RUT (PDF o foto) y devolver los campos del cliente ya llenos (no guarda)
+  readRut: async (file) => {
+    const fd = new FormData();
+    fd.append('archivo', file);
+    const response = await api.post('/customers/read-rut', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+    return response.data;
+  },
+
   // Actualizar cliente
   update: (id, data) => api.put(`/customers/${id}`, data),
 

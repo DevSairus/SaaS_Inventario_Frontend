@@ -1,6 +1,14 @@
 import api from './axios';
 
 export const suppliersAPI = {
+  // Leer el RUT (PDF o foto) y devolver los campos del proveedor ya llenos (no guarda).
+  readRut: async (file) => {
+    const fd = new FormData();
+    fd.append('archivo', file);
+    const response = await api.post('/inventory/suppliers/read-rut', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+    return response.data;
+  },
+
   // Obtener todos los proveedores
   getAll: async (params = {}) => {
     const response = await api.get('/inventory/suppliers', { params });

@@ -3,12 +3,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { chartOfAccountsAPI, ACCOUNT_TYPE_LABELS } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
 import LibroMayorModal from '../../components/accounting/LibroMayorModal';
+import ImportChartModal from '../../components/accounting/ImportChartModal';
 import toast from 'react-hot-toast';
 import {
   PlusIcon, PencilIcon, TrashIcon, ChevronRightIcon, ChevronDownIcon, BookOpenIcon,
 } from '@heroicons/react/24/outline';
 import { confirmDialog } from '../../utils/dialogs';
-
+
+import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
 const TYPE_COLORS = {
   activo: 'bg-blue-100 text-blue-800',
   pasivo: 'bg-red-100 text-red-800',
@@ -34,6 +36,7 @@ const emptyForm = { code: '', name: '', account_type: 'activo', parent_id: '', a
 const RUBRO_SOURCE_LABELS = { cuenta: 'fijado', heredado: 'heredado', regla: 'automático', sin_clasificar: 'sin clasificar' };
 
 const ChartOfAccountsPage = () => {
+  const isAssistant = useIsAccountingAssistant();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState({});
@@ -50,6 +53,8 @@ const ChartOfAccountsPage = () => {
   useEffect(() => {
     chartOfAccountsAPI.niifRubros().then((r) => setRubros(r.data || [])).catch(() => {});
   }, []);
+
+  const [showImport, setShowImport] = useState(false);
 
   const load = async () => {
     try {
@@ -169,6 +174,7 @@ const ChartOfAccountsPage = () => {
                   <BookOpenIcon className="w-4 h-4" />
                 </button>
               )}
+              {!isAssistant && <>
               <button onClick={() => openCreate(account)} className="text-gray-400 hover:text-indigo-600" title="Agregar subcuenta">
                 <PlusIcon className="w-4 h-4" />
               </button>
@@ -181,6 +187,7 @@ const ChartOfAccountsPage = () => {
               <button onClick={() => handleDelete(account)} className="text-gray-400 hover:text-red-600" title="Eliminar">
                 <TrashIcon className="w-4 h-4" />
               </button>
+              </>}
             </div>
           </td>
         </tr>
@@ -197,13 +204,22 @@ const ChartOfAccountsPage = () => {
             <h1 className="text-xl md:text-2xl font-bold text-gray-900">Plan de Cuentas</h1>
             <p className="text-sm text-gray-500 mt-1">PUC estándar colombiano — puedes agregar y editar cuentas</p>
           </div>
-          <button
-            onClick={() => openCreate()}
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
-          >
-            <PlusIcon className="w-4 h-4" /> Nueva Cuenta
-          </button>
+          <div className={`flex gap-2 ${isAssistant ? 'hidden' : ''}`}>
+            <button
+              onClick={() => setShowImport(true)}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              Importar desde Excel
+            </button>
+            <button
+              onClick={() => openCreate()}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+            >
+              <PlusIcon className="w-4 h-4" /> Nueva Cuenta
+            </button>
+          </div>
         </div>
+        <ImportChartModal isOpen={showImport} onClose={() => setShowImport(false)} onImported={() => load()} />
 
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <input

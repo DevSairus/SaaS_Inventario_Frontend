@@ -11,7 +11,7 @@ import useAuthStore from '../../store/authStore';
 // diferido" (ficha del producto → Contabilidad). El job diario genera la
 // cuota de cada mes al cierre (último día); el botón hace lo mismo a mano.
 
-const STAFF_ROLES = ['admin', 'super_admin', 'accountant'];
+const STAFF_ROLES = ['admin', 'super_admin', 'accountant', 'accounting_assistant'];
 const STATUS = {
   active: { label: 'Activo', cls: 'bg-blue-50 text-blue-700' },
   finished: { label: 'Terminado', cls: 'bg-green-50 text-green-700' },

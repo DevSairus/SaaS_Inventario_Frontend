@@ -11,6 +11,7 @@ import { chartOfAccountsAPI, accountMigrationsAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
 
+import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
 const MODES = [
   {
     value: 'reclassification',
@@ -29,6 +30,7 @@ const firstOfYear = () => `${new Date().getFullYear()}-01-01`;
 const accountLabel = (a) => (a ? `${a.code} — ${a.name}` : '');
 
 const AccountMigrationsPage = () => {
+  const isAssistant = useIsAccountingAssistant();
   const [accounts, setAccounts] = useState([]);
   const [history, setHistory] = useState([]);
   const [form, setForm] = useState({
@@ -40,7 +42,10 @@ const AccountMigrationsPage = () => {
     entry_date: today(),
     update_mappings: false,
     reason: '',
+    third_party_id: '',
   });
+  // Terceros con movimientos en la cuenta origen (filtro opcional).
+  const [thirdParties, setThirdParties] = useState([]);
   const [preview, setPreview] = useState(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [executing, setExecuting] = useState(false);
@@ -51,6 +56,17 @@ const AccountMigrationsPage = () => {
       .catch(() => toast.error('Error cargando el plan de cuentas'));
     loadHistory();
   }, []);
+
+  useEffect(() => {
+    if (!form.from_account_id || !form.date_from || !form.date_to) { setThirdParties([]); return; }
+    accountMigrationsAPI.thirdParties({ account_id: form.from_account_id, date_from: form.date_from, date_to: form.date_to, mode: form.mode })
+      .then((res) => {
+        const list = res.data || [];
+        setThirdParties(list);
+        setForm((f) => (f.third_party_id && !list.some((t) => t.third_party_id === f.third_party_id) ? { ...f, third_party_id: '' } : f));
+      })
+      .catch(() => setThirdParties([]));
+  }, [form.from_account_id, form.date_from, form.date_to, form.mode]);
 
   const loadHistory = async () => {
     try {
@@ -151,7 +167,7 @@ const AccountMigrationsPage = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700">Movimientos desde</label>
               <input type="date" value={form.date_from} onChange={(e) => setField('date_from', e.target.value)} className={inputCls} />
@@ -159,6 +175,15 @@ const AccountMigrationsPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700">Movimientos hasta</label>
               <input type="date" value={form.date_to} onChange={(e) => setField('date_to', e.target.value)} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Tercero</label>
+              <select value={form.third_party_id} onChange={(e) => setField('third_party_id', e.target.value)} disabled={!form.from_account_id} className={inputCls}>
+                <option value="">Todos los terceros</option>
+                {thirdParties.map((t) => (
+                  <option key={t.third_party_id} value={t.third_party_id}>{t.name} — {t.lines_count} mov. · saldo {formatCurrency(t.net)}</option>
+                ))}
+              </select>
             </div>
             {form.mode === 'reclassification' && (
               <div>
@@ -247,7 +272,7 @@ const AccountMigrationsPage = () => {
                   <textarea rows={2} value={form.reason} onChange={(e) => setField('reason', e.target.value)} className={inputCls}
                     placeholder="Ej: el mapeo de comisiones apuntaba a la cuenta de gasto en vez del costo" />
                 </div>
-                <div className="flex justify-end">
+                <div className={`flex justify-end ${isAssistant ? 'hidden' : ''}`}>
                   <button
                     onClick={handleExecute}
                     disabled={executing}

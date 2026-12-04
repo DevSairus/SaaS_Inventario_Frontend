@@ -13,7 +13,7 @@ import useAuthStore from '../../store/authStore';
 import DivipolaCitySelect from '../../components/common/DivipolaCitySelect';
 import { confirmDialog, promptDialog } from '../../utils/dialogs';
 
-const STAFF_ROLES = ['admin', 'super_admin', 'accountant'];
+const STAFF_ROLES = ['admin', 'super_admin', 'accountant', 'accounting_assistant'];
 const PERIODICITY_LABELS = { mensual: 'Mensual', bimestral: 'Bimestral', anual: 'Anual' };
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const pad = (n) => String(n).padStart(2, '0');

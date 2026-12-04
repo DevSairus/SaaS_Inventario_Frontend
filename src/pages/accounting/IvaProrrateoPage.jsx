@@ -13,7 +13,7 @@ import { ivaProrrateoAPI } from '../../api/accounting';
 import { formatCurrency } from '../../utils/formatters';
 import useAuthStore from '../../store/authStore';
 
-const STAFF_ROLES = ['admin', 'super_admin', 'accountant'];
+const STAFF_ROLES = ['admin', 'super_admin', 'accountant', 'accounting_assistant'];
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const SIZE = { bimestral: 2, cuatrimestral: 4 };
 const inputCls = 'mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
@@ -115,6 +115,35 @@ const IvaProrrateoPage = () => {
             El negocio no es responsable de IVA: el IVA pagado ya va al costo o al gasto y no hay nada que prorratear.
           </div>
         ) : (
+          <div className="space-y-6">
+          {report.ledger_iva && (
+            <div className="bg-white rounded-lg border border-gray-200 p-5 text-sm">
+              <h2 className="text-base font-semibold text-gray-900 pb-2">IVA descontable del período (libro)</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+                <div className="divide-y divide-gray-100">
+                  <Row label="De compras" value={formatCurrency(report.ledger_iva.purchases)} />
+                  <Row label="De gastos" value={formatCurrency(report.ledger_iva.expenses)} />
+                  {report.ledger_iva.supplier_returns !== 0 && <Row label="Devoluciones a proveedores" value={formatCurrency(report.ledger_iva.supplier_returns)} />}
+                  {report.ledger_iva.manual !== 0 && <Row label="Asientos manuales y ajustes" value={formatCurrency(report.ledger_iva.manual)} />}
+                  {report.ledger_iva.other !== 0 && <Row label="Otros" value={formatCurrency(report.ledger_iva.other)} />}
+                  <Row label="Total registrado" value={formatCurrency(report.ledger_iva.total)} strong />
+                </div>
+                <div className="divide-y divide-gray-100">
+                  <Row label="Asignación directa (100 % descontable)" value={formatCurrency(report.direct_iva)} hint="Compras de mercancía gravada o exenta" />
+                  <Row label="IVA común descontable" value={formatCurrency(report.deductible_iva)} hint={`${report.deductible_pct} % del IVA común`} />
+                  <Row label="Total descontable del período" value={formatCurrency(report.total_deductible_iva)} strong />
+                  <Row label="No descontable (prorrateo, al gasto)" value={formatCurrency(report.non_deductible_iva)} />
+                </div>
+              </div>
+              {report.ledger_iva.draft_entries > 0 && (
+                <p className="mt-3 text-xs text-amber-700">
+                  {formatCurrency(report.ledger_iva.draft_amount)} vienen de {report.ledger_iva.draft_entries} asiento(s) en borrador: contabilízalos antes de declarar.{' '}
+                  <Link to="/accounting/journal-entries" className="text-blue-600 hover:underline">Ver asientos</Link>
+                </p>
+              )}
+              <p className="mt-2 text-xs text-gray-500">El IVA de las compras de productos que se venden excluidos va al costo al registrar la compra, por eso no aparece aquí.</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white rounded-lg border border-gray-200 p-5 divide-y divide-gray-100 text-sm">
               <h2 className="text-base font-semibold text-gray-900 pb-2">Ingresos del período</h2>
@@ -166,6 +195,7 @@ const IvaProrrateoPage = () => {
                 )}
               </div>
             </div>
+          </div>
           </div>
         )}
       </div>

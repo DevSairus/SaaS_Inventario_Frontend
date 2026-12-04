@@ -119,6 +119,7 @@ const UsersPage = () => {
     seller: 'green',
     warehouse_keeper: 'yellow',
     inventory_lead: 'yellow',
+    accounting_assistant: 'teal',
     technician: 'orange',
     user: 'gray',
     viewer: 'indigo',
@@ -131,6 +132,7 @@ const UsersPage = () => {
     seller: 'Vendedor',
     warehouse_keeper: 'Bodeguero',
     inventory_lead: 'Líder de inventarios',
+    accounting_assistant: 'Auxiliar contable',
     technician: 'Técnico',
     user: 'Usuario',
     viewer: 'Visualizador',
@@ -203,6 +205,7 @@ const UsersPage = () => {
                   <option value="seller">Vendedor</option>
                   <option value="warehouse_keeper">Bodeguero</option>
                   <option value="inventory_lead">Líder de inventarios</option>
+                  <option value="accounting_assistant">Auxiliar contable</option>
                   <option value="technician">Técnico</option>
                   <option value="user">Usuario</option>
                   <option value="viewer">Visualizador</option>

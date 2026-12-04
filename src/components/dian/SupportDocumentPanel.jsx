@@ -44,7 +44,7 @@ const SUPPLIER_FIELD_LABELS = {
 
 // Mismo criterio que checkRole en backend/src/routes/dian.routes.js: el resto
 // de roles (p. ej. bodega viendo una compra) solo ve el estado.
-const ACTION_ROLES = ['admin', 'manager', 'accountant'];
+const ACTION_ROLES = ['admin', 'manager', 'accountant', 'accounting_assistant'];
 
 const STATUS_CONFIG = {
   none: {

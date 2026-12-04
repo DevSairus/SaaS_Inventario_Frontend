@@ -118,7 +118,7 @@ function GeneralTab({ filters, setFilters, catalogs, onOpenProduct }) {
 
   // Saldos sin movimiento de soporte: vista previa para quien puede regularizar.
   const role = useAuthStore((s) => s.user?.role);
-  const canRegularize = ['admin', 'super_admin', 'accountant', 'manager'].includes(role);
+  const canRegularize = ['admin', 'super_admin', 'accountant', 'accounting_assistant', 'manager'].includes(role);
   const [reg, setReg] = useState(null);
   const [regOpen, setRegOpen] = useState(false);
   const loadReg = useCallback(() => (canRegularize

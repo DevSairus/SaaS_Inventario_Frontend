@@ -14,7 +14,9 @@ import usePaginatedList from '../../hooks/usePaginatedList';
 import useTenantStore from '../../store/tenantStore';
 import { getProjectOptions } from '../../api/projects';
 import { promptDialog } from '../../utils/dialogs';
-
+
+import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
+import useAuthStore from '../../store/authStore';
 const STATUS_STYLES = {
   draft: 'bg-yellow-100 text-yellow-800',
   posted: 'bg-green-100 text-green-800',
@@ -48,6 +50,11 @@ const ThirdPartyCell = ({ tp, muted = false, extra = 0 }) => {
 };
 
 const JournalEntriesPage = () => {
+  const isAssistant = useIsAccountingAssistant();
+  // Cambiar la cuenta de una línea: admin y contador (no el auxiliar ni el gerente).
+  const userRole = useAuthStore((s) => s.user?.role);
+  const canChangeAccount = ['admin', 'super_admin', 'accountant'].includes(userRole);
+  const [accountChange, setAccountChange] = useState(null); // { line, account_id, reason, saving }
   const [filters, setFilters] = useState({ status: '', source_type: '', from: '', to: '', branch_id: '' });
   const [thirdPartyFilter, setThirdPartyFilter] = useState(null);
   const [searchText, setSearchText] = useState('');
@@ -113,6 +120,35 @@ const JournalEntriesPage = () => {
       load();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Error al anular');
+    }
+  };
+
+  const openAccountChange = async (line) => {
+    try {
+      if (!accounts.length) {
+        const res = await chartOfAccountsAPI.getAll();
+        setAccounts((res.data || []).filter((a) => a.accepts_entries));
+      }
+      setAccountChange({ line, account_id: '', reason: '', saving: false });
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'No se pudo cargar el plan de cuentas');
+    }
+  };
+
+  const saveAccountChange = async () => {
+    const ch = accountChange;
+    if (!ch?.account_id) return toast.error('Elija la cuenta nueva');
+    if ((ch.reason || '').trim().length < 10) return toast.error('Escriba el motivo del cambio (mínimo 10 caracteres)');
+    setAccountChange((c) => ({ ...c, saving: true }));
+    try {
+      const res = await journalEntriesAPI.changeLineAccount(selected.id, ch.line.id, { account_id: ch.account_id, reason: ch.reason.trim() });
+      toast.success(res.message || 'Cuenta cambiada');
+      setAccountChange(null);
+      openDetail(selected.id);
+      load();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Error al cambiar la cuenta');
+      setAccountChange((c) => (c ? { ...c, saving: false } : c));
     }
   };
 
@@ -297,7 +333,7 @@ const JournalEntriesPage = () => {
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[entry.status]}`}>{STATUS_LABELS[entry.status]}</span>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      {entry.status === 'draft' && (
+                      {entry.status === 'draft' && !isAssistant && (
                         <button onClick={(e) => { e.stopPropagation(); handlePost(entry.id); }} className="text-xs text-indigo-600 hover:underline font-medium">
                           Contabilizar
                         </button>
@@ -353,6 +389,11 @@ const JournalEntriesPage = () => {
                         <div className="text-gray-900">{l.account?.code} - {l.account?.name}</div>
                         {l.description && <div className="text-xs text-gray-400">{l.description}</div>}
                         {l.project && <div className="text-xs text-orange-700">Proyecto {l.project.code} · {l.project.name}</div>}
+                        {canChangeAccount && selected.status !== 'voided' && (
+                          <button type="button" onClick={() => openAccountChange(l)} className="mt-0.5 text-xs text-indigo-600 hover:underline">
+                            Cambiar cuenta
+                          </button>
+                        )}
                       </td>
                       <td className="py-2 pl-3 max-w-[14rem]"><ThirdPartyCell tp={l.third_party} /></td>
                       <td className="py-2 text-right">{Number(l.debit) > 0 ? formatCurrency(l.debit) : '—'}</td>
@@ -368,6 +409,25 @@ const JournalEntriesPage = () => {
                   </tr>
                 </tfoot>
               </table>
+              {selected.account_changes?.length > 0 && (
+                <div className="mt-4 border-t border-gray-100 pt-3">
+                  <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">Cambios de cuenta</h4>
+                  <ul className="space-y-2">
+                    {selected.account_changes.map((c) => (
+                      <li key={c.id} className="text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                        <div className="text-gray-900">
+                          <span className="font-mono">{c.from_code}</span> {c.from_name} → <span className="font-mono">{c.to_code}</span> {c.to_name}
+                        </div>
+                        <div className="text-xs text-gray-600 mt-0.5">Motivo: {c.reason}</div>
+                        <div className="text-xs text-gray-400 mt-0.5">
+                          {new Date(c.created_at).toLocaleString('es-CO')} · {[c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Usuario'}
+                          {c.entry_status === 'posted' ? ' · asiento contabilizado' : ' · asiento en borrador'}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             <div className="px-5 py-4 border-t border-gray-200 flex items-center justify-between">
               <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[selected.status]}`}>{STATUS_LABELS[selected.status]}</span>
@@ -377,22 +437,84 @@ const JournalEntriesPage = () => {
                     Editar
                   </button>
                 )}
-                {selected.status === 'draft' && (
+                {selected.status === 'draft' && !isAssistant && (
                   <button onClick={() => handlePost(selected.id)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-white bg-green-600 rounded-lg hover:bg-green-700">
                     <CheckIcon className="w-4 h-4" /> Contabilizar
                   </button>
                 )}
-                {selected.status === 'posted' && !selected.reversed_by_entry_id && (
+                {selected.status === 'posted' && !selected.reversed_by_entry_id && !isAssistant && (
                   <button onClick={() => handleReverse(selected.id)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-50">
                     Reversar
                   </button>
                 )}
-                {selected.status !== 'voided' && (
+                {selected.status !== 'voided' && !isAssistant && (
                   <button onClick={() => handleVoid(selected.id)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50">
                     <TrashIcon className="w-4 h-4" /> Anular
                   </button>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cambiar la cuenta de una línea (solo la cuenta, con motivo) */}
+      {accountChange && selected && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="font-semibold text-gray-900">Cambiar cuenta de la línea</h3>
+              <button type="button" onClick={() => setAccountChange(null)}><XMarkIcon className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div className="px-5 py-4 space-y-3 text-sm">
+              <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                <div className="text-xs text-gray-500">Cuenta actual</div>
+                <div className="text-gray-900">{accountChange.line.account?.code} - {accountChange.line.account?.name}</div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {Number(accountChange.line.debit) > 0 ? `Débito ${formatCurrency(accountChange.line.debit)}` : `Crédito ${formatCurrency(accountChange.line.credit)}`}
+                  {accountChange.line.third_party ? ` · ${accountChange.line.third_party.name}` : ''}
+                </div>
+              </div>
+              <p className="text-xs text-gray-500">
+                Solo se cambia la cuenta. El valor, el tercero, la fecha y el documento de origen
+                ({SOURCE_TYPE_LABELS[selected.source_type] || selected.source_type}) no cambian. El cambio queda registrado con su motivo.
+              </p>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Cuenta nueva</label>
+                <Combobox
+                  placeholder="Buscar cuenta por código o nombre..."
+                  items={accounts.filter((a) => a.id !== accountChange.line.account_id)}
+                  value={accountChange.account_id || null}
+                  displayValue={(() => { const a = accounts.find((x) => x.id === accountChange.account_id); return a ? `${a.code} - ${a.name}` : ''; })()}
+                  onSelect={(a) => setAccountChange((c) => ({ ...c, account_id: a.id }))}
+                  onClear={() => setAccountChange((c) => ({ ...c, account_id: '' }))}
+                  getSearchText={(a) => `${a.code} ${a.name}`}
+                  filterFn={(a, q) => String(a.code).startsWith(q.trim())}
+                  panelMinWidth={360}
+                  renderItem={(a, q) => (
+                    <div className="flex gap-2">
+                      <span className="font-mono text-gray-500 w-20 flex-shrink-0"><HighlightMatch text={a.code} query={q} /></span>
+                      <span className="text-gray-800"><HighlightMatch text={a.name} query={q} /></span>
+                    </div>
+                  )}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Motivo del cambio</label>
+                <textarea
+                  rows={3}
+                  value={accountChange.reason}
+                  onChange={(e) => setAccountChange((c) => ({ ...c, reason: e.target.value }))}
+                  placeholder="Ej.: la compra se registró en la cuenta de gastos y corresponde a inventario"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                />
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-gray-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setAccountChange(null)} className="px-3 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button type="button" disabled={accountChange.saving} onClick={saveAccountChange} className="px-3 py-2 text-sm text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50">
+                {accountChange.saving ? 'Guardando...' : 'Cambiar cuenta'}
+              </button>
             </div>
           </div>
         </div>

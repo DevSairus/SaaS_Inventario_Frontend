@@ -12,7 +12,7 @@ import { confirmDialog, promptDialog } from '../../utils/dialogs';
 // 2024). Pitbox calcula las casillas del bimestre con la contabilidad; el
 // recibo se diligencia y presenta en el servicio informático de la DIAN.
 
-const STAFF_ROLES = ['admin', 'super_admin', 'accountant'];
+const STAFF_ROLES = ['admin', 'super_admin', 'accountant', 'accounting_assistant'];
 const PERIOD_LABELS = ['Ene – feb', 'Mar – abr', 'May – jun', 'Jul – ago', 'Sep – oct', 'Nov – dic'];
 const GROUP_OPTIONS = [
   { value: '1', label: 'Grupo 1' }, { value: '2', label: 'Grupo 2' }, { value: '3', label: 'Grupo 3' },

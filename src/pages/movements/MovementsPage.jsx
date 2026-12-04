@@ -31,7 +31,7 @@ const MovementsPage = () => {
   } = useMovementsStore();
   // Recalcular costos: mismos roles que la ruta del backend.
   const role = useAuthStore((st) => st.user?.role);
-  const canRecalc = ['admin', 'super_admin', 'accountant', 'manager'].includes(role);
+  const canRecalc = ['admin', 'super_admin', 'accountant', 'accounting_assistant', 'manager'].includes(role);
   const [showRecalc, setShowRecalc] = useState(false);
 
   const { products, fetchProducts } = useProductsStore();

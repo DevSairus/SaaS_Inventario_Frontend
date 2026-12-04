@@ -66,6 +66,7 @@ const EVENT_GROUPS = [
       { key: 'cash_session_shortage', label: 'Faltante de caja (al cerrar sesión)' },
       { key: 'cash_session_shortage_employee', label: 'Faltante de caja cargado al cajero (CxC trabajador)' },
       { key: 'customer_advance_liability', label: 'Anticipos recibidos de clientes' },
+      { key: 'health_copay_third_party', label: 'Copagos y cuotas moderadoras recaudados para la EPS (consultorio)' },
     ],
   },
   {

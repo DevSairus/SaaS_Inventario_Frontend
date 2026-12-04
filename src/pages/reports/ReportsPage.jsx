@@ -143,7 +143,7 @@ const DateFilterBar = ({ dateMode, setDateMode, periodMonths, setPeriodMonths, c
 // accounts-receivable/summary solo admin/manager/accountant (ver
 // accounts-receivable.routes.js) -- mismo criterio que RECEIVABLES_ROLES
 // en DashboardPage.jsx.
-const RECEIVABLES_ROLES = ['admin', 'super_admin', 'manager', 'accountant'];
+const RECEIVABLES_ROLES = ['admin', 'super_admin', 'manager', 'accountant', 'accounting_assistant'];
 
 const ReportsPage = () => {
   const { user } = useAuthStore();

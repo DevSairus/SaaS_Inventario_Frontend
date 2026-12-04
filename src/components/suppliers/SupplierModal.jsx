@@ -11,6 +11,8 @@ import { DOCUMENT_TYPE_OPTIONS } from '../../constants/documentTypes';
 import { COUNTRIES, countryName } from '../../constants/countries';
 import AttachmentsPanel, { SUPPLIER_KIND_KEYS } from '../attachments/AttachmentsPanel';
 import SupplierDocumentsPicker, { EMPTY_SUPPLIER_DOCS, uploadSupplierDocuments } from './SupplierDocumentsPicker';
+import { suppliersAPI } from '../../api/suppliers';
+import RutUploadBox from '../common/RutUploadBox';
 
 
 const SupplierModal = ({ supplier, onClose }) => {
@@ -54,6 +56,20 @@ const SupplierModal = ({ supplier, onClose }) => {
   });
 
   const [errors, setErrors] = useState({});
+  // Llena el formulario con lo leído del RUT (RutUploadBox). Solo pisa los
+  // campos que el RUT trae con valor; el usuario revisa antes de guardar.
+  const applyRut = ({ supplier: s = {} }) => {
+    setFormData((prev) => {
+      const next = { ...prev };
+      const set = (key, value) => { if (value !== undefined && value !== null && value !== '') next[key] = value; };
+      ['name', 'business_name', 'tax_id', 'document_type', 'person_type', 'tax_regime', 'address', 'city', 'state',
+        'city_code', 'postal_code', 'email', 'phone', 'mobile'].forEach((k) => set(k, s[k]));
+      if (s.country_code === 'CO') { next.country_code = 'CO'; next.country = 'Colombia'; }
+      if (Array.isArray(s.fiscal_responsibilities) && s.fiscal_responsibilities.length) set('fiscal_responsibilities', s.fiscal_responsibilities.join(', '));
+      next.retention_config = { ...(prev.retention_config || {}), ...(s.retention_config || {}) };
+      return next;
+    });
+  };
   const [newDocs, setNewDocs] = useState(EMPTY_SUPPLIER_DOCS);
   const { concepts: retentionConcepts } = useRetentionCatalog();
 
@@ -183,6 +199,14 @@ const SupplierModal = ({ supplier, onClose }) => {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6">
+          {/* Llenar desde el RUT */}
+          <RutUploadBox
+            className="mb-6"
+            read={suppliersAPI.readRut}
+            onData={applyRut}
+            entityLabel="proveedor"
+            hint="Suba el PDF del RUT de la DIAN o una foto legible: se llenan NIT, nombre, dirección, municipio, contacto, régimen y responsabilidades."
+          />
           {/* Información General */}
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Información General</h3>

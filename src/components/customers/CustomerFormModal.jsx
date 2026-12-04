@@ -14,6 +14,8 @@ import DivipolaCitySelect from '../common/DivipolaCitySelect';
 import PhoneCountryCodeSelect, { DEFAULT_COUNTRY_CODE } from '../common/PhoneCountryCodeSelect';
 import NumericInput from '../inputs/NumericInput';
 import { DOCUMENT_TYPE_OPTIONS } from '../../constants/documentTypes';
+import RutUploadBox from '../common/RutUploadBox';
+import customersApi from '../../api/customers';
 
 // schemeID DIAN — mismos códigos que usa dianKitAdapter.js. El default por
 // tipo de cliente se aplica al cambiar "Tipo de Cliente" (ver setCustomerType).
@@ -103,6 +105,22 @@ export default function CustomerFormModal({ isOpen, onClose, customer = null, on
     toast.success('Datos DIAN cargados. Completa teléfono, dirección y ciudad.');
   };
 
+  // Datos leídos del RUT (RutUploadBox): solo pisa lo que el RUT trae con
+  // valor. Retenciones: el RUT dice si es agente de retención (07/13/23) o
+  // Régimen Simple sin retenciones (47); si no, queda como estaba.
+  const applyRut = ({ customer: c = {} }) => {
+    setFormData((prev) => {
+      const next = { ...prev };
+      const set = (key, value) => { if (value !== undefined && value !== null && value !== '') next[key] = value; };
+      ['customer_type', 'document_type', 'tax_id', 'full_name', 'business_name', 'email', 'phone', 'mobile',
+        'address', 'city', 'state', 'city_code'].forEach((k) => set(k, c[k]));
+      if (c.retention_config && Object.keys(c.retention_config).length) {
+        next.retention_config = { ...(prev.retention_config || {}), ...c.retention_config };
+      }
+      return next;
+    });
+  };
+
   // Al cambiar el tipo de cliente, ajusta el tipo de identificación por
   // defecto (empresa → NIT, persona → cédula) — el usuario puede corregirlo.
   const handleCustomerTypeChange = (e) => {
@@ -132,6 +150,12 @@ export default function CustomerFormModal({ isOpen, onClose, customer = null, on
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editingCustomer ? 'Editar Cliente' : 'Nuevo Cliente'} size="lg">
       <form onSubmit={handleSubmit} className="space-y-4">
+        <RutUploadBox
+          read={customersApi.readRut}
+          onData={applyRut}
+          entityLabel="cliente"
+          hint="Suba el PDF del RUT de la DIAN o una foto legible: se llenan tipo de cliente, documento, nombre, contacto, dirección, municipio y si le practica retenciones."
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

@@ -10,7 +10,7 @@ import { ophthalmicApi, PROFESSIONS } from '../../api/ophthalmic';
 
 // RETHUSqualification (guía RDA 1.0.3): P = profesión, Q = especialidad médica.
 const RETHUS = [
-  { code: 'P10', label: 'Optometría' }, { code: 'P18', label: 'Ortoptista' }, { code: 'Q06', label: 'Oftalmología' },
+  { code: 'P10', label: 'Optometría (profesión)' }, { code: '006', label: 'Optometría' }, { code: 'P18', label: 'Ortoptista' }, { code: 'Q06', label: 'Oftalmología' },
   { code: 'Q0601', label: 'Oftalmología oncológica' }, { code: 'Q0602', label: 'Oftalmología pediátrica' },
 ];
 
@@ -125,10 +125,12 @@ function ProfileModal({ userId, onClose, onSaved, documentTypes }) {
           </div>
           <div>
             <span className={label}>Cualificación RETHUS (para el RDA)</span>
-            <select value={form.rethus_code} onChange={set('rethus_code')} className={input}>
-              <option value="">Según la profesión ({form.profession === 'ophthalmologist' ? 'Q06 Oftalmología' : 'P10 Optometría'})</option>
-              {RETHUS.map((q) => <option key={q.code} value={q.code}>{q.code} · {q.label}</option>)}
-            </select>
+            <input value={form.rethus_code} onChange={(e) => setForm((f) => ({ ...f, rethus_code: e.target.value.toUpperCase() }))} list="rethus-codes" maxLength={10}
+              placeholder={`Vacío = ${form.profession === 'ophthalmologist' ? 'Q06 Oftalmología' : 'P10 Optometría'}`} className={`${input} font-mono`} />
+            <datalist id="rethus-codes">
+              {RETHUS.map((q) => <option key={q.code} value={q.code}>{q.label}</option>)}
+            </datalist>
+            <p className="text-xs text-gray-500 mt-1">Código de cualificación del RETHUS (tabla RETHUSqualification del Ministerio). Escribe el que figure para el profesional, por ejemplo 006 o P10 para optometría.</p>
           </div>
         </div>
         <div>

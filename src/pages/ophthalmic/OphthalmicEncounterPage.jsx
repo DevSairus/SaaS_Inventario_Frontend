@@ -44,6 +44,24 @@ function Card({ title, icon: Icon, actions, summary, defaultOpen = true, childre
   );
 }
 
+// Firma digital de la versión con el certificado de FE de la empresa.
+function SignatureBadge({ info, integrity }) {
+  if (integrity === false) {
+    return <span className="text-xs font-medium px-2 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200">El contenido no coincide con su huella: revisar</span>;
+  }
+  if (!info?.signed) {
+    return <span className="text-xs text-gray-500" title="Configura el certificado digital en Facturación electrónica para firmar las nuevas versiones">Sin firma digital</span>;
+  }
+  return (
+    <span
+      className={`text-xs font-medium px-2 py-0.5 rounded ${info.valid ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-200' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'}`}
+      title={`Certificado: ${info.subject || ''}${info.organization ? ` (${info.organization})` : ''} · serie ${info.serial_number} · emitido por ${info.issuer} · vigente hasta ${String(info.valid_to || '').slice(0, 10)} · ${info.algorithm}`}
+    >
+      {info.valid ? 'Firma digital válida' : 'Firma digital inválida'} · {info.organization || info.subject}
+    </span>
+  );
+}
+
 function ExamOrderItem({ order, label, defaultOpen, children, right }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -516,6 +534,7 @@ export default function OphthalmicEncounterPage() {
                 {record.correction_reason && <> · Corrección: «{record.correction_reason}»</>}
               </span>
             )}
+            {record && <SignatureBadge info={record.digital_signature_info} integrity={record.integrity_ok} />}
           </div>
         )}
         {enc.status === 'borrador' && canWrite && catalogs.templates.length > 1 && (

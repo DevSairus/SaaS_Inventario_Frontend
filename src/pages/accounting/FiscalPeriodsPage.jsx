@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/outline';
 import { confirmDialog } from '../../utils/dialogs';
 
+import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
@@ -18,6 +19,7 @@ const STATUS_STYLES = {
 const STATUS_LABELS = { open: 'Abierto', closed: 'Cerrado' };
 
 const FiscalPeriodsPage = () => {
+  const isAssistant = useIsAccountingAssistant();
   const [periods, setPeriods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
@@ -127,7 +129,7 @@ const FiscalPeriodsPage = () => {
                   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[period.status]}`}>
                     {STATUS_LABELS[period.status]}
                   </span>
-                  {period.status === 'open' ? (
+                  {isAssistant ? null : period.status === 'open' ? (
                     <button
                       onClick={() => handleClose(period)}
                       disabled={busyId === period.id}

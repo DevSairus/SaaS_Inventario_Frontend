@@ -404,6 +404,7 @@ const UserForm = () => {
                   <option value="seller">Vendedor</option>
                   <option value="warehouse_keeper">Bodeguero</option>
                   <option value="inventory_lead">Líder de inventarios</option>
+                  <option value="accounting_assistant">Auxiliar contable</option>
                   <option value="technician">Técnico</option>
                   <option value="user">Usuario</option>
                   <option value="viewer">Visualizador</option>
@@ -440,6 +441,7 @@ const UserForm = () => {
                     {formData.role === 'seller'          && 'Vendedor - Ventas y Clientes'}
                     {formData.role === 'warehouse_keeper'&& 'Bodeguero - Inventario'}
                     {formData.role === 'inventory_lead'  && 'Líder de inventarios - Traslados, conteos y despachos a obra'}
+                    {formData.role === 'accounting_assistant' && 'Auxiliar contable - Registra y prepara la contabilidad; no contabiliza asientos ni cierra períodos'}
                     {formData.role === 'technician'      && 'Técnico - Órdenes de Trabajo'}
                     {formData.role === 'user'            && 'Usuario - Acceso Estándar'}
                     {formData.role === 'viewer'          && 'Visualizador - Solo Lectura'}

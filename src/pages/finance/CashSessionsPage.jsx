@@ -324,7 +324,7 @@ const CashSessionsPage = () => {
   // Tirilla POS: arqueo (caja abierta) o cierre (caja cerrada).
   const tenantId = useAuthStore((s) => s.user?.tenant_id);
   // Corregir un faltante: mismo permiso que la ruta del backend.
-  const canAdjust = ['admin', 'manager', 'accountant', 'super_admin'].includes(useAuthStore.getState().user?.role);
+  const canAdjust = ['admin', 'manager', 'accountant', 'accounting_assistant', 'super_admin'].includes(useAuthStore.getState().user?.role);
   const posEnabled = getPosSettings(tenantId).enabled;
   const printSessionTicket = async (sessionId, opts = {}) => {
     try {

@@ -13,7 +13,7 @@ import NexaIcon from './NexaIcon';
 
 // Mismos roles que ALLOWED_ROLES en el backend (aiAssistant.controller.js).
 // Es solo cosmético: el backend es quien realmente decide el acceso.
-const NEXA_ROLES = ['admin', 'manager', 'accountant', 'super_admin'];
+const NEXA_ROLES = ['admin', 'manager', 'accountant', 'accounting_assistant', 'super_admin'];
 
 const TOOL_LABELS = {
   get_trial_balance: 'balance de comprobación',

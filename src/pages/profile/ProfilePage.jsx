@@ -70,7 +70,7 @@ const ProfilePage = () => {
     const roles = {
       admin: 'Administrador',
       manager: 'Gerente',
-      accountant: 'Contador',
+      accountant: 'Contador', accounting_assistant: 'Auxiliar contable',
       seller: 'Vendedor',
       technician: 'Técnico',
       warehouse_keeper: 'Bodeguero',

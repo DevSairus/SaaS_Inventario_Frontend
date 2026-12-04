@@ -13,7 +13,7 @@ import useTenantStore from '../../store/tenantStore';
 import { formatCurrency } from '../../utils/formatters';
 
 const ROLES = {
-  admin: 'Administrador', manager: 'Gerente', accountant: 'Contador', seller: 'Vendedor',
+  admin: 'Administrador', manager: 'Gerente', accountant: 'Contador', accounting_assistant: 'Auxiliar contable', seller: 'Vendedor',
   warehouse_keeper: 'Bodeguero', inventory_lead: 'Líder de inventarios', technician: 'Técnico', user: 'Usuario', viewer: 'Visualizador',
 };
 const empty = { name: '', min_amount: '', max_amount: '', approver_type: 'role', approver_role: 'manager', approver_user_id: '', project_id: '', sequence: 1, is_active: true };

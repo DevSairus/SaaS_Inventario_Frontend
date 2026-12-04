@@ -190,6 +190,7 @@ const NexaApprovalsPage = lazy(() => import('./pages/nexa/NexaApprovalsPage'));
 const EmployeesPage = lazy(() => import('./pages/payroll/EmployeesPage'));
 const ContractAlertsPage = lazy(() => import('./pages/payroll/ContractAlertsPage'));
 const VacationBookPage = lazy(() => import('./pages/payroll/VacationBookPage'));
+const PayrollOpeningBalancesPage = lazy(() => import('./pages/payroll/PayrollOpeningBalancesPage'));
 const VacationPaymentsPage = lazy(() => import('./pages/payroll/VacationPaymentsPage'));
 const PayrollConceptsPage = lazy(() => import('./pages/payroll/PayrollConceptsPage'));
 const PayrollPeriodsPage = lazy(() => import('./pages/payroll/PayrollPeriodsPage'));
@@ -338,7 +339,7 @@ function TenantRoute({ children, module, roles }) {
   }
   // El Líder de inventarios hereda de bodeguero en las listas fijas de roles
   // (igual que middleware/auth.js#checkRole en el backend).
-  if (roles && !roles.includes(user?.role) && !(user?.role === 'inventory_lead' && roles.includes('warehouse_keeper'))) {
+  if (roles && !roles.includes(user?.role) && !(user?.role === 'inventory_lead' && roles.includes('warehouse_keeper')) && !(user?.role === 'accounting_assistant' && roles.includes('accountant'))) {
     return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
   return children;
@@ -526,7 +527,7 @@ function App() {
 
         {/* ── Ventas ─────────────────────────────────── */}
         <Route path="sales"          element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SalesPage /></Suspense></TenantRoute>} />
-        <Route path="sales/recurring" element={<TenantRoute module="sales" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><RecurringInvoicesPage /></Suspense></TenantRoute>} />
+        <Route path="sales/recurring" element={<TenantRoute module="sales" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><RecurringInvoicesPage /></Suspense></TenantRoute>} />
         <Route path="sales/new"      element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SaleFormPage /></Suspense></TenantRoute>} />
         <Route path="sales/:id/edit" element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SaleFormPage /></Suspense></TenantRoute>} />
         <Route path="accounts-receivable" element={<TenantRoute module="receivables" roles={MGMT_ROLES}><Suspense fallback={<Loading fullScreen />}><AccountsReceivablePage /></Suspense></TenantRoute>} />
@@ -548,35 +549,36 @@ function App() {
         <Route path="expenses"         element={<TenantRoute module="treasury" roles={MGMT_ROLES}><Suspense fallback={<Loading fullScreen />}><ExpensesPage /></Suspense></TenantRoute>} />
         <Route path="support-documents" element={<TenantRoute module="treasury" roles={MGMT_ROLES}><Suspense fallback={<Loading fullScreen />}><SupportDocumentsPage /></Suspense></TenantRoute>} />
         <Route path="cashflow"         element={<TenantRoute module="treasury" roles={MGMT_ROLES}><Suspense fallback={<Loading fullScreen />}><CashFlowPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/chart-of-accounts" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><ChartOfAccountsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/journal-entries"   element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><JournalEntriesPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/account-mappings"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><AccountMappingsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/reports"           element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><FinancialReportsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/niif-statements"   element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><NiifStatementsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/niif-measurements" element={<TenantRoute module="accounting" roles={['admin', 'accountant']}><Suspense fallback={<Loading fullScreen />}><NiifMeasurementsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/fiscal-reconciliation" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><FiscalReconciliationPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/fiscal-periods"    element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><FiscalPeriodsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/health"            element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><AccountingHealthPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/opening-balances"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><OpeningBalancesPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/fixed-assets"      element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><FixedAssetsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/fixed-assets/:id"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><FixedAssetDetailPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/loans"             element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><LoansPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/loans/:id"         element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><LoanDetailPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/bank-accounts"                     element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><BankAccountsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/third-party-setup"                 element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><ThirdPartySetupPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/rounding-adjustments"              element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><RoundingAdjustmentsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/bank-accounts/:id/reconciliation"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><BankReconciliationPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/ica"                element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><IcaPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/deferred-revenues"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><DeferredRevenuesPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/simple-2593"        element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><Simple2593Page /></Suspense></TenantRoute>} />
-        <Route path="accounting/iva-prorrateo"      element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><IvaProrrateoPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/account-migrations" element={<TenantRoute module="accounting" roles={['admin', 'accountant']}><Suspense fallback={<Loading fullScreen />}><AccountMigrationsPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/tax-classification" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><TaxClassificationPage /></Suspense></TenantRoute>} />
-        <Route path="accounting/exogena"                          element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant']}><Suspense fallback={<Loading fullScreen />}><ExogenaPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/chart-of-accounts" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><ChartOfAccountsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/journal-entries"   element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><JournalEntriesPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/account-mappings"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><AccountMappingsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/reports"           element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><FinancialReportsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/niif-statements"   element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><NiifStatementsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/niif-measurements" element={<TenantRoute module="accounting" roles={['admin', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><NiifMeasurementsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/fiscal-reconciliation" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><FiscalReconciliationPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/fiscal-periods"    element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><FiscalPeriodsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/health"            element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><AccountingHealthPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/opening-balances"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><OpeningBalancesPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/fixed-assets"      element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><FixedAssetsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/fixed-assets/:id"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><FixedAssetDetailPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/loans"             element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><LoansPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/loans/:id"         element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><LoanDetailPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/bank-accounts"                     element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><BankAccountsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/third-party-setup"                 element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><ThirdPartySetupPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/rounding-adjustments"              element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><RoundingAdjustmentsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/bank-accounts/:id/reconciliation"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><BankReconciliationPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/ica"                element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><IcaPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/deferred-revenues"  element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><DeferredRevenuesPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/simple-2593"        element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><Simple2593Page /></Suspense></TenantRoute>} />
+        <Route path="accounting/iva-prorrateo"      element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><IvaProrrateoPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/account-migrations" element={<TenantRoute module="accounting" roles={['admin', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><AccountMigrationsPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/tax-classification" element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><TaxClassificationPage /></Suspense></TenantRoute>} />
+        <Route path="accounting/exogena"                          element={<TenantRoute module="accounting" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><ExogenaPage /></Suspense></TenantRoute>} />
 
         {/* ── Nómina Electrónica ─────────────────────── */}
         <Route path="payroll/employees"      element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><EmployeesPage /></Suspense></TenantRoute>} />
         <Route path="payroll/contract-alerts" element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><ContractAlertsPage /></Suspense></TenantRoute>} />
+        <Route path="payroll/opening-balances" element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><PayrollOpeningBalancesPage /></Suspense></TenantRoute>} />
         <Route path="payroll/vacations"      element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><VacationBookPage /></Suspense></TenantRoute>} />
         <Route path="payroll/vacation-payments" element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><VacationPaymentsPage /></Suspense></TenantRoute>} />
         <Route path="payroll/concepts"       element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><PayrollConceptsPage /></Suspense></TenantRoute>} />
@@ -587,7 +589,7 @@ function App() {
         <Route path="payroll/certificates"   element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><PayrollCertificatesPage /></Suspense></TenantRoute>} />
         <Route path="payroll/termination"    element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><EmployeeTerminationPage /></Suspense></TenantRoute>} />
         <Route path="payroll/costs-dashboard" element={<TenantRoute module="payroll"><Suspense fallback={<Loading fullScreen />}><PayrollCostsDashboardPage /></Suspense></TenantRoute>} />
-        <Route path="payroll/pila"           element={<TenantRoute module="payroll" roles={[ROLES.ADMIN, 'accountant', 'manager']}><Suspense fallback={<Loading fullScreen />}><PayrollPilaPage /></Suspense></TenantRoute>} />
+        <Route path="payroll/pila"           element={<TenantRoute module="payroll" roles={[ROLES.ADMIN, 'accountant', 'accounting_assistant', 'manager']}><Suspense fallback={<Loading fullScreen />}><PayrollPilaPage /></Suspense></TenantRoute>} />
         <Route path="payroll/settings"       element={<TenantRoute module="payroll" roles={[ROLES.ADMIN]}><Suspense fallback={<Loading fullScreen />}><PayrollSettingsPage /></Suspense></TenantRoute>} />
         <Route path="cash-sessions"    element={<TenantRoute module="treasury"><Suspense fallback={<Loading fullScreen />}><CashSessionsPage /></Suspense></TenantRoute>} />
         <Route path="receipts"         element={<TenantRoute module="treasury"><Suspense fallback={<Loading fullScreen />}><ReceiptsPage /></Suspense></TenantRoute>} />
@@ -686,7 +688,7 @@ function App() {
         <Route path="settings/whatsapp" element={<TenantRoute roles={['admin']}><WhatsAppSettingsRedirect /></TenantRoute>} />
 
         <Route path="reports"  element={<TenantRoute><Suspense fallback={<Loading fullScreen />}><ReportsPage /></Suspense></TenantRoute>} />
-        <Route path="reports/fiscal" element={<TenantRoute roles={["admin", "super_admin", "manager", "accountant"]}><Suspense fallback={<Loading fullScreen />}><FiscalReportsPage /></Suspense></TenantRoute>} />
+        <Route path="reports/fiscal" element={<TenantRoute roles={["admin", "super_admin", "manager", "accountant", "accounting_assistant"]}><Suspense fallback={<Loading fullScreen />}><FiscalReportsPage /></Suspense></TenantRoute>} />
         <Route path="nexa/aprobaciones" element={<TenantRoute module="ai_assistant"><Suspense fallback={<Loading fullScreen />}><NexaApprovalsPage /></Suspense></TenantRoute>} />
         <Route path="users"          element={<TenantRoute><Suspense fallback={<Loading fullScreen />}><UsersPage /></Suspense></TenantRoute>} />
         <Route path="users/new"      element={<TenantRoute><Suspense fallback={<Loading fullScreen />}><UserForm /></Suspense></TenantRoute>} />

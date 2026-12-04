@@ -7,6 +7,12 @@ export const chartOfAccountsAPI = {
   update: async (id, payload) => (await api.put(`/accounting/chart-of-accounts/${id}`, payload)).data,
   delete: async (id) => (await api.delete(`/accounting/chart-of-accounts/${id}`)).data,
   niifRubros: async () => (await api.get('/accounting/chart-of-accounts/niif-rubros')).data,
+  importTemplate: async () => (await api.get('/accounting/chart-of-accounts/import/template', { responseType: 'blob' })).data,
+  importFile: async (file, { dryRun = true, updateExisting = false } = {}) => {
+    const fd = new FormData();
+    fd.append('archivo', file);
+    return (await api.post('/accounting/chart-of-accounts/import', fd, { params: { dry_run: dryRun, update_existing: updateExisting }, headers: { 'Content-Type': 'multipart/form-data' } })).data;
+  },
 };
 
 // Conciliación fiscal (soporte del formato 2516)
@@ -49,6 +55,8 @@ export const journalEntriesAPI = {
   post: async (id) => (await api.patch(`/accounting/journal-entries/${id}/post`)).data,
   void: async (id, reason) => (await api.patch(`/accounting/journal-entries/${id}/void`, { reason })).data,
   reverse: async (id, reason) => (await api.patch(`/accounting/journal-entries/${id}/reverse`, { reason })).data,
+  // Cambia solo la cuenta de una línea (sin valores), con motivo obligatorio.
+  changeLineAccount: async (id, lineId, payload) => (await api.patch(`/accounting/journal-entries/${id}/lines/${lineId}/account`, payload)).data,
 };
 
 // Terceros contables (clientes, proveedores y empleados en un solo buscador)
@@ -98,6 +106,7 @@ export const ivaProrrateoAPI = {
 export const accountMigrationsAPI = {
   list: async () => (await api.get('/accounting/account-migrations')).data,
   preview: async (payload) => (await api.post('/accounting/account-migrations/preview', payload)).data,
+  thirdParties: async (params) => (await api.get('/accounting/account-migrations/third-parties', { params })).data,
   execute: async (payload) => (await api.post('/accounting/account-migrations', payload)).data,
 };
 
@@ -157,8 +166,17 @@ export const loansAPI = {
   getById: async (id) => (await api.get(`/accounting/loans/${id}`)).data,
   getReport: async () => (await api.get('/accounting/loans/report')).data,
   create: async (payload) => (await api.post('/accounting/loans', payload)).data,
+  // Tabla de amortización sin guardar (sistema, periodicidad, tasa, gracia).
+  preview: async (payload) => (await api.post('/accounting/loans/preview', payload)).data,
   payInstallment: async (loanId, installmentId, payload) => (await api.post(`/accounting/loans/${loanId}/installments/${installmentId}/pay`, payload)).data,
 };
+
+export const AMORTIZATION_SYSTEM_LABELS = {
+  frances: 'Francés (cuota fija)',
+  aleman: 'Alemán (abono fijo a capital)',
+  americano: 'Americano (capital al final)',
+};
+export const PAYMENT_FREQUENCY_LABELS = { 1: 'Mensual', 2: 'Bimestral', 3: 'Trimestral', 6: 'Semestral', 12: 'Anual' };
 
 export const LOAN_TYPE_LABELS = {
   bancario: 'Bancario',
@@ -258,6 +276,12 @@ export const fiscalPeriodsAPI = {
 
 export const financialReportsAPI = {
   trialBalance: async (params) => (await api.get('/accounting/reports/trial-balance', { params })).data,
+  // Con saldo anterior/nuevo saldo, niveles del PUC y chequeos de cuadre.
+  trialBalanceDetail: async (params) => (await api.get('/accounting/reports/trial-balance/detail', { params })).data,
+  // Saldo de una cuenta por tercero (params: account_id, from, to, branch_id).
+  // Cuadre por tercero: contabilidad vs. Cuentas por Cobrar / por Pagar (type=customer|supplier).
+  thirdPartyReconciliation: async (params) => (await api.get('/accounting/reports/third-party-reconciliation', { params })).data,
+  trialBalanceThirdParties: async (params) => (await api.get('/accounting/reports/trial-balance/third-parties', { params })).data,
   balanceGeneral: async (params) => (await api.get('/accounting/reports/balance-general', { params })).data,
   incomeStatement: async (params) => (await api.get('/accounting/reports/income-statement', { params })).data,
   // Resultado por proyecto (dimensión de proyecto; params: from, to, project_id, include_drafts)

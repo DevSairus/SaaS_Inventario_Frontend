@@ -1,6 +1,7 @@
 // frontend/src/components/accounting/LibroMayorModal.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { financialReportsAPI } from '../../api/accounting';
+import { financialReportsAPI, SOURCE_TYPE_LABELS } from '../../api/accounting';
+import EntryDetailModal from './EntryDetailModal';
 import useBranchStore from '../../store/branchStore';
 import toast from 'react-hot-toast';
 import { XMarkIcon, DocumentArrowDownIcon, TableCellsIcon } from '@heroicons/react/24/outline';
@@ -16,13 +17,14 @@ const toLocalDateString = (date) => {
  * cuenta de detalle). Muestra saldo inicial + movimientos con saldo corrido
  * y permite exportar a Excel/PDF con los mismos filtros.
  */
-const LibroMayorModal = ({ account, onClose }) => {
+const LibroMayorModal = ({ account, onClose, initialRange, initialBranchId }) => {
   const { branches, fetchBranches } = useBranchStore();
-  const [branchId, setBranchId] = useState('');
+  const [branchId, setBranchId] = useState(initialBranchId || '');
   const [range, setRange] = useState({
-    from: toLocalDateString(new Date(new Date().setDate(1))),
-    to: toLocalDateString(new Date()),
+    from: initialRange?.from || toLocalDateString(new Date(new Date().setDate(1))),
+    to: initialRange?.to || toLocalDateString(new Date()),
   });
+  const [openEntry, setOpenEntry] = useState(null); // { id, lineId }
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
   const [downloading, setDownloading] = useState(null); // 'excel' | 'pdf' | null
@@ -148,7 +150,10 @@ const LibroMayorModal = ({ account, onClose }) => {
                   {data.movements.map((m) => (
                     <tr key={m.line_id}>
                       <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{m.entry_date}</td>
-                      <td className="px-3 py-2 text-sm font-mono text-gray-500 dark:text-gray-400">{m.entry_number}</td>
+                      <td className="px-3 py-2 text-sm">
+                        <button type="button" onClick={() => setOpenEntry({ id: m.entry_id, lineId: m.line_id })} className="font-mono text-indigo-700 hover:underline dark:text-indigo-300">{m.entry_number}</button>
+                        <div className="text-xs text-gray-400">{SOURCE_TYPE_LABELS[m.source_type] || m.source_type}</div>
+                      </td>
                       <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300 max-w-[14rem]">
                         {m.third_party_name ? (
                           <div className="min-w-0" title={m.third_party_inherited ? 'Tercero del asiento (la línea no tiene tercero propio)' : undefined}>
@@ -179,6 +184,7 @@ const LibroMayorModal = ({ account, onClose }) => {
           )}
         </div>
       </div>
+      {openEntry && <EntryDetailModal entryId={openEntry.id} highlightLineId={openEntry.lineId} onClose={() => setOpenEntry(null)} />}
     </div>
   );
 };

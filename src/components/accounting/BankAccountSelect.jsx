@@ -48,7 +48,7 @@ export default function BankAccountSelect({ value, onChange, className = '', com
 
   if (accounts.length === 0) {
     const hasAccounting = Array.isArray(enabledModules) && enabledModules.includes('accounting');
-    const canCreate = hasAccounting && ['admin', 'super_admin', 'manager', 'accountant'].includes(role);
+    const canCreate = hasAccounting && ['admin', 'super_admin', 'manager', 'accountant', 'accounting_assistant'].includes(role);
     let hint;
     if (failed) hint = 'No se pudieron cargar las cuentas bancarias. El pago se registra sin banco específico.';
     else if (canCreate) {

@@ -92,6 +92,11 @@ export default function OphthalmicChargesPage() {
                   <td className="px-4 py-2 text-right">{COP(c.paid_amount)}{c.payment_method && <span className="block text-xs text-gray-500">{c.payment_method}</span>}</td>
                   <td className="px-4 py-2">
                     {c.sale ? <Link to={`/sales/${c.sale.id}`} className="font-mono text-orange-700 hover:underline">{c.sale.sale_number || 'Borrador'}</Link> : '—'}
+                    {c.copay_sale && (
+                      <span className="block text-xs text-gray-500">
+                        {c.copay_label}: <Link to={`/sales/${c.copay_sale.id}`} className="font-mono text-orange-700 hover:underline">{c.copay_sale.sale_number || 'Borrador'}</Link>
+                      </span>
+                    )}
                     {c.status === 'fallido' && <span className="block text-xs text-red-600" title={c.message}>Falló: {c.message}</span>}
                   </td>
                 </tr>

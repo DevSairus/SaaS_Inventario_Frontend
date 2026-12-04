@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { loansAPI, chartOfAccountsAPI, LOAN_TYPE_LABELS } from '../../api/accounting';
+import { loansAPI, chartOfAccountsAPI, LOAN_TYPE_LABELS, AMORTIZATION_SYSTEM_LABELS, PAYMENT_FREQUENCY_LABELS } from '../../api/accounting';
 import { branchesService } from '../../api/branches';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
@@ -23,6 +23,7 @@ const STATUS_LABELS = {
 const emptyForm = {
   lender_name: '', loan_type: 'bancario', branch_id: '', principal_amount: '', annual_interest_rate: '',
   term_months: '', disbursement_date: '', first_payment_date: '', liability_account_id: '', interest_expense_account_id: '',
+  amortization_system: 'frances', payment_frequency_months: '1', rate_type: 'nominal', grace_periods: '0', grace_type: 'interest_only',
 };
 
 const LoansPage = () => {
@@ -37,6 +38,24 @@ const LoansPage = () => {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState(null); // { installments, totals } | { error }
+
+  // Vista previa de la tabla mientras se llena el formulario.
+  useEffect(() => {
+    if (!showModal) return undefined;
+    const ready = parseFloat(form.principal_amount) > 0 && form.annual_interest_rate !== '' && parseInt(form.term_months, 10) > 0 && form.first_payment_date;
+    if (!ready) { setPreview(null); return undefined; }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await loansAPI.preview(form);
+        setPreview(res.data);
+      } catch (error) {
+        setPreview({ error: error.response?.data?.message || 'No se pudo calcular la tabla' });
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [showModal, form.principal_amount, form.annual_interest_rate, form.term_months, form.first_payment_date,
+    form.amortization_system, form.payment_frequency_months, form.rate_type, form.grace_periods, form.grace_type]);
 
   const list = usePaginatedList(
     (params, opts) => loansAPI.getAll(params, opts),
@@ -72,6 +91,7 @@ const LoansPage = () => {
 
   const openCreate = () => {
     setForm(emptyForm);
+    setPreview(null);
     setShowModal(true);
   };
 
@@ -109,7 +129,7 @@ const LoansPage = () => {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-gray-900">Créditos</h1>
-            <p className="text-sm text-gray-500 mt-1">Amortización en sistema francés (cuota fija)</p>
+            <p className="text-sm text-gray-500 mt-1">Tabla de amortización francés, alemán o americano, con periodicidad y gracia</p>
           </div>
           <button
             onClick={openCreate}
@@ -184,7 +204,10 @@ const LoansPage = () => {
                     <td className="px-4 py-3 text-gray-600">{LOAN_TYPE_LABELS[l.loan_type] || l.loan_type}</td>
                     <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatCurrency(l.principal_amount)}</td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{formatPercentage(l.annual_interest_rate)}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{l.term_months} meses</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                      {l.term_months} meses
+                      <div className="text-xs text-gray-400">{(AMORTIZATION_SYSTEM_LABELS[l.amortization_system] || l.amortization_system || '').split(' (')[0]} · {PAYMENT_FREQUENCY_LABELS[l.payment_frequency_months || 1]}</div>
+                    </td>
                     <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{formatCurrency(l.pending_balance)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_LABELS[l.status]?.className || 'bg-gray-100 text-gray-700'}`}>
@@ -204,7 +227,7 @@ const LoansPage = () => {
 
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
             <form onSubmit={handleSave}>
               <div className="px-5 py-4 border-b border-gray-200">
                 <h3 className="font-semibold text-gray-900">Nuevo Crédito</h3>
@@ -244,6 +267,38 @@ const LoansPage = () => {
                     <input type="number" min="1" name="term_months" value={form.term_months} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" required />
                   </div>
                 </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Sistema de amortización</label>
+                    <select name="amortization_system" value={form.amortization_system} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                      {Object.entries(AMORTIZATION_SYSTEM_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Periodicidad de las cuotas</label>
+                    <select name="payment_frequency_months" value={form.payment_frequency_months} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                      {Object.entries(PAYMENT_FREQUENCY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Tipo de tasa</label>
+                    <select name="rate_type" value={form.rate_type} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                      <option value="nominal">Nominal anual</option>
+                      <option value="efectiva">Efectiva anual (E.A.)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Cuotas de gracia</label>
+                    <input type="number" min="0" name="grace_periods" value={form.grace_periods} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Tipo de gracia</label>
+                    <select name="grace_type" value={form.grace_type} onChange={handleChange} disabled={!(parseInt(form.grace_periods, 10) > 0)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:bg-gray-50 disabled:text-gray-400">
+                      <option value="interest_only">Solo se pagan intereses</option>
+                      <option value="total">Gracia total: no se paga y el interés se suma al crédito</option>
+                    </select>
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Fecha de desembolso</label>
@@ -268,8 +323,39 @@ const LoansPage = () => {
                     {expenseAccounts.map((acc) => (<option key={acc.id} value={acc.id}>{acc.code} — {acc.name}</option>))}
                   </select>
                 </div>
+                {preview?.error && <p className="text-sm text-rose-700">{preview.error}</p>}
+                {preview?.installments && (
+                  <div className="border border-gray-200 rounded-lg">
+                    <div className="px-3 py-2 bg-gray-50 text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1 rounded-t-lg">
+                      <span><b>{preview.installments.length}</b> cuotas</span>
+                      <span>Intereses totales: <b>{formatCurrency(preview.totals.interest)}</b></span>
+                      <span>Total a pagar: <b>{formatCurrency(preview.totals.paid)}</b></span>
+                    </div>
+                    <div className="max-h-56 overflow-y-auto">
+                      <table className="min-w-full text-xs">
+                        <thead className="sticky top-0 bg-white">
+                          <tr className="text-gray-500">
+                            {['#', 'Fecha', 'Capital', 'Interés', 'Cuota', 'Saldo'].map((h, i) => <th key={h} className={`px-2 py-1.5 font-medium ${i > 1 ? 'text-right' : 'text-left'}`}>{h}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {preview.installments.map((r) => (
+                            <tr key={r.installment_number}>
+                              <td className="px-2 py-1">{r.installment_number}</td>
+                              <td className="px-2 py-1">{formatDate(r.due_date)}</td>
+                              <td className="px-2 py-1 text-right">{r.principal_amount < 0 ? <span className="text-amber-700" title="Interés capitalizado">+{formatCurrency(-r.principal_amount)}</span> : formatCurrency(r.principal_amount)}</td>
+                              <td className="px-2 py-1 text-right">{formatCurrency(r.interest_amount)}</td>
+                              <td className="px-2 py-1 text-right font-medium">{formatCurrency(r.total_amount)}</td>
+                              <td className="px-2 py-1 text-right">{formatCurrency(r.balance_after)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-gray-400">
-                  Al guardar se genera la tabla de amortización completa (sistema francés, cuota fija). No se puede editar después.
+                  Al guardar se genera la tabla de amortización completa. No se puede editar después.
                 </p>
               </div>
               <div className="px-5 py-4 border-t border-gray-200 flex justify-end gap-2">

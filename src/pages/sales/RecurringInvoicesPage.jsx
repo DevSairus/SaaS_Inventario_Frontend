@@ -15,7 +15,7 @@ import useAuthStore from '../../store/authStore';
 // (a crédito, con el precio y el plazo del contrato) cada mes, bimestre,
 // trimestre, semestre o año.
 
-const STAFF_ROLES = ['admin', 'manager', 'accountant', 'super_admin'];
+const STAFF_ROLES = ['admin', 'manager', 'accountant', 'accounting_assistant', 'super_admin'];
 const FREQUENCIES = [[1, 'Mensual'], [2, 'Bimestral'], [3, 'Trimestral'], [6, 'Semestral'], [12, 'Anual']];
 const STATUS = {
   active: ['Activo', 'bg-green-50 text-green-700'],

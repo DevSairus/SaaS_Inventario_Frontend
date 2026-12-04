@@ -11,6 +11,14 @@
 // el componente necesita el blob completo, no un JSON.
 import api from './axios';
 
+// ── Saldos iniciales de nómina — /api/payroll/opening-balances ───────
+export const payrollOpeningBalancesAPI = {
+  list: async (year) => (await api.get('/payroll/opening-balances', { params: { year } })).data,
+  save: async (data) => (await api.put('/payroll/opening-balances', data)).data,
+  remove: async (id) => (await api.delete(`/payroll/opening-balances/${id}`)).data,
+  generateEntry: async (year) => (await api.post('/payroll/opening-balances/entry', { year })).data,
+};
+
 // ── Empleados — /api/payroll/employees ──────────────────────────────
 export const employeesAPI = {
   getAll: async (params = {}) => {

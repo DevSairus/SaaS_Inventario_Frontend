@@ -217,9 +217,15 @@ export default function ChargeModal({ appointment, onClose, onDone }) {
         )}
         {pv.product && (
           <div className="rounded-lg bg-gray-50 dark:bg-gray-900/40 p-3 text-sm space-y-1">
-            <div className="flex justify-between"><span>Factura {payer ? 'al pagador' : 'al paciente'}</span><span className="font-medium">{COP(amount)}</span></div>
+            <div className="flex justify-between"><span>Factura {payer ? 'al pagador (factura en salud)' : 'al paciente'}</span><span className="font-medium">{COP(amount)}</span></div>
+            {payer && copay > 0 && (
+              <div className="flex justify-between"><span>Factura al paciente por el {pv.copay_concepts.find((c) => c.code === form.copay_concept)?.label?.toLowerCase() || 'pago moderador'}</span><span className="font-medium">{COP(copay)}</span></div>
+            )}
             <div className="flex justify-between"><span>Recibir ahora del paciente</span><span className="font-semibold text-gray-900 dark:text-gray-100">{COP(collect)}</span></div>
             {payer && <div className="flex justify-between text-gray-500"><span>Por cobrar al pagador</span><span>{COP(Math.max(amount - copay, 0))}</span></div>}
+            {payer && copay > 0 && (
+              <p className="text-xs text-gray-500 pt-1">El pago moderador sale en su propia factura (SS-Recaudo) como dinero recibido para la EPS, no como ingreso, y se acredita a la factura del pagador (Res. 948 de 2026).</p>
+            )}
           </div>
         )}
         <div className="flex justify-end gap-2">

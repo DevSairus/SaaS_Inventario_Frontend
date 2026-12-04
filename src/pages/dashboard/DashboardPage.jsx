@@ -118,8 +118,8 @@ const QUICK_ACCESS = [
   { icon: <BoltIcon className="w-7 h-7" />, label: 'OT rápida', path: '#ot-rapida', quickWorkOrder: true, bg: 'bg-indigo-50 hover:bg-indigo-100', text: 'text-indigo-900', roles: ['admin', 'manager', 'seller', 'technician'] },
   { icon: <WrenchScrewdriverIcon className="w-7 h-7" />, label: 'Nueva OT', path: '/workshop/work-orders/new', bg: 'bg-sky-50    hover:bg-sky-100',    text: 'text-sky-900',    roles: ['admin', 'manager', 'seller', 'technician'] },
   { icon: <CubeIcon className="w-7 h-7" />, label: 'Productos',             path: '/products',                bg: 'bg-purple-50 hover:bg-purple-100', text: 'text-purple-900', roles: ['admin', 'manager', 'warehouse_keeper', 'seller'] },
-  { icon: <ChartBarIcon className="w-7 h-7" />, label: 'Reportes',          path: '/reports',                 bg: 'bg-green-50  hover:bg-green-100',  text: 'text-green-900',  roles: ['admin', 'manager', 'accountant'] },
-  { icon: <TruckIcon className="w-7 h-7" />, label: 'Nueva Compra',         path: '/purchases/new',           bg: 'bg-orange-50 hover:bg-orange-100', text: 'text-orange-900', roles: ['admin', 'manager', 'warehouse_keeper', 'accountant'] },
+  { icon: <ChartBarIcon className="w-7 h-7" />, label: 'Reportes',          path: '/reports',                 bg: 'bg-green-50  hover:bg-green-100',  text: 'text-green-900',  roles: ['admin', 'manager', 'accountant', 'accounting_assistant'] },
+  { icon: <TruckIcon className="w-7 h-7" />, label: 'Nueva Compra',         path: '/purchases/new',           bg: 'bg-orange-50 hover:bg-orange-100', text: 'text-orange-900', roles: ['admin', 'manager', 'warehouse_keeper', 'accountant', 'accounting_assistant'] },
   { icon: <CarIcon className="w-7 h-7" />, label: 'Vehículos',              path: '/workshop/vehicles',       bg: 'bg-teal-50   hover:bg-teal-100',   text: 'text-teal-900',   roles: ['admin', 'manager', 'seller', 'technician'] },
 ];
 
@@ -133,13 +133,13 @@ const SUGGESTION_PRIORITY_STYLE = {
    Roles que necesitan ver cifras de ventas/ganancia/cartera vs.
    roles cuyo trabajo no pasa por ahí (técnico, bodeguero). Un
    'super_admin' siempre ve todo. */
-const SALES_FINANCE_ROLES = ['admin', 'manager', 'seller', 'accountant'];
-const INVENTORY_VALUE_ROLES = ['admin', 'manager', 'seller', 'warehouse_keeper', 'accountant'];
+const SALES_FINANCE_ROLES = ['admin', 'manager', 'seller', 'accountant', 'accounting_assistant'];
+const INVENTORY_VALUE_ROLES = ['admin', 'manager', 'seller', 'warehouse_keeper', 'accountant', 'accounting_assistant'];
 // Cartera por cobrar (accounts-receivable/summary) NO incluye "seller" en el
 // backend (ver accounts-receivable.routes.js) -- a diferencia de las demás
 // cifras de venta, que sí. Antes se reutilizaba SALES_FINANCE_ROLES para
 // ambas cosas y un vendedor recibía un 403 en cada carga del dashboard.
-const RECEIVABLES_ROLES = ['admin', 'manager', 'accountant'];
+const RECEIVABLES_ROLES = ['admin', 'manager', 'accountant', 'accounting_assistant'];
 const roleCan = (role, allowed) => role === 'super_admin' || allowed.includes(role);
 
 const OT_STATUS = {

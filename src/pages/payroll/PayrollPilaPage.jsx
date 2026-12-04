@@ -56,7 +56,7 @@ export default function PayrollPilaPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const role = useAuthStore((s) => s.user?.role);
-  const canImport = ['admin', 'super_admin', 'accountant'].includes(role);
+  const canImport = ['admin', 'super_admin', 'accountant', 'accounting_assistant'].includes(role);
 
   const load = async () => {
     setLoading(true);
