@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
  * @param {string} hint - qué datos se llenan
  */
 export default function RutUploadBox({ read, onData, entityLabel = 'proveedor', hint, className = '' }) {
-  const [state, setState] = useState(null); // { loading, warnings, existing, filled }
+  const [state, setState] = useState(null); // { loading, warnings, existing, filled, profile }
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -22,7 +22,7 @@ export default function RutUploadBox({ read, onData, entityLabel = 'proveedor', 
       const res = await read(file);
       const data = res.data || {};
       onData(data);
-      setState({ loading: false, warnings: data.warnings || [], existing: data.existing || null, filled: true });
+      setState({ loading: false, warnings: data.warnings || [], existing: data.existing || null, filled: true, profile: data.rut?.profile || [] });
       toast.success('RUT leído: revise los datos antes de guardar');
     } catch (error) {
       setState(null);
@@ -50,6 +50,16 @@ export default function RutUploadBox({ read, onData, entityLabel = 'proveedor', 
           />
         </label>
       </div>
+      {state?.profile?.length > 0 && (
+        <div className="mt-2">
+          <div className="text-xs text-indigo-800 dark:text-indigo-200 mb-1">Perfil tributario según el RUT (ya marcado en el formulario):</div>
+          <div className="flex flex-wrap gap-1.5">
+            {state.profile.map((p) => (
+              <span key={p} className="text-xs px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 dark:bg-graphite dark:border-indigo-800/50 dark:text-indigo-200">{p}</span>
+            ))}
+          </div>
+        </div>
+      )}
       {state?.existing && (
         <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">
           Ya existe un {entityLabel} con este número: <b>{state.existing.name}</b>{state.existing.is_active === false ? ' (inactivo)' : ''}.

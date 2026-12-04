@@ -67,6 +67,7 @@ const SupplierModal = ({ supplier, onClose }) => {
       if (s.country_code === 'CO') { next.country_code = 'CO'; next.country = 'Colombia'; }
       if (Array.isArray(s.fiscal_responsibilities) && s.fiscal_responsibilities.length) set('fiscal_responsibilities', s.fiscal_responsibilities.join(', '));
       next.retention_config = { ...(prev.retention_config || {}), ...(s.retention_config || {}) };
+      if (typeof s.is_obligated_to_invoice === 'boolean') next.is_obligated_to_invoice = s.is_obligated_to_invoice;
       return next;
     });
   };

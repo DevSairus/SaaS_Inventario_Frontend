@@ -1,6 +1,17 @@
 // frontend/src/components/settings/TaxConfigSection.jsx
 import { useState } from 'react';
 import PurchaseRetentionSettings from './PurchaseRetentionSettings';
+import RutUploadBox from '../common/RutUploadBox';
+import api from '../../api/axios';
+import useAuthStore from '../../store/authStore';
+
+// Leer el RUT de la empresa (backend: POST /tenant/read-rut). No guarda.
+const readCompanyRut = async (file) => {
+  const fd = new FormData();
+  fd.append('archivo', file);
+  const response = await api.post('/tenant/read-rut', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+  return response.data;
+};
 
 const TAX_TYPES = [
   { code: '01', name: 'IVA', description: 'Impuesto sobre las Ventas', unit: '%', defaultRate: 19 },
@@ -40,8 +51,30 @@ export default function TaxConfigSection({ taxConfig, onChange }) {
   const aiu = { enabled: false, admin_pct: 10, unforeseen_pct: 5, profit_pct: 5, iva_rate: 19, retefuente_base: 'total', ...(config.aiu || {}) };
   const updateAiu = (field, value) => onChange({ ...config, aiu: { ...aiu, [field]: value } });
 
+  // Perfil tributario desde el RUT: régimen, responsable de IVA, gran
+  // contribuyente, agente de ReteIVA, autorretenedor e impuestos que cobra.
+  // Solo quien puede guardar la configuración (PUT /tenant/config).
+  const canEdit = ['admin', 'manager', 'super_admin'].includes(useAuthStore((s) => s.user?.role));
+  const applyRut = ({ tax_profile: tp = {} }) => {
+    const next = { ...config, fiscal_profile: { ...(config.fiscal_profile || {}), ...(tp.fiscal_profile || {}) } };
+    if (typeof tp.is_autoretenedor === 'boolean') next.is_autoretenedor = tp.is_autoretenedor;
+    const enabled = tp.taxes_enabled || {};
+    if (Object.keys(enabled).length) {
+      next.taxes = taxes.map((t) => (typeof enabled[t.code] === 'boolean' ? { ...t, enabled: enabled[t.code] } : t));
+    }
+    onChange(next);
+  };
+
   return (
     <div className="space-y-6">
+      {canEdit && (
+        <RutUploadBox
+          read={readCompanyRut}
+          onData={applyRut}
+          entityLabel="empresa"
+          hint="Suba el RUT de su empresa (PDF de la DIAN o foto legible): se marcan régimen, responsable de IVA, gran contribuyente, agente de ReteIVA, autorretenedor e impuestos que cobra (IVA, INC). Revise y guarde los cambios."
+        />
+      )}
       {/* Impuestos que cobra el tenant */}
       <div>
         <h3 className="text-sm font-semibold text-gray-700 mb-3">Impuestos que cobra tu empresa</h3>
