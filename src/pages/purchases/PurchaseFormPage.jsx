@@ -139,6 +139,11 @@ const PurchaseFormPage = () => {
 
   const supplierLabel = (s) => s ? `${s.name}${s.tax_id ? ` - ${s.tax_id}` : ''}` : '';
   const selectedSupplier = suppliers.find(s => String(s.id) === String(formData.supplier_id));
+  // Número de factura obligatorio al crear una compra tipo "Factura". No aplica
+  // a la orden de compra (llega después) ni al proveedor que no factura
+  // (documento soporte), ni al editar compras viejas que quedaron sin número.
+  const invoiceRequired = !isEditMode && formData.purchase_kind !== 'order'
+    && selectedSupplier?.is_obligated_to_invoice !== false;
 
   // Vista previa de retenciones (con debounce) cada vez que cambian el
   // proveedor o los ítems.
@@ -575,9 +580,12 @@ const PurchaseFormPage = () => {
     // compras previas): pedir el costo, igual que al agregar un producto. Solo
     // en ese caso, para no bloquear compras existentes con ítems bonificados.
     const sinCosto = (it) => orderListLink && !(toNumber(it.unit_cost, 0) > 0);
+    // Al crear como "Factura" se pide el número (sin él, es una "Orden").
+    const missingInvoice = invoiceRequired && !String(formData.invoice_number || '').trim();
     // Todo lo que falta de una vez, marcado en pantalla (no uno por uno).
     if (flagMissing([
       !formData.supplier_id && { field: 'supplier_id', label: 'Proveedor' },
+      missingInvoice && { field: 'invoice_number', label: 'Número de factura (o elige «Orden» si aún no llega)' },
       formData.freightThirdParty && !formData.freight_supplier_id && toInteger(formData.shipping_cost, 0) > 0
         && { field: 'freight_supplier_id', label: 'Transportadora que cobra el flete' },
       items.length === 0 && { field: 'item_product', label: 'Al menos un producto' },
@@ -766,6 +774,7 @@ const PurchaseFormPage = () => {
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="block text-sm font-medium text-gray-700">
                   {formData.purchase_kind === 'order' ? 'Orden de compra' : 'Número de Factura'}
+                  {invoiceRequired && <span className="text-red-500"> *</span>}
                 </label>
                 <div className="inline-flex rounded-md border border-gray-300 text-xs overflow-hidden" title="Una orden de compra entra al inventario sin factura; se convierte en factura al registrar el número.">
                   {[['invoice', 'Factura'], ['order', 'Orden']].map(([k, l]) => (
