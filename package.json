@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/prerender-blog.js",
     "preview": "vite preview",
-    "test": "node --test src/utils/waChat.test.js"
+    "test": "node --test src/utils/waChat.test.js src/utils/waEmbeddedSignup.test.js"
   },
   "dependencies": {
     "@ericblade/quagga2": "^1.12.1",
