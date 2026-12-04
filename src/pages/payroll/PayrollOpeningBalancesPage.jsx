@@ -10,6 +10,7 @@ import Modal from '../../components/common/Modal';
 import { employeesAPI, payrollOpeningBalancesAPI } from '../../api/payroll';
 import { formatCurrency } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
+import ImportPayrollOpeningModal from '../../components/payroll/ImportPayrollOpeningModal';
 
 const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm';
 const label = 'block text-xs font-medium text-gray-600 mb-1';
@@ -49,6 +50,7 @@ export default function PayrollOpeningBalancesPage() {
   const [employees, setEmployees] = useState([]);
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [showImport, setShowImport] = useState(false);
 
   const load = useCallback(() => {
     setRows(null);
@@ -113,6 +115,7 @@ export default function PayrollOpeningBalancesPage() {
               {[0, 1, 2].map((d) => new Date().getFullYear() - d).map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
             {pendingEntry && <button type="button" onClick={entry} className="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Generar asiento del pasivo</button>}
+            <button type="button" onClick={() => setShowImport(true)} className="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Importar desde Excel</button>
             <button type="button" onClick={() => setForm(EMPTY(year))} className="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Agregar empleado</button>
           </div>
         </div>
@@ -191,6 +194,7 @@ export default function PayrollOpeningBalancesPage() {
           </form>
         </Modal>
       )}
+      <ImportPayrollOpeningModal isOpen={showImport} onClose={() => setShowImport(false)} year={year} onImported={load} />
     </Layout>
   );
 }

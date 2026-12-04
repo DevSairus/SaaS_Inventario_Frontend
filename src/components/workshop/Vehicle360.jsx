@@ -140,6 +140,7 @@ export function Vehicle360Timeline({ data, unit }) {
                     {e.mileage != null && <span>{fmtNum(e.mileage)} {unit}</span>}
                     {e.amount ? <span>{COP(e.amount)}</span> : null}
                     {e.technician && <span>Téc. {e.technician}</span>}
+                    {e.branch && <span className="text-indigo-600 dark:text-indigo-300">Sede {e.branch}</span>}
                     {e.invoice && <span>Factura {e.invoice.number}</span>}
                     {e.photos ? <span>{e.photos} foto(s)</span> : null}
                     {e.is_public && <span className="text-blue-600 flex items-center gap-0.5"><Globe size={10} /> público</span>}

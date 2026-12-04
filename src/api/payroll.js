@@ -17,6 +17,13 @@ export const payrollOpeningBalancesAPI = {
   save: async (data) => (await api.put('/payroll/opening-balances', data)).data,
   remove: async (id) => (await api.delete(`/payroll/opening-balances/${id}`)).data,
   generateEntry: async (year) => (await api.post('/payroll/opening-balances/entry', { year })).data,
+  // Excel: plantilla con los empleados del año e importación (validar con dryRun).
+  importTemplate: async (year) => (await api.get('/payroll/opening-balances/import/template', { params: { year }, responseType: 'blob' })).data,
+  importFile: async (file, { year, dryRun = true } = {}) => {
+    const fd = new FormData();
+    fd.append('archivo', file);
+    return (await api.post('/payroll/opening-balances/import', fd, { params: { year, dry_run: dryRun }, headers: { 'Content-Type': 'multipart/form-data' } })).data;
+  },
 };
 
 // ── Empleados — /api/payroll/employees ──────────────────────────────

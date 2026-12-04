@@ -1,6 +1,6 @@
 // frontend/src/pages/purchases/PurchasesPage.jsx
 import { confirmDialog } from '../../utils/dialogs';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePurchasesStore } from '../../store/purchasesStore';
 import { suppliersAPI } from '../../api/suppliers';
@@ -38,7 +38,6 @@ const fmtCOP  = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', curre
 // formatDate ya corregido de utils/formatters.js (ver comentario ahí),
 // no new Date(...).toLocaleDateString() que en UTC-5 muestra un día menos.
 const fmtDate = (d) => d ? formatDate(d) : '—';
-const normalizeQ = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 const STATUS = {
   draft:     { label: 'Borrador',   cls: 'bg-gray-100 text-gray-600' },
@@ -54,6 +53,20 @@ const Chip = ({ status }) => {
 };
 
 /* ─── componente ──────────────────────────────────────────── */
+// Encabezado de tabla que ordena al hacer clic (▲ ascendente / ▼ descendente).
+const SortTh = ({ by, sort, onSort, align = 'left', children }) => {
+  const active = sort.by === by;
+  return (
+    <th className={`px-4 py-3 whitespace-nowrap text-${align}`}>
+      <button type="button" onClick={() => onSort(by)} title="Ordenar"
+        className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-800 ${active ? 'text-emerald-700' : ''}`}>
+        {children}
+        <span className={`text-[10px] ${active ? '' : 'opacity-30'}`}>{active ? (sort.order === 'ASC' ? '▲' : '▼') : '▲▼'}</span>
+      </button>
+    </th>
+  );
+};
+
 const PurchasesPage = () => {
   const navigate = useNavigate();
 
@@ -65,7 +78,14 @@ const PurchasesPage = () => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showFilters, setShowFilters]         = useState(false);
   const [search, setSearch]                   = useState('');
-  const [serverFilters, setServerFilters]     = useState({ status: '', supplier_id: '', branch_id: '' });
+  const EMPTY_FILTERS = { status: '', supplier_id: '', branch_id: '', date_field: 'purchase_date', start_date: '', end_date: '' };
+  const [serverFilters, setServerFilters]     = useState(EMPTY_FILTERS);
+  // Búsqueda en el servidor (antes solo filtraba la página cargada).
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => { const id = setTimeout(() => setDebouncedSearch(search.trim()), 350); return () => clearTimeout(id); }, [search]);
+  // Orden por columna (clic en el encabezado).
+  const [sort, setSort] = useState({ by: 'purchase_number', order: 'DESC' });
+  const toggleSort = (by) => setSort((s) => (s.by === by ? { by, order: s.order === 'DESC' ? 'ASC' : 'DESC' } : { by, order: ['supplier', 'invoice_number'].includes(by) ? 'ASC' : 'DESC' }));
   // Pestañas: todas / órdenes de compra (sin factura) / facturas de proveedor.
   const [kind, setKind] = useState('');
   // Convertir orden en factura: { purchase, invoice_number, invoice_date, due_date }
@@ -102,22 +122,36 @@ const PurchasesPage = () => {
 
   // Antes de los efectos de carga: la primera consulta ya usa la página de la URL
   useUrlPageSync(pagination.page, setPage);
+  const lastQuery = useRef(null);
   useEffect(() => {
-    setFilters({ ...serverFilters, kind });
+    const query = { ...serverFilters, kind, search: debouncedSearch, sort_by: sort.by, sort_order: sort.order };
+    const key = JSON.stringify(query);
+    if (lastQuery.current !== null && lastQuery.current !== key && pagination.page !== 1) {
+      lastQuery.current = key;
+      setPage(1); // la página 1 dispara esta misma carga
+      return;
+    }
+    lastQuery.current = key;
+    setFilters(query);
     fetchPurchases();
-  }, [serverFilters, kind, pagination.page, pagination.limit]);
+  }, [serverFilters, kind, debouncedSearch, sort, pagination.page, pagination.limit]);
 
-  /* filtrado local */
-  const filtered = useMemo(() => {
-    const q = normalizeQ(search);
-    if (!q) return purchases;
-    return purchases.filter((p) => {
-      const hay = [p.purchase_number, p.invoice_number, p.supplier?.name].map(normalizeQ).join(' ');
-      return hay.includes(q);
-    });
-  }, [purchases, search]);
+  // La búsqueda la hace el servidor: la tabla muestra lo que llega.
+  const filtered = purchases;
 
-  const activeCount = Object.values(serverFilters).filter(Boolean).length;
+  const activeCount = ['status', 'supplier_id', 'branch_id'].filter((k) => serverFilters[k]).length
+    + (serverFilters.start_date || serverFilters.end_date ? 1 : 0);
+
+  // Rangos rápidos de fecha (hora local del navegador).
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const setRange = (which) => {
+    const now = new Date();
+    let from; let to;
+    if (which === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1); to = new Date(now.getFullYear(), now.getMonth() + 1, 0); }
+    if (which === 'prev') { from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 0); }
+    if (which === 'year') { from = new Date(now.getFullYear(), 0, 1); to = new Date(now.getFullYear(), 11, 31); }
+    setServerFilters((f) => ({ ...f, start_date: iso(from), end_date: iso(to) }));
+  };
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog('¿Eliminar esta compra?', { confirmText: 'Eliminar', tone: 'danger' }))) return;
@@ -127,7 +161,7 @@ const PurchasesPage = () => {
 
   const clearAll = () => {
     setSearch('');
-    setServerFilters({ status: '', supplier_id: '', branch_id: '' });
+    setServerFilters(EMPTY_FILTERS);
   };
 
   /* ── render ─────────────────────────────────────────────── */
@@ -298,6 +332,43 @@ const PurchasesPage = () => {
                 </select>
               </div>
 
+              <div className="col-span-2 sm:col-span-4 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Filtrar por fecha de</label>
+                  <select
+                    value={serverFilters.date_field}
+                    onChange={(e) => setServerFilters(f => ({ ...f, date_field: e.target.value }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="purchase_date">Compra (factura)</option>
+                    <option value="created_at">Registro en Pitbox</option>
+                    <option value="due_date">Vencimiento</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Desde</label>
+                  <input type="date" value={serverFilters.start_date}
+                    onChange={(e) => setServerFilters(f => ({ ...f, start_date: e.target.value }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Hasta</label>
+                  <input type="date" value={serverFilters.end_date}
+                    onChange={(e) => setServerFilters(f => ({ ...f, end_date: e.target.value }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[['month', 'Este mes'], ['prev', 'Mes anterior'], ['year', 'Este año']].map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => setRange(k)}
+                      className="px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">{label}</button>
+                  ))}
+                  {(serverFilters.start_date || serverFilters.end_date) && (
+                    <button type="button" onClick={() => setServerFilters(f => ({ ...f, start_date: '', end_date: '' }))}
+                      className="px-2.5 py-1.5 text-xs text-gray-500 hover:text-red-600">Quitar fechas</button>
+                  )}
+                </div>
+              </div>
+
               {branches.length > 1 && (
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 mb-1">Sede</label>
@@ -350,12 +421,12 @@ const PurchasesPage = () => {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">
-                    <th className="px-4 py-3 text-left whitespace-nowrap">N° Compra</th>
-                    <th className="px-4 py-3 text-left whitespace-nowrap">Proveedor</th>
-                    <th className="px-4 py-3 text-left whitespace-nowrap">Fecha</th>
-                    <th className="px-4 py-3 text-left whitespace-nowrap">N° Factura</th>
-                    <th className="px-4 py-3 text-center whitespace-nowrap">Estado</th>
-                    <th className="px-4 py-3 text-right whitespace-nowrap">Total</th>
+                    <SortTh by="purchase_number" sort={sort} onSort={toggleSort}>N° Compra</SortTh>
+                    <SortTh by="supplier" sort={sort} onSort={toggleSort}>Proveedor</SortTh>
+                    <SortTh by="purchase_date" sort={sort} onSort={toggleSort}>Fecha</SortTh>
+                    <SortTh by="invoice_number" sort={sort} onSort={toggleSort}>N° Factura</SortTh>
+                    <SortTh by="status" sort={sort} onSort={toggleSort} align="center">Estado</SortTh>
+                    <SortTh by="total_amount" sort={sort} onSort={toggleSort} align="right">Total</SortTh>
                     <th className="px-4 py-3 text-center whitespace-nowrap sticky right-0 bg-gray-50 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">Acciones</th>
                   </tr>
                 </thead>

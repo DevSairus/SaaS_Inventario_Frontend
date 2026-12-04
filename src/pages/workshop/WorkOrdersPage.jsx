@@ -3,8 +3,9 @@ import Layout from '../../components/layout/Layout';
 import { useNavigate } from 'react-router-dom';
 import useWorkshopStore from '../../store/workshopStore';
 import useAuthStore from '../../store/authStore';
+import useBranchStore from '../../store/branchStore';
 import { workOrdersApi } from '../../api/workshop';
-import { Wrench, Plus, Search, Car, User, Clock, ChevronRight, Share2, Zap } from 'lucide-react';
+import { Wrench, Plus, Search, Car, User, Clock, ChevronRight, Share2, Zap, Building2 } from 'lucide-react';
 import QuickWorkOrderModal from '../../components/workshop/QuickWorkOrderModal';
 import {
   InboxArrowDownIcon,
@@ -84,6 +85,12 @@ export default function WorkOrdersPage() {
   const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [sendingId, setSendingId] = useState(null);
   const [showQuick, setShowQuick] = useState(false);
+  // Sede: con más de una sede se muestra en cada OT. El filtro es solo para
+  // admin -- los demás roles ya ven únicamente su sede (branchFilter.js).
+  const { branches } = useBranchStore();
+  const multiBranch = branches.length > 1;
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const [branchId, setBranchId] = useState('');
 
   const handleSendWhatsApp = async (e, orderId) => {
     e.stopPropagation();
@@ -95,8 +102,8 @@ export default function WorkOrdersPage() {
   const activeStatuses = ['recibido','en_proceso','en_espera','listo'];
   useEffect(() => {
     const statusParam = status === 'activas' ? activeStatuses.join(',') : status;
-    fetchWorkOrders({ search, status: statusParam, page, limit: pageSize });
-  }, [search, status, page, pageSize]);
+    fetchWorkOrders({ search, status: statusParam, page, limit: pageSize, ...(branchId ? { branch_id: branchId } : {}) });
+  }, [search, status, page, pageSize, branchId]);
   useUrlPageSync(page, setPage);
 
   const statuses = Object.entries(STATUS_CONFIG);
@@ -160,16 +167,29 @@ export default function WorkOrdersPage() {
         ))}
       </div>
 
-      {/* Búsqueda */}
-      <div className="relative mb-4">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Buscar por placa, cliente, documento o número de OT..."
-          value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1); }}
-          className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+      {/* Búsqueda + sede */}
+      <div className="flex flex-col sm:flex-row gap-2 mb-4">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Buscar por placa, cliente, documento o número de OT..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        {isAdmin && multiBranch && (
+          <select
+            value={branchId}
+            onChange={e => { setBranchId(e.target.value); setPage(1); }}
+            aria-label="Filtrar por sede"
+            className="sm:w-56 px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-graphite"
+          >
+            <option value="">Todas las sedes</option>
+            {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        )}
       </div>
 
       {/* Lista */}
@@ -222,6 +242,9 @@ export default function WorkOrdersPage() {
                         <span>{order.vehicle?.brand} {order.vehicle?.model}</span>
                         <span className="flex items-center gap-1"><User size={11} />{customerName}</span>
                         {order.technician && <span className="flex items-center gap-1">Técnico: {order.technician.first_name}</span>}
+                        {multiBranch && order.warehouse?.branch?.name && (
+                          <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-300"><Building2 size={11} />{order.warehouse.branch.name}</span>
+                        )}
                       </div>
                       {order.problem_description && (
                         <p className="text-xs text-gray-400 mt-0.5 truncate max-w-sm">{order.problem_description}</p>

@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import Layout from '../../components/layout/Layout';
 import useAuthStore from '../../store/authStore';
+import useTenantStore from '../../store/tenantStore';
 import useDashboardStore from '../../store/dashboardStore';
 import axios from '../../api/axios';
 import QuickWorkOrderModal from '../../components/workshop/QuickWorkOrderModal';
@@ -111,16 +112,19 @@ function KpiCard({ icon, from, to, labelCls, label, value, sub, onClick, trendPc
 
 /* ── Definición de accesos directos, con los roles a los que aplica
    cada uno. Solo se usan como respaldo cuando "Para ti ahora" no tiene
-   ninguna sugerencia real que mostrar (ver sección PARA_TI_AHORA). ── */
+   ninguna sugerencia real que mostrar (ver sección PARA_TI_AHORA).
+   `module` = módulo que debe estar habilitado (mismo que exige la ruta en
+   App.jsx); sin él, el botón llevaría a una pantalla que TenantRoute
+   rechaza y devuelve al inicio. ── */
 const QUICK_ACCESS = [
-  { icon: <ShoppingCartIcon className="w-7 h-7" />, label: 'Nueva Venta',   path: '/sales/new',               bg: 'bg-blue-50   hover:bg-blue-100',   text: 'text-blue-900',   roles: ['admin', 'manager', 'seller'] },
+  { icon: <ShoppingCartIcon className="w-7 h-7" />, label: 'Nueva Venta',   path: '/sales/new',               module: 'sales', bg: 'bg-blue-50   hover:bg-blue-100',   text: 'text-blue-900',   roles: ['admin', 'manager', 'seller'] },
   // OT rápida abre el modal aquí mismo (quickWorkOrder) en vez de navegar.
-  { icon: <BoltIcon className="w-7 h-7" />, label: 'OT rápida', path: '#ot-rapida', quickWorkOrder: true, bg: 'bg-indigo-50 hover:bg-indigo-100', text: 'text-indigo-900', roles: ['admin', 'manager', 'seller', 'technician'] },
-  { icon: <WrenchScrewdriverIcon className="w-7 h-7" />, label: 'Nueva OT', path: '/workshop/work-orders/new', bg: 'bg-sky-50    hover:bg-sky-100',    text: 'text-sky-900',    roles: ['admin', 'manager', 'seller', 'technician'] },
-  { icon: <CubeIcon className="w-7 h-7" />, label: 'Productos',             path: '/products',                bg: 'bg-purple-50 hover:bg-purple-100', text: 'text-purple-900', roles: ['admin', 'manager', 'warehouse_keeper', 'seller'] },
+  { icon: <BoltIcon className="w-7 h-7" />, label: 'OT rápida', path: '#ot-rapida', quickWorkOrder: true, module: 'workshop', bg: 'bg-indigo-50 hover:bg-indigo-100', text: 'text-indigo-900', roles: ['admin', 'manager', 'seller', 'technician'] },
+  { icon: <WrenchScrewdriverIcon className="w-7 h-7" />, label: 'Nueva OT', path: '/workshop/work-orders/new', module: 'workshop', bg: 'bg-sky-50    hover:bg-sky-100',    text: 'text-sky-900',    roles: ['admin', 'manager', 'seller', 'technician'] },
+  { icon: <CubeIcon className="w-7 h-7" />, label: 'Productos',             path: '/products',                module: 'inventory', bg: 'bg-purple-50 hover:bg-purple-100', text: 'text-purple-900', roles: ['admin', 'manager', 'warehouse_keeper', 'seller'] },
   { icon: <ChartBarIcon className="w-7 h-7" />, label: 'Reportes',          path: '/reports',                 bg: 'bg-green-50  hover:bg-green-100',  text: 'text-green-900',  roles: ['admin', 'manager', 'accountant', 'accounting_assistant'] },
-  { icon: <TruckIcon className="w-7 h-7" />, label: 'Nueva Compra',         path: '/purchases/new',           bg: 'bg-orange-50 hover:bg-orange-100', text: 'text-orange-900', roles: ['admin', 'manager', 'warehouse_keeper', 'accountant', 'accounting_assistant'] },
-  { icon: <CarIcon className="w-7 h-7" />, label: 'Vehículos',              path: '/workshop/vehicles',       bg: 'bg-teal-50   hover:bg-teal-100',   text: 'text-teal-900',   roles: ['admin', 'manager', 'seller', 'technician'] },
+  { icon: <TruckIcon className="w-7 h-7" />, label: 'Nueva Compra',         path: '/purchases/new',           module: 'inventory', bg: 'bg-orange-50 hover:bg-orange-100', text: 'text-orange-900', roles: ['admin', 'manager', 'warehouse_keeper', 'accountant', 'accounting_assistant'] },
+  { icon: <CarIcon className="w-7 h-7" />, label: 'Vehículos',              path: '/workshop/vehicles',       module: 'workshop', bg: 'bg-teal-50   hover:bg-teal-100',   text: 'text-teal-900',   roles: ['admin', 'manager', 'seller', 'technician'] },
 ];
 
 const SUGGESTION_PRIORITY_STYLE = {
@@ -168,9 +172,14 @@ function DashboardPage() {
   const canSeeInventoryValue = roleCan(user?.role, INVENTORY_VALUE_ROLES);
   const canSeeReceivables = roleCan(user?.role, RECEIVABLES_ROLES);
 
+  // Módulos habilitados del tenant -- mismo criterio que Sidebar.jsx:
+  // enabledModules === null = config aún no cargada, no ocultar nada todavía.
+  const enabledModules = useTenantStore((s) => s.enabledModules);
+  const hasModule = (module) => !module || enabledModules === null || enabledModules.includes(module);
+  const hasWorkshop = hasModule('workshop');
+
   useEffect(() => {
     fetchAll(period);
-    loadWorkshopStats();
     // La cartera por cobrar solo la puede consultar el backend para
     // admin/manager/accountant (accounts-receivable.routes.js) -- pedirla
     // para "seller" devuelve 403.
@@ -179,6 +188,11 @@ function DashboardPage() {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // Estado del taller solo si la empresa tiene el módulo de Taller.
+  useEffect(() => {
+    if (hasWorkshop) loadWorkshopStats();
+  }, [hasWorkshop]);
 
   const loadSuggestions = async () => {
     setSuggestionsLoading(true);
@@ -428,7 +442,8 @@ function DashboardPage() {
         </div>
         )}
 
-        {/* ── Taller ── */}
+        {/* ── Taller ── (solo con el módulo de Taller habilitado) */}
+        {hasWorkshop && (
         <div className="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-gray-100 dark:bg-graphite dark:border-white/10">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm sm:text-base font-semibold text-gray-800 flex items-center gap-2 dark:text-gray-100"><WrenchScrewdriverIcon className="w-4 h-4 text-gray-500 dark:text-gray-500" /> Taller — Estado actual</h3>
@@ -529,6 +544,7 @@ function DashboardPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* ── Cartera ── (financiera/ventas, mismo criterio de rol que arriba) */}
         {canSeeReceivables && receivableStats && (
@@ -586,7 +602,7 @@ function DashboardPage() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
               {QUICK_ACCESS
-                .filter(q => !q.roles || q.roles.includes(user?.role) || user?.role === 'super_admin')
+                .filter(q => (!q.roles || q.roles.includes(user?.role) || user?.role === 'super_admin') && hasModule(q.module))
                 .map(({ icon, label, path, bg, text, quickWorkOrder }) => (
                   <button
                     key={path}

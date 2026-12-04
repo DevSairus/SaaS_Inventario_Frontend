@@ -470,6 +470,7 @@ export default function VehicleDetailPage() {
                           </div>
                           <p className="text-xs text-gray-400 mt-0.5">
                             {new Date(ot.received_at).toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' })}
+                            {ot.warehouse?.branch?.name && <span className="text-indigo-500"> · {ot.warehouse.branch.name}</span>}
                           </p>
                         </div>
                         <div className="flex items-center gap-1">

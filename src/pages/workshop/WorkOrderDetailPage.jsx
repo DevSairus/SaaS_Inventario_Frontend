@@ -2034,7 +2034,14 @@ export default function WorkOrderDetailPage() {
                 </div>
               ) : (
                 order.warehouse
-                  ? <p className="text-sm font-medium text-gray-900">{order.warehouse.name}</p>
+                  ? (
+                    <div>
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{order.warehouse.name}</p>
+                      {order.warehouse.branch?.name && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Sede: <span className="font-medium text-indigo-600 dark:text-indigo-300">{order.warehouse.branch.name}</span></p>
+                      )}
+                    </div>
+                  )
                   : (
                     <div className="flex items-center gap-2 text-xs bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
                       <AlertTriangle size={12} className="text-amber-500" />
