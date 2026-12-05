@@ -131,7 +131,8 @@ async function main() {
     return;
   }
 
-  const indexPath = path.join(DIST_DIR, 'index.html');
+  // La plantilla es el shell de la SPA (app.html); index.html es el landing.
+  const indexPath = path.join(DIST_DIR, 'app.html');
   const template = fs.readFileSync(indexPath, 'utf-8');
 
   const postsList = await fetchPublishedPosts();

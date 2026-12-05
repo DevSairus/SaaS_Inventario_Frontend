@@ -1,6 +1,15 @@
 /**
- * PITBOX — Landing Page (SPA)
- * Ruta: /bienvenida (pública)
+ * PITBOX — Landing (sitio estático de varias páginas)
+ * Rutas: las de src/landing/pages.js (/, /software-para-talleres,
+ * /funcionalidades, /nexa-ia, /demo, /sectores, /contacto) y /bienvenida.
+ * Cada ruta es un HTML propio con su <head> (SEO); <LandingPage page="…" />
+ * arma la página con las secciones de PAGE_SECTIONS.
+ *
+ * NO es parte de la SPA: se compila como entry propio (index.html →
+ * src/landing/main.jsx), se pre-renderiza a HTML en el build
+ * (scripts/prerender-landing.js) y solo se hidrata en el cliente. No debe
+ * importar el router, stores ni nada de la app: los enlaces a la app
+ * (/login, /blog, /registro) son <a href> normales.
  *
  * Rediseño 2026 — dirección visual premium:
  *   - Paleta neutra grafito con acento rojo (mismo rojo del theme global,
@@ -13,20 +22,25 @@
  *   - Se incorporan funciones que no estaban en el landing anterior:
  *     seguimiento público de OT sin login, consulta RUNT, liquidación de
  *     comisiones e importación de facturas XML de proveedores
- *   - SPA con navegación scroll-spy, demo interactivo por módulos, tabs de módulos,
+ *   - Navegación scroll-spy, demo interactivo por módulos, tabs de módulos,
  *     contadores animados y modal de registro con validación de NIT
  *     (misma lógica de negocio y rutas que la versión anterior)
  */
 
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import toast from 'react-hot-toast';
+import { LANDING_PAGES, pageById } from '../landing/pages';
+import { track } from '../landing/analytics';
 import NexaIcon from '../components/common/NexaIcon';
 
 /* Demo interactivo ("Mira cómo funciona"): carga diferida, fuera del bundle inicial. */
 const DemoSection = lazy(() => import('./landing/demo/DemoSection'));
 
 const CONTACT_EMAIL = 'info@esc-datacore.com';
+
+/* "Solicitar demo" va al backend (POST /public/demo-request): queda como
+   oportunidad en el CRM de ESC DataCore y llega un correo. */
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 /* Copia el correo al portapapeles en vez de usar mailto: — un mailto: hace
    que el navegador pregunte "¿Abrir Outlook?" cada vez (o falle en silencio
@@ -111,31 +125,64 @@ const icons = {
 /* ─────────────────────────────────────────
    HOOKS
 ───────────────────────────────────────── */
+// useLayoutEffect avisa en el render de servidor; en servidor no corre nunca.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/* Revela cada sección al entrar en pantalla.
+   El HTML pre-renderizado (y el primer render del cliente, para que la
+   hidratación coincida) sale con visible=true: el contenido se ve sin JS y
+   los crawlers lo leen tal cual. Ya en el navegador, antes de pintar, lo
+   que quedó por debajo del pliegue se oculta y se anima al llegar. */
 function useInView(threshold = 0.12) {
   const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true); }, { threshold });
-    if (ref.current) obs.observe(ref.current);
+  const [visible, setVisible] = useState(true);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) return; // ya a la vista: se queda visible
+    if (!('IntersectionObserver' in window)) return;
+    setVisible(false);
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } }, { threshold });
+    obs.observe(el);
     return () => obs.disconnect();
   }, []);
   return [ref, visible];
 }
 
+/* Cuenta de 0 al valor. Arranca en `target` para que el HTML estático muestre
+   el número real (no 0); la animación vuelve a 0 y sube al activarse. */
 function useCounter(target, duration = 1600, active = true) {
-  const [val, setVal] = useState(0);
+  const [val, setVal] = useState(target);
   useEffect(() => {
     if (!active) return;
     let start = null;
+    let raf;
     const step = (ts) => {
       if (!start) start = ts;
       const p = Math.min((ts - start) / duration, 1);
       setVal(Math.floor(p * target));
-      if (p < 1) requestAnimationFrame(step);
+      if (p < 1) raf = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, [target, duration, active]);
   return val;
+}
+
+/* true cuando el elemento está a `margin` de entrar en pantalla (una sola vez). */
+function useNearViewport(margin = '600px') {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    if (!('IntersectionObserver' in window)) { setNear(true); return; }
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); obs.disconnect(); } }, { rootMargin: margin });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [near, margin]);
+  return [ref, near];
 }
 
 /* ─────────────────────────────────────────
@@ -247,8 +294,6 @@ function ScreenTaller() {
 /* ─────────────────────────────────────────
    NAVBAR
 ───────────────────────────────────────── */
-const NAV_SECTIONS = ['taller', 'producto', 'nexa', 'demo', 'modulos', 'sectores', 'contacto'];
-
 function Logomark({ size = 34 }) {
   return (
     <div style={{
@@ -262,35 +307,22 @@ function Logomark({ size = 34 }) {
   );
 }
 
-function Navbar({ onCta }) {
+// Menú = páginas del sitio (src/landing/pages.js), con URL propia cada una.
+const NAV_LINKS = LANDING_PAGES.filter((p) => p.nav).map((p) => ({ id: p.id, label: p.nav, href: p.path }));
+
+function Navbar({ onCta, pageId }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState('');
+  const active = pageId;
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 40);
-      const sections = NAV_SECTIONS.map(id => document.getElementById(id));
-      const found = sections.find(el => {
-        if (!el) return false;
-        const r = el.getBoundingClientRect();
-        return r.top <= 100 && r.bottom > 100;
-      });
-      if (found) setActive(found.id);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navLinks = [
-    { label: 'Taller', href: '#taller' },
-    { label: 'Producto', href: '#producto' },
-    { label: 'NEXA · IA', href: '#nexa' },
-    { label: 'Demo', href: '#demo' },
-    { label: 'Módulos', href: '#modulos' },
-    { label: 'Sectores', href: '#sectores' },
-    { label: 'Contacto', href: '#contacto' },
-  ];
+  const navLinks = NAV_LINKS;
 
   return (
     <nav style={{
@@ -302,7 +334,7 @@ function Navbar({ onCta }) {
       padding: '0 clamp(1.5rem, 5vw, 4rem)',
     }}>
       <div style={{ maxWidth: 1240, margin: '0 auto', height: 68, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="#inicio" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+        <a href="/" aria-label="Pitbox — inicio" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
           <Logomark />
           <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.white, letterSpacing: '-0.01em' }}>
             Pitbox
@@ -310,10 +342,9 @@ function Navbar({ onCta }) {
         </a>
 
         <div style={{ display: 'flex', gap: 30, alignItems: 'center' }} className="pb-nav-links">
-          {navLinks.map(({ label, href }) => {
-            const id = href.slice(1);
+          {navLinks.map(({ id, label, href }) => {
             return (
-              <a key={label} href={href} style={{
+              <a key={label} href={href} aria-current={active === id ? 'page' : undefined} style={{
                 color: active === id ? C.accentL : 'rgba(255,255,255,0.68)',
                 fontSize: 14, fontWeight: 500, textDecoration: 'none',
                 transition: 'color 0.2s', letterSpacing: '0.01em',
@@ -322,17 +353,17 @@ function Navbar({ onCta }) {
               }}>{label}</a>
             );
           })}
-          <Link to="/blog" style={{
+          <a href="/blog" style={{
             color: 'rgba(255,255,255,0.68)', fontSize: 14, fontWeight: 500, textDecoration: 'none',
             transition: 'color 0.2s', letterSpacing: '0.01em',
             borderBottom: '2px solid transparent', paddingBottom: 2,
-          }}>Blog</Link>
+          }}>Blog</a>
         </div>
 
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }} className="pb-nav-ctas">
-          <Link to="/login" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}>
+          <a href="/login" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}>
             Iniciar sesión
-          </Link>
+          </a>
           <button onClick={onCta} style={{
             background: C.accent, color: C.white, border: 'none', borderRadius: 9,
             padding: '9px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
@@ -355,25 +386,25 @@ function Navbar({ onCta }) {
 
       {open && (
         <div style={{ background: C.inkD, padding: '1rem 1.5rem 1.5rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-          {navLinks.map(({ label, href }) => (
-            <a key={label} href={href} onClick={() => setOpen(false)} style={{
-              display: 'block', color: 'rgba(255,255,255,0.8)', fontSize: 15, padding: '10px 0',
+          {navLinks.map(({ id, label, href }) => (
+            <a key={label} href={href} aria-current={active === id ? 'page' : undefined} onClick={() => setOpen(false)} style={{
+              display: 'block', color: active === id ? C.accentL : 'rgba(255,255,255,0.8)', fontSize: 15, padding: '10px 0',
               textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.07)',
             }}>{label}</a>
           ))}
-          <Link to="/blog" onClick={() => setOpen(false)} style={{
+          <a href="/blog" onClick={() => setOpen(false)} style={{
             display: 'block', color: 'rgba(255,255,255,0.8)', fontSize: 15, padding: '10px 0',
             textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.07)',
-          }}>Blog</Link>
+          }}>Blog</a>
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button onClick={() => { setOpen(false); onCta(); }} style={{
               textAlign: 'center', padding: 12, borderRadius: 9,
               background: C.accent, color: C.white, border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer',
             }}>Solicitar demo →</button>
-            <Link to="/login" onClick={() => setOpen(false)} style={{
+            <a href="/login" onClick={() => setOpen(false)} style={{
               textAlign: 'center', padding: 10, borderRadius: 9,
               border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: 14,
-            }}>Iniciar sesión</Link>
+            }}>Iniciar sesión</a>
           </div>
         </div>
       )}
@@ -392,9 +423,6 @@ function Navbar({ onCta }) {
    HERO — split layout
 ───────────────────────────────────────── */
 function Hero({ onCta }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setTimeout(() => setMounted(true), 80); }, []);
-
   return (
     <section id="inicio" style={{
       minHeight: '100vh',
@@ -417,12 +445,12 @@ function Hero({ onCta }) {
             display: 'inline-flex', alignItems: 'center', gap: 8,
             background: 'rgba(207,58,11,0.12)', border: '1px solid rgba(207,58,11,0.3)',
             borderRadius: 100, padding: '6px 14px', marginBottom: 28,
-            opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0)' : 'translateY(8px)',
-            transition: 'opacity 0.5s, transform 0.5s',
+            '--pb-dy': '8px',
+            animation: 'pbRise 0.5s both',
           }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.accentL, animation: 'pbPulse 2s infinite' }} />
             <span style={{ fontSize: 12, color: C.accentL, fontWeight: 600, letterSpacing: '0.04em' }}>
-              Taller · Ventas · Nómina · NEXA IA
+              ERP en la nube · Facturación DIAN · NEXA IA
             </span>
           </div>
 
@@ -431,39 +459,39 @@ function Hero({ onCta }) {
             fontSize: 'clamp(2.5rem, 4.8vw, 3.6rem)',
             fontWeight: 700, color: C.white, lineHeight: 1.08,
             letterSpacing: '-0.02em', marginBottom: 24,
-            opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0)' : 'translateY(16px)',
-            transition: 'opacity 0.55s 0.1s, transform 0.55s 0.1s',
+            '--pb-dy': '16px',
+            animation: 'pbRise 0.55s 0.1s both',
           }}>
-            El sistema operativo<br />
-            de tu taller <span style={{ color: C.accentL }}>— y de tu negocio.</span>
+            El ERP para talleres<br />
+            <span style={{ color: C.accentL }}>y negocios en Colombia.</span>
           </h1>
 
           <p style={{
             fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: 600,
             letterSpacing: '0.02em', marginBottom: 18, marginTop: -8,
             fontFamily: "'Inter', sans-serif", textTransform: 'uppercase',
-            opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0)' : 'translateY(10px)',
-            transition: 'opacity 0.55s 0.15s, transform 0.55s 0.15s',
+            '--pb-dy': '10px',
+            animation: 'pbRise 0.55s 0.15s both',
           }}>
-            Software de gestión para talleres automotrices y de motos
+            Software ERP para talleres automotrices, de motos y comercio
           </p>
 
           <p style={{
             fontSize: 'clamp(1rem, 2vw, 1.12rem)', color: 'rgba(255,255,255,0.62)',
             lineHeight: 1.7, maxWidth: 480, marginBottom: 36,
             fontFamily: "'Inter', sans-serif",
-            opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0)' : 'translateY(12px)',
-            transition: 'opacity 0.55s 0.2s, transform 0.55s 0.2s',
+            '--pb-dy': '12px',
+            animation: 'pbRise 0.55s 0.2s both',
           }}>
-            Pitbox controla el taller de principio a fin, y conecta ventas, facturación
-            DIAN, tesorería y contabilidad en un mismo lugar — con <b style={{ color: 'rgba(255,255,255,0.85)' }}>NEXA</b>, tu
+            Pitbox es el ERP en la nube que controla el taller de principio a fin y conecta
+            ventas, facturación electrónica DIAN, inventario, nómina y contabilidad en un mismo lugar — con <b style={{ color: 'rgba(255,255,255,0.85)' }}>NEXA</b>, tu
             asistente de IA, proponiendo cada registro contable listo para aprobar.
           </p>
 
           <div style={{
             display: 'flex', gap: 12, flexWrap: 'wrap',
-            opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0)' : 'translateY(12px)',
-            transition: 'opacity 0.55s 0.3s, transform 0.55s 0.3s',
+            '--pb-dy': '12px',
+            animation: 'pbRise 0.55s 0.3s both',
           }}>
             <button onClick={onCta} style={{
               background: C.accent, color: C.white, border: 'none', borderRadius: 11,
@@ -478,7 +506,7 @@ function Hero({ onCta }) {
             >
               Solicitar demo <Ico d={icons.arrow} size={16} color="#fff" />
             </button>
-            <a href="#producto" style={{
+            <a href="/funcionalidades" style={{
               display: 'flex', alignItems: 'center', gap: 8,
               color: 'rgba(255,255,255,0.72)', textDecoration: 'none',
               fontSize: 15, fontWeight: 500, padding: '14px 8px',
@@ -489,7 +517,7 @@ function Hero({ onCta }) {
 
           <div style={{
             marginTop: 44, display: 'flex', gap: 28, flexWrap: 'wrap',
-            opacity: mounted ? 1 : 0, transition: 'opacity 0.55s 0.45s',
+            '--pb-dy': '0px', animation: 'pbRise 0.55s 0.45s both',
           }}>
             {[
               { label: 'Del ingreso del vehículo a la entrega', sub: 'Taller' },
@@ -505,8 +533,8 @@ function Hero({ onCta }) {
         </div>
 
         <div style={{
-          opacity: mounted ? 1 : 0, transform: mounted ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.98)',
-          transition: 'opacity 0.7s 0.2s, transform 0.7s 0.2s',
+          '--pb-dy': '20px', '--pb-s': '0.98',
+          animation: 'pbRise 0.7s 0.2s both',
         }}>
           <div style={{
             border: '1px solid rgba(255,255,255,0.1)', borderRadius: 18,
@@ -1216,14 +1244,15 @@ function Sectors() {
             <p style={{ color: C.gray500, fontSize: 15, lineHeight: 1.7, marginBottom: 28, opacity: visible ? 1 : 0, transition: 'opacity 0.5s 0.1s' }}>
               Cada negocio tiene su propio ritmo. Pitbox se adapta desde un solo punto de venta hasta una red de bodegas y sedes.
             </p>
-            <button onClick={() => document.getElementById('modulos')?.scrollIntoView({ behavior: 'smooth' })} style={{
+            <a href="/funcionalidades#modulos" style={{
+              display: 'inline-block', textDecoration: 'none',
               background: C.ink, color: 'white', border: 'none', borderRadius: 10,
               padding: '12px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
               fontFamily: "'Space Grotesk', sans-serif",
               opacity: visible ? 1 : 0, transition: 'opacity 0.5s 0.2s',
             }}>
               Ver todos los módulos →
-            </button>
+            </a>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 16 }}>
@@ -1361,13 +1390,14 @@ function ContactBanner({ onCta }) {
   );
 }
 
-function Footer({ onCta }) {
+function Footer({ onCta, pageId }) {
   return (
-    <footer id="contacto" style={{
+    <footer style={{
       background: C.inkD, borderTop: '1px solid rgba(255,255,255,0.06)',
       padding: 'clamp(2.5rem,5vw,4rem) clamp(1.5rem,5vw,4rem) 2rem',
     }}>
-      <ContactBanner onCta={onCta} />
+      {/* En /contacto el bloque de contacto ya es el contenido de la página. */}
+      {!['contacto', 'registro'].includes(pageId) && <ContactBanner onCta={onCta} />}
       <div style={{ maxWidth: 1240, margin: '0 auto' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem 6rem', marginBottom: 40 }}>
           <div style={{ flex: '1 1 260px' }}>
@@ -1376,7 +1406,7 @@ function Footer({ onCta }) {
               <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700, color: C.white }}>Pitbox</span>
             </div>
             <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7, maxWidth: 280 }}>
-              Plataforma de taller, ventas, facturación electrónica, nómina electrónica, CRM, tesorería y contabilidad para negocios colombianos, con NEXA como asistente de IA. Desarrollado por ESC DataCore.
+              ERP en la nube para talleres y negocios colombianos: taller, ventas, facturación electrónica, inventario, nómina electrónica, CRM, tesorería y contabilidad, con NEXA como asistente de IA. Desarrollado por ESC DataCore.
             </p>
             <button onClick={copyEmail} title="Copiar correo" style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -1401,15 +1431,16 @@ function Footer({ onCta }) {
           </div>
           {[
             { title: 'Producto', links: [
-              { label: 'Taller', href: '#taller' },
-              { label: 'NEXA · IA', href: '#nexa' },
-              { label: 'Módulos', href: '#modulos' },
-              { label: 'Sectores', href: '#sectores' },
+              { label: 'Software para talleres', href: '/software-para-talleres' },
+              { label: 'Funcionalidades', href: '/funcionalidades' },
+              { label: 'Módulos', href: '/funcionalidades#modulos' },
+              { label: 'NEXA · IA', href: '/nexa-ia' },
+              { label: 'Demo', href: '/demo' },
             ] },
             { title: 'Empresa', links: [
-              { label: 'Acerca de', href: '#producto' },
+              { label: 'Sectores', href: '/sectores' },
               { label: 'Blog', to: '/blog' },
-              { label: 'Contacto', href: '#contacto' },
+              { label: 'Contacto', href: '/contacto' },
               { label: 'Iniciar sesión', to: '/login' },
             ] },
           ].map(({ title, links }) => (
@@ -1421,7 +1452,7 @@ function Footer({ onCta }) {
                   const hoverIn  = e => e.currentTarget.style.color = C.white;
                   const hoverOut = e => e.currentTarget.style.color = 'rgba(255,255,255,0.5)';
                   return to ? (
-                    <Link key={label} to={to} style={linkStyle} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>{label}</Link>
+                    <a key={label} href={to} style={linkStyle} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>{label}</a>
                   ) : (
                     <a key={label} href={href} style={linkStyle} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>{label}</a>
                   );
@@ -1443,7 +1474,7 @@ function Footer({ onCta }) {
 
 /* ─────────────────────────────────────────
    MODAL DE CONTACTO
-   Flujo: llena datos → navega a /registro con prefill
+   Flujo: llena datos → POST /public/demo-request (CRM + correo)
 ───────────────────────────────────────── */
 const MODAL_INPUT_BASE = {
   width: '100%', padding: '11px 14px', borderRadius: 8,
@@ -1478,11 +1509,18 @@ function validateNIT(nit) {
   return (rem > 1 ? 11 - rem : rem) === dv;
 }
 
-function OnboardingModal({ onClose, interest }) {
+/* Formulario de solicitud de demo: lo usan el modal y la página /registro. */
+function DemoRequestForm({ interest, pageId }) {
   const [form, setForm] = useState({
-    nombre: '', cargo: '', negocio: '', nit: '', email: '', telefono: '',
+    nombre: '', cargo: '', negocio: '', nit: '', email: '', telefono: '', website: '',
   });
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState({});
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const startedAt = useRef(0);
+  useEffect(() => { startedAt.current = Date.now(); }, []);
 
   function setField(key) {
     return e => {
@@ -1500,6 +1538,7 @@ function OnboardingModal({ onClose, interest }) {
                                errs.email   = 'Correo inválido';
     if (form.nit && !validateNIT(form.nit))
                                errs.nit     = 'NIT inválido — verifique el dígito de verificación';
+    if (!consent)              errs.consent = 'Necesitamos tu autorización para contactarte';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -1507,27 +1546,136 @@ function OnboardingModal({ onClose, interest }) {
   const focusAccent = e => { e.target.style.borderColor = C.accent; };
   const blurBase    = e => { e.target.style.borderColor = C.gray200; };
 
-  const linkRef = useRef(null);
-
-  function handleContinue() {
-    if (!validate()) return;
-    linkRef.current?.click();
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setServerError('');
+    if (!validate() || sending) return;
+    setSending(true);
+    try {
+      const res = await fetch(`${API_URL}/public/demo-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...form,
+          consent: true,
+          elapsed_ms: Date.now() - startedAt.current,
+          // Qué recorrido del demo vio el visitante (vacío si abrió el formulario desde otro botón)
+          modulo_interes: interest?.module || '',
+          recorrido_visto: interest?.title || '',
+          pagina: typeof window !== 'undefined' ? window.location.pathname : '',
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'No pudimos enviar tu solicitud');
+      track('generate_lead', { form: 'solicitar_demo', page: pageId, tour: interest?.tourId || undefined });
+      setSent(true);
+    } catch (err) {
+      setServerError(err.message === 'Failed to fetch'
+        ? `No pudimos conectarnos. Intenta de nuevo o escríbenos a ${CONTACT_EMAIL}`
+        : err.message);
+    } finally {
+      setSending(false);
+    }
   }
 
-  const prefill = {
-    nombre:   form.nombre,
-    cargo:    form.cargo,
-    negocio:  form.negocio,
-    nit:      form.nit,
-    email:    form.email,
-    telefono: form.telefono,
-    // Qué recorrido del demo vio el visitante (null si abrió el formulario desde otro botón)
-    moduloInteres:  interest?.module || '',
-    recorridoVisto: interest?.title || '',
-  };
+  if (sent) {
+    return (
+      <div role="status" style={{ textAlign: 'center', padding: '12px 0 4px' }}>
+        <div style={{ width: 56, height: 56, borderRadius: '50%', margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Ico d={icons.check} size={26} color={C.signal} strokeWidth={2.4} />
+        </div>
+        <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, color: C.gray900, marginBottom: 8 }}>
+          ¡Recibimos tu solicitud!
+        </h3>
+        <p style={{ fontSize: 14, color: C.gray500, lineHeight: 1.65, maxWidth: 380, margin: '0 auto' }}>
+          Te escribiremos a <b style={{ color: C.gray700 }}>{form.email}</b> para agendar la demo de Pitbox con los datos de <b style={{ color: C.gray700 }}>{form.negocio}</b>.
+        </p>
+      </div>
+    );
+  }
 
   return (
+    <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Campo trampa para bots: invisible para personas. */}
+      <input name="website" value={form.website} onChange={setField('website')} tabIndex={-1} autoComplete="off" aria-hidden="true"
+        style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 14 }}>
+        <ModalField label="Nombre completo" required error={errors.nombre}>
+          <input name="nombre" autoComplete="name" value={form.nombre} onChange={setField('nombre')} placeholder="Carlos Ramírez"
+            style={{ ...MODAL_INPUT_BASE, borderColor: errors.nombre ? C.caution : C.gray200 }} onFocus={focusAccent} onBlur={blurBase} />
+        </ModalField>
+        <ModalField label="Cargo">
+          <input name="cargo" autoComplete="organization-title" value={form.cargo} onChange={setField('cargo')} placeholder="Administrador"
+            style={MODAL_INPUT_BASE} onFocus={focusAccent} onBlur={blurBase} />
+        </ModalField>
+      </div>
+
+      <ModalField label="Nombre del negocio" required error={errors.negocio}>
+        <input name="negocio" autoComplete="organization" value={form.negocio} onChange={setField('negocio')} placeholder="Taller El Motor S.A.S."
+          style={{ ...MODAL_INPUT_BASE, borderColor: errors.negocio ? C.caution : C.gray200 }} onFocus={focusAccent} onBlur={blurBase} />
+      </ModalField>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 14 }}>
+        <ModalField label="NIT" error={errors.nit}>
+          <input name="nit" value={form.nit} onChange={setField('nit')} placeholder="900123456-7" maxLength={15}
+            style={{ ...MODAL_INPUT_BASE, borderColor: errors.nit ? C.caution : C.gray200 }} onFocus={focusAccent} onBlur={blurBase} />
+        </ModalField>
+        <ModalField label="Teléfono / WhatsApp">
+          <input name="telefono" type="tel" autoComplete="tel" value={form.telefono} onChange={setField('telefono')} placeholder="3001234567"
+            style={MODAL_INPUT_BASE} onFocus={focusAccent} onBlur={blurBase} />
+        </ModalField>
+      </div>
+
+      <ModalField label="Correo" required error={errors.email}>
+        <input name="email" type="email" autoComplete="email" value={form.email} onChange={setField('email')} placeholder="correo@tunegocio.com"
+          style={{ ...MODAL_INPUT_BASE, borderColor: errors.email ? C.caution : C.gray200 }} onFocus={focusAccent} onBlur={blurBase} />
+      </ModalField>
+
+      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 12.5, color: C.gray500, lineHeight: 1.5, cursor: 'pointer' }}>
+        <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors(er => ({ ...er, consent: '' })); }}
+          style={{ marginTop: 2, width: 16, height: 16, accentColor: C.accent, flexShrink: 0 }} />
+        <span>
+          Autorizo a ESC DataCore a tratar mis datos para contactarme y mostrarme Pitbox, conforme a la Ley 1581 de 2012.
+          {errors.consent && <span style={{ display: 'block', color: C.caution, marginTop: 2 }}>{errors.consent}</span>}
+        </span>
+      </label>
+
+      {serverError && (
+        <p role="alert" style={{ margin: 0, fontSize: 13, color: C.caution, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 8, padding: '9px 12px' }}>
+          {serverError}
+        </p>
+      )}
+
+      <button type="submit" disabled={sending}
+        style={{
+          background: C.accent, color: C.white,
+          border: 'none', borderRadius: 10,
+          padding: '13px 0', fontSize: 15, fontWeight: 600,
+          cursor: sending ? 'wait' : 'pointer', opacity: sending ? 0.75 : 1, width: '100%', marginTop: 4,
+          fontFamily: "'Space Grotesk', sans-serif",
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          boxShadow: '0 4px 16px rgba(207,58,11,0.3)',
+          transition: 'transform 0.15s, box-shadow 0.15s',
+        }}
+        onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(207,58,11,0.4)'; }}
+        onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(207,58,11,0.3)'; }}
+      >
+        {sending ? 'Enviando…' : <>Solicitar demo <Ico d={icons.arrow} size={16} color="#fff" /></>}
+      </button>
+
+      <p style={{ textAlign: 'center', fontSize: 12, color: C.gray400, marginTop: 2 }}>
+        ¿Ya tienes cuenta?{' '}
+        <a href="/login" style={{ color: C.accent, fontWeight: 600, textDecoration: 'none' }}>Iniciar sesión</a>
+      </p>
+    </form>
+  );
+}
+
+function OnboardingModal({ onClose, interest, pageId }) {
+  return (
     <div
+      role="dialog" aria-modal="true" aria-labelledby="pb-modal-title"
       style={{
         position: 'fixed', inset: 0, zIndex: 200,
         background: 'rgba(11,12,16,0.88)', backdropFilter: 'blur(6px)',
@@ -1536,6 +1684,7 @@ function OnboardingModal({ onClose, interest }) {
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       <div style={{
+        position: 'relative',
         background: C.white, borderRadius: 20,
         padding: 'clamp(1.5rem,4vw,2.5rem)',
         width: '100%', maxWidth: 500, maxHeight: '92vh', overflowY: 'auto',
@@ -1548,12 +1697,12 @@ function OnboardingModal({ onClose, interest }) {
               Pitbox
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
+          <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
             <Ico d={icons.close} size={20} color={C.gray400} />
           </button>
         </div>
 
-        <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.gray900, marginBottom: 4 }}>
+        <h3 id="pb-modal-title" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.gray900, marginBottom: 4 }}>
           Solicita tu demo
         </h3>
         <p style={{ fontSize: 13, color: C.gray500, marginBottom: 24, lineHeight: 1.6 }}>
@@ -1570,114 +1719,45 @@ function OnboardingModal({ onClose, interest }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            <ModalField label="Nombre completo" required error={errors.nombre}>
-              <input
-                value={form.nombre}
-                onChange={setField('nombre')}
-                placeholder="Carlos Ramírez"
-                style={{ ...MODAL_INPUT_BASE, borderColor: errors.nombre ? C.caution : C.gray200 }}
-                onFocus={focusAccent}
-                onBlur={blurBase}
-              />
-            </ModalField>
-            <ModalField label="Cargo">
-              <input
-                value={form.cargo}
-                onChange={setField('cargo')}
-                placeholder="Administrador"
-                style={MODAL_INPUT_BASE}
-                onFocus={focusAccent}
-                onBlur={blurBase}
-              />
-            </ModalField>
-          </div>
-
-          <ModalField label="Nombre del negocio" required error={errors.negocio}>
-            <input
-              value={form.negocio}
-              onChange={setField('negocio')}
-              placeholder="Taller El Motor S.A.S."
-              style={{ ...MODAL_INPUT_BASE, borderColor: errors.negocio ? C.caution : C.gray200 }}
-              onFocus={focusAccent}
-              onBlur={blurBase}
-            />
-          </ModalField>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            <ModalField label="NIT" error={errors.nit}>
-              <input
-                value={form.nit}
-                onChange={setField('nit')}
-                placeholder="900123456-7"
-                style={{ ...MODAL_INPUT_BASE, borderColor: errors.nit ? C.caution : C.gray200 }}
-                onFocus={focusAccent}
-                onBlur={blurBase}
-                maxLength={15}
-              />
-            </ModalField>
-            <ModalField label="Teléfono / WhatsApp">
-              <input
-                value={form.telefono}
-                onChange={setField('telefono')}
-                placeholder="3001234567"
-                style={MODAL_INPUT_BASE}
-                onFocus={focusAccent}
-                onBlur={blurBase}
-              />
-            </ModalField>
-          </div>
-
-          <ModalField label="Correo" required error={errors.email}>
-            <input
-              type="email"
-              value={form.email}
-              onChange={setField('email')}
-              placeholder="correo@tunegocio.com"
-              style={{ ...MODAL_INPUT_BASE, borderColor: errors.email ? C.caution : C.gray200 }}
-              onFocus={focusAccent}
-              onBlur={blurBase}
-            />
-          </ModalField>
-
-          <button
-            onClick={handleContinue}
-            style={{
-              background: C.accent, color: C.white,
-              border: 'none', borderRadius: 10,
-              padding: '13px 0', fontSize: 15, fontWeight: 600,
-              cursor: 'pointer', width: '100%', marginTop: 4,
-              fontFamily: "'Space Grotesk', sans-serif",
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              boxShadow: '0 4px 16px rgba(207,58,11,0.3)',
-              transition: 'transform 0.15s, box-shadow 0.15s',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(207,58,11,0.4)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(207,58,11,0.3)'; }}
-          >
-            Continuar <Ico d={icons.arrow} size={16} color="#fff" />
-          </button>
-
-          <Link
-            ref={linkRef}
-            to="/registro"
-            state={{ prefill }}
-            onClick={onClose}
-            style={{ display: 'none' }}
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-
-          <p style={{ textAlign: 'center', fontSize: 12, color: C.gray400, marginTop: 2 }}>
-            ¿Ya tienes cuenta?{' '}
-            <Link to="/login" onClick={onClose} style={{ color: C.accent, fontWeight: 600, textDecoration: 'none' }}>
-              Iniciar sesión
-            </Link>
-          </p>
-        </div>
+        <DemoRequestForm interest={interest} pageId={pageId} />
       </div>
     </div>
+  );
+}
+
+/* Página /registro: el mismo formulario, sin modal (enlaces del blog, anuncios). */
+function RegistroBody() {
+  return (
+    <section style={{ background: C.gray50, padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,5vw,4rem)' }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 'clamp(2rem,5vw,4rem)', alignItems: 'start' }}>
+        <div style={{ position: 'relative', background: C.white, border: `1px solid ${C.gray200}`, borderRadius: 20, padding: 'clamp(1.5rem,4vw,2.5rem)', boxShadow: '0 20px 50px rgba(0,0,0,0.06)' }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, color: C.gray900, marginBottom: 6 }}>Tus datos</h2>
+          <p style={{ fontSize: 13.5, color: C.gray500, marginBottom: 22, lineHeight: 1.6 }}>Te contactamos para agendar la demo en el horario que te sirva.</p>
+          <DemoRequestForm pageId="registro" />
+        </div>
+        <div>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(1.3rem,2.6vw,1.6rem)', fontWeight: 700, color: C.gray900, marginBottom: 18 }}>
+            Qué vas a ver en la demo
+          </h2>
+          {[
+            ['Tu operación de punta a punta', 'De la orden de trabajo o la venta a la factura electrónica DIAN, el inventario y el asiento contable.'],
+            ['Con tus propios datos', 'Te mostramos cómo quedarían tus productos, clientes y sedes en Pitbox.'],
+            ['NEXA trabajando', 'Cómo el asistente de IA propone gastos, pagos y asientos para que tú solo apruebes.'],
+            ['Activación en menos de 24 horas', 'Sin instalaciones: funciona en la nube, desde el computador o el celular.'],
+          ].map(([title, desc]) => (
+            <div key={title} style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
+              <div style={{ flexShrink: 0, width: 24, height: 24, borderRadius: '50%', background: 'rgba(207,58,11,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                <Ico d={icons.check} size={12} color={C.accent} strokeWidth={2.6} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: C.gray900, marginBottom: 3 }}>{title}</h3>
+                <p style={{ fontSize: 13.5, color: C.gray500, lineHeight: 1.6 }}>{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1685,11 +1765,18 @@ function OnboardingModal({ onClose, interest }) {
    ESTILOS GLOBALES
 ───────────────────────────────────────── */
 const GLOBAL_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
   @keyframes pbPulse {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.4; }
+  }
+  .pb-explore-card { transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
+  .pb-explore-card:hover { border-color: rgba(207,58,11,0.45) !important; transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+  @keyframes pbRise {
+    from { opacity: 0; transform: translateY(var(--pb-dy, 12px)) scale(var(--pb-s, 1)); }
+    to   { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [style*="pbRise"] { animation: none !important; }
   }
   @keyframes pbModalIn {
     from { opacity: 0; transform: scale(0.97) translateY(8px); }
@@ -1705,40 +1792,220 @@ const GLOBAL_CSS = `
 `;
 
 /* ─────────────────────────────────────────
+   DEMO — su código (~5k líneas de mocks) se descarga solo al acercarse
+───────────────────────────────────────── */
+function DemoSlot({ onCta }) {
+  const [ref, near] = useNearViewport('600px');
+  const placeholder = <section id="demo" style={{ minHeight: 560, background: C.inkD }} />;
+  return (
+    <div ref={ref}>
+      {near ? <Suspense fallback={placeholder}><DemoSection onCta={onCta} /></Suspense> : placeholder}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────
    PÁGINA PRINCIPAL
 ───────────────────────────────────────── */
-export default function LandingPage() {
+/* ─────────────────────────────────────────
+   ENCABEZADO DE PÁGINA INTERIOR — el <h1> de cada página (SEO)
+───────────────────────────────────────── */
+function PageHeader({ page, onCta }) {
+  return (
+    <header style={{
+      background: `radial-gradient(ellipse 70% 80% at 70% 30%, rgba(207,58,11,0.12) 0%, transparent 70%), linear-gradient(165deg, ${C.inkD} 0%, #121317 60%, #15171D 100%)`,
+      padding: 'calc(68px + clamp(2.5rem,6vw,4.5rem)) clamp(1.5rem,5vw,4rem) clamp(2.5rem,6vw,4.5rem)',
+      borderBottom: '1px solid rgba(255,255,255,0.06)',
+    }}>
+      <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+        <nav aria-label="Ruta de navegación" style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 18, '--pb-dy': '6px', animation: 'pbRise 0.45s both' }}>
+          <a href="/" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none' }}>Inicio</a>
+          <span aria-hidden="true" style={{ margin: '0 8px' }}>›</span>
+          <span aria-current="page">{page.crumb || page.nav}</span>
+        </nav>
+        <div style={{ display: 'inline-block', background: 'rgba(207,58,11,0.12)', border: '1px solid rgba(207,58,11,0.3)', borderRadius: 100, padding: '6px 14px', marginBottom: 18, '--pb-dy': '8px', animation: 'pbRise 0.5s 0.05s both' }}>
+          <span style={{ fontSize: 12, color: C.accentL, fontWeight: 700, letterSpacing: '0.05em' }}>{page.eyebrow}</span>
+        </div>
+        <h1 style={{
+          fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(2rem,4.4vw,3.1rem)', fontWeight: 700,
+          color: C.white, letterSpacing: '-0.02em', lineHeight: 1.12, maxWidth: 860, marginBottom: 18,
+          '--pb-dy': '14px', animation: 'pbRise 0.55s 0.1s both',
+        }}>
+          {page.h1}
+        </h1>
+        <p style={{ color: 'rgba(255,255,255,0.62)', fontSize: 'clamp(1rem,2vw,1.12rem)', lineHeight: 1.7, maxWidth: 680, marginBottom: 28, '--pb-dy': '12px', animation: 'pbRise 0.55s 0.18s both' }}>
+          {page.lead}
+        </p>
+        {page.id !== 'registro' && (
+          <button onClick={onCta} style={{
+            background: C.accent, color: C.white, border: 'none', borderRadius: 11,
+            padding: '13px 28px', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+            fontFamily: "'Space Grotesk', sans-serif", display: 'inline-flex', alignItems: 'center', gap: 8,
+            boxShadow: '0 8px 30px rgba(207,58,11,0.32)',
+          }}>
+            Solicitar demo <Ico d={icons.arrow} size={16} color="#fff" />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+/* ─────────────────────────────────────────
+   INICIO — accesos a cada página (enlazado interno)
+───────────────────────────────────────── */
+const EXPLORE = [
+  { id: 'taller', icon: icons.wrench, text: 'Órdenes de trabajo, técnicos, comisiones, consulta RUNT y seguimiento para tu cliente.' },
+  { id: 'funcionalidades', icon: icons.invoice, text: 'Facturación electrónica DIAN, inventario, tesorería, nómina, CRM y contabilidad conectados.' },
+  { id: 'nexa', icon: icons.sparkle, text: 'Tu asistente de IA propone gastos, pagos y asientos; tú apruebas cada uno.' },
+  { id: 'demo', icon: icons.chart, text: 'Recorridos guiados por módulo para ver Pitbox funcionando sin registrarte.' },
+  { id: 'sectores', icon: icons.building, text: 'Talleres, repuestos, distribuidoras, comercio, concesionarios y ensambladoras.' },
+];
+
+function ExploreGrid() {
+  return (
+    <section aria-labelledby="pb-explora" style={{ background: C.gray50, padding: 'clamp(4rem,8vw,6rem) clamp(1.5rem,5vw,4rem)' }}>
+      <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+        <h2 id="pb-explora" style={{
+          fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(1.8rem,4vw,2.4rem)', fontWeight: 700,
+          color: C.gray900, letterSpacing: '-0.02em', textAlign: 'center', marginBottom: 12,
+        }}>
+          Del taller a los estados financieros
+        </h2>
+        <p style={{ color: C.gray500, fontSize: 'clamp(1rem,2vw,1.1rem)', textAlign: 'center', maxWidth: 600, margin: '0 auto 44px' }}>
+          Sin instalaciones complejas ni sistemas sueltos entre sí. Actívalo en menos de 24 horas.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 18 }}>
+          {EXPLORE.map(({ id, icon, text }) => {
+            const p = pageById(id);
+            return (
+              <a key={id} href={p.path} className="pb-explore-card" style={{
+                display: 'flex', flexDirection: 'column', gap: 10, textDecoration: 'none',
+                background: C.white, border: `1px solid ${C.gray200}`, borderRadius: 16, padding: '24px 22px',
+              }}>
+                <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(207,58,11,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ico d={icon} size={19} color={C.accent} strokeWidth={1.7} />
+                </div>
+                <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 17, fontWeight: 700, color: C.gray900 }}>{p.nav}</h3>
+                <p style={{ fontSize: 13.5, color: C.gray500, lineHeight: 1.6, flex: 1 }}>{text}</p>
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: C.accent }}>Ver más →</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────────────────────────
+   PÁGINAS — qué secciones lleva cada una (ids de src/landing/pages.js)
+───────────────────────────────────────── */
+function ContactPageBody({ onCta }) {
+  return (
+    <section style={{ background: C.inkD, padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,5vw,4rem) 0' }}>
+      <ContactBanner onCta={onCta} />
+    </section>
+  );
+}
+
+/* Recorridos de la demo en texto: el reproductor (DemoSection) se descarga al
+   acercarse, así que sin esto el HTML estático de /demo no diría qué muestra.
+   Mismo orden y textos que src/pages/landing/demo/tours (title / summary). */
+const DEMO_TOURS = [
+  { group: 'Lo que vive tu cliente', items: [
+    ['Agenda de citas con aviso por WhatsApp', 'Agendas la cita y tu cliente recibe la confirmación y el recordatorio en su WhatsApp, sin llamadas ni olvidos.'],
+    ['Cotización aprobada desde el celular', 'Cotizas, tu cliente aprueba desde su celular y tú la conviertes en orden de trabajo, sin llamadas ni papeles.'],
+    ['Seguimiento público de la orden', 'Tu cliente sigue su vehículo desde el celular, aprueba repuestos adicionales y se entera cuando está listo, sin llamar al taller.'],
+  ] },
+  { group: 'Cómo manejas tu negocio', items: [
+    ['Registrar un vehículo con el RUNT', 'Un vehículo completo, con SOAT y tecnomecánica, registrado sin digitar nada.'],
+    ['Crear una orden de trabajo', 'Una orden de trabajo completa, con técnico y seguimiento para tu cliente, en menos de un minuto.'],
+    ['Facturar electrónicamente y enviar', 'De la venta a la factura aceptada por la DIAN y en el WhatsApp de tu cliente, sin salir de Pitbox.'],
+    ['Pedidos a proveedor', 'Anota lo que falta durante el día, envía el pedido en PDF con tu logo y, cuando llegue, conviértelo en compra.'],
+    ['Importar factura de proveedor', 'Sube el ZIP de la factura electrónica de tu proveedor y Pitbox arma la compra: proveedor, ítems, productos y totales.'],
+  ] },
+];
+
+function DemoTourList() {
+  return (
+    <section aria-labelledby="pb-recorridos" style={{ background: C.gray50, padding: 'clamp(3.5rem,7vw,5.5rem) clamp(1.5rem,5vw,4rem)' }}>
+      <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+        <h2 id="pb-recorridos" style={{
+          fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(1.6rem,3.4vw,2.2rem)', fontWeight: 700,
+          color: C.gray900, letterSpacing: '-0.02em', marginBottom: 32,
+        }}>
+          Recorridos de la demo
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 'clamp(1.5rem,4vw,3rem)' }}>
+          {DEMO_TOURS.map(({ group, items }) => (
+            <div key={group}>
+              <h3 style={{ fontSize: 12, fontWeight: 700, color: C.accent, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 14 }}>{group}</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {items.map(([title, summary]) => (
+                  <div key={title} style={{ background: C.white, border: `1px solid ${C.gray200}`, borderRadius: 14, padding: '16px 18px' }}>
+                    <h4 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 15, fontWeight: 700, color: C.gray900, marginBottom: 6 }}>{title}</h4>
+                    <p style={{ fontSize: 13.5, color: C.gray500, lineHeight: 1.6 }}>{summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const PAGE_SECTIONS = {
+  home: ({ cta }) => (<>
+    <Hero onCta={cta} />
+    <StatsBar />
+    <ExploreGrid />
+    <ComplianceStrip />
+  </>),
+  taller: ({ cta }) => (<>
+    <TallerSpotlight onCta={cta} />
+    <ComplianceStrip />
+  </>),
+  funcionalidades: () => (<>
+    <ProductSection />
+    <ModulesSection />
+    <ComplianceStrip />
+  </>),
+  nexa: ({ cta }) => <NexaBanner onCta={cta} />,
+  demo: ({ fromTour }) => (<>
+    <DemoSlot onCta={fromTour} />
+    <DemoTourList />
+  </>),
+  sectores: () => (<>
+    <Sectors />
+    <ComplianceStrip />
+  </>),
+  contacto: ({ cta }) => <ContactPageBody onCta={cta} />,
+  registro: () => <RegistroBody />,
+};
+
+export default function LandingPage({ page: pageId = 'home' }) {
+  const page = pageById(pageId);
   const [showModal, setShowModal] = useState(false);
   const [interest, setInterest] = useState(null); // recorrido del demo que vio el visitante
 
-  const openModal = () => { setInterest(null); setShowModal(true); };
-  const openFromTour = (tour) => { setInterest(tour); setShowModal(true); };
-
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = GLOBAL_CSS;
-    style.id = 'pitbox-landing-styles';
-    if (!document.getElementById('pitbox-landing-styles')) document.head.appendChild(style);
-    return () => { const el = document.getElementById('pitbox-landing-styles'); if (el) el.remove(); };
-  }, []);
+  const openModal = () => { track('cta_solicitar_demo', { page: page.id }); setInterest(null); setShowModal(true); };
+  const openFromTour = (tour) => { track('cta_solicitar_demo', { page: page.id, tour: tour?.tourId }); setInterest(tour); setShowModal(true); };
+  const Sections = PAGE_SECTIONS[page.id] || PAGE_SECTIONS.home;
 
   return (
     <div style={{ margin: 0, padding: 0, overflowX: 'hidden', fontFamily: "'Inter', sans-serif" }}>
-      <Navbar onCta={openModal} />
-      <Hero onCta={openModal} />
-      <StatsBar />
-      <TallerSpotlight onCta={openModal} />
-      <ProductSection />
-      <NexaBanner onCta={openModal} />
-      <Suspense fallback={<section id="demo" style={{ minHeight: 560, background: C.inkD }} />}>
-        <DemoSection onCta={openFromTour} />
-      </Suspense>
-      <ModulesSection />
-      <ComplianceStrip />
-      <Sectors />
-      <FinalCta onCta={openModal} />
-      <Footer onCta={openModal} />
-      {showModal && <OnboardingModal interest={interest} onClose={() => setShowModal(false)} />}
+      <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
+      <Navbar onCta={openModal} pageId={page.id} />
+      <main>
+        {page.id !== 'home' && <PageHeader page={page} onCta={openModal} />}
+        <Sections cta={openModal} fromTour={openFromTour} />
+        {!['contacto', 'registro'].includes(page.id) && <FinalCta onCta={openModal} />}
+      </main>
+      <Footer onCta={openModal} pageId={page.id} />
+      {showModal && <OnboardingModal interest={interest} pageId={page.id} onClose={() => setShowModal(false)} />}
     </div>
   );
 }

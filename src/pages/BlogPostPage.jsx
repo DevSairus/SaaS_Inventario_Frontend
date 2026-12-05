@@ -74,15 +74,15 @@ const BlogPostPage = () => {
       `}</style>
 
       <header style={{ background: C.ink, padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Link to="/bienvenida" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.white, textDecoration: 'none' }}>
+        <a href="/" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.white, textDecoration: 'none' }}>
           Pitbox
-        </Link>
-        <Link to="/registro" style={{
+        </a>
+        <a href="/registro" style={{
           fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 600, color: C.white,
           background: C.accent, padding: '10px 18px', borderRadius: 8, textDecoration: 'none',
         }}>
           Solicitar demo →
-        </Link>
+        </a>
       </header>
 
       <main style={{ maxWidth: 760, margin: '0 auto', padding: '48px 24px' }}>
@@ -117,12 +117,12 @@ const BlogPostPage = () => {
               <p style={{ color: C.white, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18, marginBottom: 12 }}>
                 ¿Quieres ver Pitbox funcionando en tu taller?
               </p>
-              <Link to="/registro" style={{
+              <a href="/registro" style={{
                 display: 'inline-block', fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 600, color: C.white,
                 background: C.accent, padding: '12px 24px', borderRadius: 8, textDecoration: 'none',
               }}>
                 Solicitar demo →
-              </Link>
+              </a>
             </div>
 
             {related.length > 0 && (

@@ -38,15 +38,15 @@ const BlogListPage = () => {
       <style>{FONT_IMPORT_STYLE}</style>
 
       <header style={{ background: C.ink, padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Link to="/bienvenida" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.white, textDecoration: 'none' }}>
+        <a href="/" style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 19, fontWeight: 700, color: C.white, textDecoration: 'none' }}>
           Pitbox
-        </Link>
-        <Link to="/registro" style={{
+        </a>
+        <a href="/registro" style={{
           fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 600, color: C.white,
           background: C.accent, padding: '10px 18px', borderRadius: 8, textDecoration: 'none',
         }}>
           Solicitar demo →
-        </Link>
+        </a>
       </header>
 
       <main style={{ maxWidth: 960, margin: '0 auto', padding: '48px 24px' }}>

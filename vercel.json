@@ -1,16 +1,55 @@
 {
+  "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/bienvenida",
       "destination": "/index.html"
+    },
+    {
+      "source": "/software-para-talleres",
+      "destination": "/software-para-talleres/index.html"
+    },
+    {
+      "source": "/funcionalidades",
+      "destination": "/funcionalidades/index.html"
+    },
+    {
+      "source": "/nexa-ia",
+      "destination": "/nexa-ia/index.html"
+    },
+    {
+      "source": "/demo",
+      "destination": "/demo/index.html"
+    },
+    {
+      "source": "/sectores",
+      "destination": "/sectores/index.html"
+    },
+    {
+      "source": "/contacto",
+      "destination": "/contacto/index.html"
+    },
+    {
+      "source": "/registro",
+      "destination": "/registro/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/app.html"
     }
   ],
   "headers": [
     {
       "source": "/workshop-sw.js",
       "headers": [
-        { "key": "Service-Worker-Allowed", "value": "/" },
-        { "key": "Cache-Control", "value": "no-cache" }
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
       ]
     }
   ]

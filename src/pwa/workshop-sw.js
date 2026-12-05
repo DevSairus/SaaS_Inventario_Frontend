@@ -8,6 +8,7 @@
 import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
+import { LANDING_PATHS } from '../landing/pages.js';
 
 precacheAndRoute(self.__WB_MANIFEST || []);
 
@@ -17,8 +18,11 @@ const isFullScope = new URL(self.registration.scope).pathname === '/';
 // hay red -- /workshop/* nada más para la PWA "Taller", cualquier ruta para
 // la PWA completa.
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+  new NavigationRoute(createHandlerBoundToURL('/app.html'), {
     allowlist: isFullScope ? [/^\//] : [/^\/workshop\//],
+    // Las páginas del landing son HTML propios (pre-renderizados después del
+    // build, así que no están en el precache): van a la red, no al shell de la app.
+    denylist: LANDING_PATHS.filter((p) => p !== '/').map((p) => new RegExp(`^${p}/?$`)),
   })
 );
 

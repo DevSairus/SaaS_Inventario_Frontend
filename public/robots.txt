@@ -3,6 +3,8 @@ Allow: /
 Disallow: /login
 Disallow: /reset-password
 Disallow: /sin-sede
+Disallow: /inicio
+Disallow: /bienvenida
 
 Sitemap: https://pitbox.esc-datacore.com/sitemap.xml
 Sitemap: https://pitbox.esc-datacore.com/sitemap-blog.xml

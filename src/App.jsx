@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import LoginPage from './pages/auth/LoginPage';
-import LandingPage from './pages/LandingPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import WorkOrderPublicPage from './pages/workshop/WorkOrderPublicPage';
 import SeguimientoPublicoPage from './pages/ensambladora/SeguimientoPublicoPage';
@@ -277,10 +276,28 @@ import { ROLES, ROUTES } from './utils/constants';
 import { getPlatformAccess, getPlatformHome } from './utils/platformAccess';
 import { MANAGEMENT_ROLES } from './hooks/useIsManagement';
 
+// El landing ya no es parte de la SPA: es una página estática propia (index.html,
+// ver src/landing/). Cuando un usuario sin sesión llega a "/" dentro de la SPA
+// (p. ej. tras cerrar sesión), se hace una carga completa para que el servidor
+// entregue el landing. La marca en sessionStorage evita un bucle si algún
+// servidor respondiera la SPA en "/" (en ese caso se manda a /login).
+function LandingRedirect() {
+  const loop = (() => {
+    try { return Date.now() - Number(sessionStorage.getItem('landing_redirect_at') || 0) < 5000; }
+    catch { return false; }
+  })();
+  useEffect(() => {
+    if (loop) return;
+    try { sessionStorage.setItem('landing_redirect_at', String(Date.now())); } catch { /* noop */ }
+    window.location.replace('/');
+  }, [loop]);
+  return loop ? <Navigate to={ROUTES.LOGIN} replace /> : <Loading fullScreen />;
+}
+
 // Redirigir según rol
 function RoleBasedRedirect() {
   const { user, isAuthenticated } = useAuthStore();
-  if (!isAuthenticated) return <LandingPage />;
+  if (!isAuthenticated) return <LandingRedirect />;
   const platformHome = getPlatformHome(user);
   if (platformHome) return <Navigate to={platformHome} replace />;
   return <Navigate to={ROUTES.DASHBOARD} replace />;
@@ -385,9 +402,11 @@ function App() {
       <Routes>
         {/* Root */}
         <Route path="/" element={<RoleBasedRedirect />} />
+        {/* Destino del redirect del landing estático cuando ya hay sesión. */}
+        <Route path="/inicio" element={<RoleBasedRedirect />} />
 
         {/* Públicas */}
-        <Route path="/bienvenida"     element={<LandingPage />} />
+        <Route path="/bienvenida"     element={<LandingRedirect />} />
         <Route path="/login"          element={<LoginPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/ot/:token"      element={<WorkOrderPublicPage />} />
