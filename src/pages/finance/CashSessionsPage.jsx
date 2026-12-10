@@ -14,9 +14,11 @@ import {
   LockClosedIcon,
   ExclamationTriangleIcon,
   PrinterIcon,
+  DocumentChartBarIcon,
 } from '@heroicons/react/24/outline';
 import useAuthStore from '../../store/authStore';
 import { getPosSettings, printPosDocument } from '../../utils/posPrinting';
+import CashMethodReportModal from '../../components/finance/CashMethodReportModal';
 
 const METHODS = [
   { key: 'efectivo', label: 'Efectivo' },
@@ -228,6 +230,8 @@ const CashSessionsPage = () => {
 
   // Modal de detalle de pagos (historial de cajas ya cerradas)
   const [detailModal, setDetailModal] = useState({ open: false, loading: false, transactions: [] });
+  // Informe por medio de pago (id de la caja)
+  const [methodReportId, setMethodReportId] = useState(null);
 
   const activeBranch = branches.find(b => b.id === activeBranchId);
 
@@ -457,6 +461,13 @@ const CashSessionsPage = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        onClick={() => setMethodReportId(currentSession.id)}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                        title="Movimientos de la caja agrupados por medio de pago, con total por medio y gran total"
+                      >
+                        <DocumentChartBarIcon className="w-4 h-4" /> Por medio de pago
+                      </button>
                       {posEnabled && (
                         <button
                           onClick={() => printSessionTicket(currentSession.id)}
@@ -548,6 +559,13 @@ const CashSessionsPage = () => {
                               )}
                             </td>
                             <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <button
+                                onClick={() => setMethodReportId(s.id)}
+                                className="inline-flex items-center gap-1 mr-3 text-xs font-medium text-blue-600 hover:text-blue-800"
+                                title="Movimientos agrupados por medio de pago, con total por medio y gran total"
+                              >
+                                <DocumentChartBarIcon className="w-4 h-4" /> Por medio
+                              </button>
                               {posEnabled && (
                                 <button
                                   onClick={() => printSessionTicket(s.id)}
@@ -817,6 +835,7 @@ const CashSessionsPage = () => {
             </div>
           </div>
         )}
+        {methodReportId && <CashMethodReportModal sessionId={methodReportId} onClose={() => setMethodReportId(null)} />}
       </div>
     </Layout>
   );

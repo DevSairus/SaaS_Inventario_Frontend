@@ -25,6 +25,8 @@ import DiagramMapEditor from '../../components/workshop/DiagramMapEditor';
 import NumericInput from '../../components/inputs/NumericInput';
 import CompleteCustomerDianModal from '../../components/dian/CompleteCustomerDianModal';
 import CustomerQuickViewModal from '../../components/customers/CustomerQuickViewModal';
+import { formatQuantity } from '../../utils/formatters';
+import WorkOrderDriverSection from '../../components/workshop/WorkOrderDriverSection';
 import { meterUnitOf, fmtMeter } from '../../constants/vehicleTypes';
 import ComboPickerModal from '../../components/combos/ComboPickerModal';
 import WorkOrderPaymentsPanel from '../../components/workshop/WorkOrderPaymentsPanel';
@@ -98,6 +100,10 @@ export default function WorkOrderDetailPage() {
   // ver ningún valor monetario -- ni de repuestos, mano de obra, servicios
   // ni totales -- para que no negocie precios con el cliente en el taller.
   const hidePrices = user?.role === 'technician';
+  // A nombre de quién sale el documento: el conductor si la OT tiene uno
+  // distinto al propietario (ver WorkOrderDriverSection).
+  const billToId = order?.driver_customer_id || order?.customer_id || null;
+  const billTo = order?.driver_customer_id ? order?.driver : order?.customer;
 
   // Reversar estado (solo admin) — OT bloqueada en 'listo'/'entregado'
   const [showRevertModal, setShowRevertModal] = useState(false);
@@ -493,20 +499,20 @@ export default function WorkOrderDetailPage() {
   const handleGenerateSale = () => {
     const d = { admin_pct: 10, unforeseen_pct: 5, profit_pct: 5, ...(taxConfig?.aiu || {}) };
     setGenAiu({ enabled: false, admin_pct: d.admin_pct, unforeseen_pct: d.unforeseen_pct, profit_pct: d.profit_pct, object: '' });
-    setGenCreditDays(Number(order?.customer?.payment_terms) > 0 ? Number(order.customer.payment_terms) : 30);
+    setGenCreditDays(Number(billTo?.payment_terms) > 0 ? Number(billTo.payment_terms) : 30);
     setShowGenSaleModal(true);
   };
 
   const confirmGenerateSale = async (docType, { skipPendingCheck = false } = {}) => {
     // Antes de generar el documento (factura o remisión): ¿el cliente tiene
     // otras OT o remisiones por facturar? (no con AIU: no se agrupa)
-    if (!skipPendingCheck && !genAiu.enabled && order?.customer_id) {
+    if (!skipPendingCheck && !genAiu.enabled && billToId) {
       setGeneratingSale(true);
-      const found = await fetchOtherPending(order.customer_id, { excludeWorkOrderId: order.id });
+      const found = await fetchOtherPending(billToId, { excludeWorkOrderId: order.id, allowDisabled: true });
       setGeneratingSale(false);
       if (found) {
         setShowGenSaleModal(false);
-        setPendingNotice({ others: found.others, open: found.open, docType });
+        setPendingNotice({ others: found.others, open: found.open, docType, disabledReason: found.disabledReason });
         return;
       }
     }
@@ -831,7 +837,7 @@ export default function WorkOrderDetailPage() {
         </div>
         {!isEditingThis && (
           <p className="text-xs text-gray-400 mt-0.5">
-            {hidePrices ? `Cantidad: ${item.quantity}` : <>{item.quantity} × {COP(item.unit_price)}</>}
+            {hidePrices ? `Cantidad: ${formatQuantity(item.quantity)}` : <>{formatQuantity(item.quantity)} × {COP(item.unit_price)}</>}
             {!hidePrices && !hideWorkOrderTax && parseFloat(item.tax_amount) > 0 && (
               <> · IVA {COP(item.tax_amount)}</>
             )}
@@ -869,9 +875,9 @@ export default function WorkOrderDetailPage() {
             onChange={e => setEditItemVals(v => ({ ...v, product_name: e.target.value }))}
             placeholder="Descripción" className={`${inputCls} flex-1 min-w-[140px] !py-1.5`} />
         )}
-        <NumericInput value={editItemVals.quantity}
+        <input type="number" min="0.01" step="any" inputMode="decimal" value={editItemVals.quantity}
           onChange={e => setEditItemVals(vals => ({ ...vals, quantity: e.target.value }))}
-          placeholder="Cantidad" className={`${inputCls} w-20 !py-1.5`} />
+          placeholder="Cantidad" className={`${inputCls} qty-input w-28 !py-1.5`} />
         {!hidePrices && (
           <NumericInput value={editItemVals.unit_price}
             onChange={e => setEditItemVals(vals => ({ ...vals, unit_price: e.target.value }))}
@@ -1428,9 +1434,9 @@ export default function WorkOrderDetailPage() {
                     </div>
                     <div>
                       <label className="text-xs text-gray-500 mb-0.5 block">Cantidad</label>
-                      <input type="number" min="0.001" step="any" value={newItem.quantity}
+                      <input type="number" min="0.01" step="any" inputMode="decimal" value={newItem.quantity}
                         onChange={e => setNewItem(p => ({ ...p, quantity: e.target.value }))}
-                        className={inputCls} />
+                        className={`${inputCls} qty-input`} />
                     </div>
                     {!hidePrices && (
                       <div className="col-span-2">
@@ -1648,7 +1654,7 @@ export default function WorkOrderDetailPage() {
                       <ul className="space-y-1 mb-3">
                         {pendingUnsent.map(i => (
                           <li key={i.id} className="text-xs text-gray-600 flex justify-between">
-                            <span>{i.product_name} × {i.quantity}</span>
+                            <span>{i.product_name} × {formatQuantity(i.quantity)}</span>
                             {!hidePrices && <span className="font-medium">{COP(i.total)}</span>}
                           </li>
                         ))}
@@ -1690,7 +1696,7 @@ export default function WorkOrderDetailPage() {
                             <ul className="space-y-1">
                               {(q.items || []).map(i => (
                                 <li key={i.id} className="text-xs flex justify-between items-center">
-                                  <span className="text-gray-600">{i.product_name} × {i.quantity}</span>
+                                  <span className="text-gray-600">{i.product_name} × {formatQuantity(i.quantity)}</span>
                                   <span className={
                                     i.approval_status === 'aprobado' ? 'text-green-600 font-medium'
                                       : i.approval_status === 'rechazado' ? 'text-red-500 font-medium'
@@ -1766,7 +1772,7 @@ export default function WorkOrderDetailPage() {
                                 {i.product_name || i.product?.name}
                               </p>
                               <p className="text-xs text-gray-400 mt-0.5">
-                                {hidePrices ? `Cantidad: ${i.quantity}` : <>{i.quantity} × {COP(i.unit_price)}</>}
+                                {hidePrices ? `Cantidad: ${formatQuantity(i.quantity)}` : <>{formatQuantity(i.quantity)} × {COP(i.unit_price)}</>}
                                 {q?.approved_by_name && (
                                   <span className="ml-2 text-green-600">
                                     · Aprobado por {q.approved_by_name}
@@ -1947,12 +1953,16 @@ export default function WorkOrderDetailPage() {
                   {order.customer.tax_id && <p className="text-gray-500 text-xs mt-1">Doc: {order.customer.tax_id}</p>}
                   {(order.customer.mobile || order.customer.phone) && <p className="text-gray-500 text-xs">{order.customer.mobile || order.customer.phone}</p>}
                   {order.customer.email && <p className="text-gray-500 text-xs">{order.customer.email}</p>}
+                  {order.driver_customer_id && <p className="text-[11px] text-gray-400 mt-1">Propietario del vehículo</p>}
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-xs bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
                   <AlertTriangle size={12} className="text-amber-500" />
                   <span className="text-amber-700">Sin cliente — asígnalo lo antes posible</span>
                 </div>
+              )}
+              {order.customer && !editingCustomer && !hidePrices && (
+                <WorkOrderDriverSection order={order} onChanged={() => fetchOrder(id)} />
               )}
             </div>
 
@@ -2421,6 +2431,12 @@ export default function WorkOrderDetailPage() {
                 </p>
               </div>
               <div className="p-5 space-y-3">
+                {billTo && (
+                  <p className={`text-sm rounded-lg px-3 py-2 ${order?.driver_customer_id ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-gray-600'}`}>
+                    A nombre de: <span className="font-semibold">{billTo.business_name || [billTo.first_name, billTo.last_name].filter(Boolean).join(' ')}</span>
+                    {order?.driver_customer_id && <span className="block text-xs">Conductor (el vehículo es de {order.customer ? (order.customer.business_name || [order.customer.first_name, order.customer.last_name].filter(Boolean).join(' ')) : 'otra persona'})</span>}
+                  </p>
+                )}
                 {taxConfig?.aiu?.enabled && (
                 <div className="rounded-xl border border-gray-200 p-3 space-y-2">
                   <label className="flex items-start gap-2 text-sm text-gray-700">
@@ -2602,27 +2618,28 @@ export default function WorkOrderDetailPage() {
         open={!!pendingNotice}
         others={pendingNotice?.others || []}
         openOrders={pendingNotice?.open || []}
-        customerName={order?.customer ? (order.customer.business_name || [order.customer.first_name, order.customer.last_name].filter(Boolean).join(' ')) : null}
+        disabledReason={pendingNotice?.disabledReason || null}
+        customerName={billTo ? (billTo.business_name || [billTo.first_name, billTo.last_name].filter(Boolean).join(' ')) : null}
         onClose={() => setPendingNotice(null)}
         choices={[
-          pendingNotice?.others?.length > 0 && { key: 'group', primary: true, label: 'Facturar junto con las demás', description: 'Elige qué OT y remisiones van en una sola factura.' },
-          pendingNotice?.open?.length > 0 && { key: 'hold', primary: !pendingNotice?.others?.length, label: 'Esperar y facturar después', description: 'No se genera documento: esta OT queda Lista para facturarla junto con las otras cuando terminen.' },
+          pendingNotice?.others?.length > 0 && !pendingNotice?.disabledReason && { key: 'group', primary: true, label: 'Facturar junto con las demás', description: 'Elige qué OT y remisiones van en una sola factura.' },
+          pendingNotice?.open?.length > 0 && { key: 'hold', primary: !pendingNotice?.others?.length || !!pendingNotice?.disabledReason, label: 'Esperar y facturar después', description: 'No se genera documento: esta OT queda Lista hasta que terminen las otras.' },
           pendingNotice?.docType === 'factura'
             ? { key: 'single', label: 'Facturar solo esta OT', description: 'Emite la factura de esta OT ahora.' }
-            : { key: 'single', label: 'Generar solo la remisión de esta OT', description: 'Podrás agruparla después con las demás (solo dentro de este mes).' },
-          pendingNotice?.docType === 'factura' && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda entregada y la remisión pendiente para agruparla (solo dentro de este mes).' },
+            : { key: 'single', label: 'Generar solo la remisión de esta OT', description: pendingNotice?.disabledReason ? 'Genera la remisión de esta OT ahora.' : 'Podrás agruparla después con las demás (solo dentro de este mes).' },
+          pendingNotice?.docType === 'factura' && !pendingNotice?.disabledReason && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda entregada y la remisión pendiente para agruparla (solo dentro de este mes).' },
         ].filter(Boolean)}
         onChoose={(choice) => {
           const docType = pendingNotice?.docType;
           setPendingNotice(null);
-          if (choice === 'hold') toast('La OT sigue en Lista. Factúrala con las demás desde el listado de OT o Ventas → Pendientes por facturar.', { duration: 7000 });
+          if (choice === 'hold') toast(pendingNotice?.disabledReason ? 'La OT sigue en Lista: genera su documento cuando quieras.' : 'La OT sigue en Lista. Factúrala con las demás desde el listado de OT o Ventas → Pendientes por facturar.', { duration: 7000 });
           else if (choice === 'group') setGroupBilling(true);
           else confirmGenerateSale(choice === 'wait' ? 'remision' : docType, { skipPendingCheck: true });
         }}
       />
       <PendingBillingModal
         open={groupBilling}
-        customerId={order?.customer_id}
+        customerId={billToId}
         preselect={{ workOrderIds: [order?.id] }}
         selectAllEligible
         creditDays={parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0) > 0.01 ? genCreditDays : undefined}

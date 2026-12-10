@@ -31,6 +31,13 @@ export const formatNumber = (number, decimals) => {
   return new Intl.NumberFormat('es-CO', opciones).format(number);
 };
 
+// Cantidad de una línea: sin ceros sobrantes ("1", "1,5", "0,25").
+export const formatQuantity = (value) => {
+  const n = Number(value);
+  if (value === null || value === undefined || value === '' || Number.isNaN(n)) return '0';
+  return n.toLocaleString('es-CO', { maximumFractionDigits: 3 });
+};
+
 export const formatInteger = (value) => {
   if (value === null || value === undefined || value === '') return '0';
   const num = parseInt(value, 10);
@@ -143,6 +150,8 @@ export const handleNumberInput = (e, setter, options = {}) => {
 /** Configuración recomendada para inputs numéricos nativos. */
 export const INPUT_CONFIG = {
   quantity: { type: 'number', min: '1', step: '1', pattern: '[0-9]*', inputMode: 'numeric' },
+  // Ventas y OT: cantidades con decimales (litros, metros, kilos, horas).
+  decimalQuantity: { type: 'number', min: '0.01', step: 'any', inputMode: 'decimal' },
   price: { type: 'number', min: '0', step: '1', pattern: '[0-9]*', inputMode: 'numeric' },
   percentage: { type: 'number', min: '0', max: '100', step: '1', pattern: '[0-9]*', inputMode: 'numeric' },
 };

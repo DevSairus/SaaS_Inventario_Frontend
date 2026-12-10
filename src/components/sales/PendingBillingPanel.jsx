@@ -21,19 +21,23 @@ export function technicianWarningFor(docs) {
 // Pendientes facturables del cliente aparte de los excluidos (la OT o venta
 // que se está cerrando) y sus OT aún en trabajo. null si no hay nada o la
 // agrupación no aplica.
-export async function fetchOtherPending(customerId, { excludeWorkOrderId, excludeSaleId } = {}) {
+// allowDisabled: avisar aunque la empresa no pueda agrupar (feature apagada o
+// remisiones ocultas) -- el aviso dice por qué y deja esperar a las OT abiertas.
+export async function fetchOtherPending(customerId, { excludeWorkOrderId, excludeSaleId, allowDisabled = false } = {}) {
   if (!customerId) return null;
   try {
     const { data } = await salesApi.pendingBilling(customerId);
     const pending = data?.data;
-    if (!pending?.enabled) return null;
+    if (!pending) return null;
+    const disabledReason = pending.enabled ? null : (pending.disabled_reason || 'feature_off');
+    if (disabledReason && !allowDisabled) return null;
     const others = [
-      ...pending.work_orders.filter((o) => o.eligible && o.id !== excludeWorkOrderId),
-      ...pending.remisiones.filter((r) => r.eligible && r.id !== excludeSaleId),
+      ...pending.work_orders.filter((o) => (disabledReason || o.eligible) && o.id !== excludeWorkOrderId),
+      ...(disabledReason ? [] : pending.remisiones.filter((r) => r.eligible && r.id !== excludeSaleId)),
     ];
     // OT del cliente todavía en trabajo: no se facturan aún, pero se puede esperar.
     const open = (pending.open_work_orders || []).filter((o) => o.id !== excludeWorkOrderId);
-    return others.length || open.length ? { pending, others, open } : null;
+    return others.length || open.length ? { pending, others, open, disabledReason } : null;
   } catch {
     return null; // el aviso es una ayuda: si falla, se factura como siempre
   }

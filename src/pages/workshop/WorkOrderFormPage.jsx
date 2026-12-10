@@ -18,9 +18,71 @@ import useReceptionNotice from '../../components/workshop/receptionNotice';
 import NewVehicleInlineForm, { emptyNewVehicle, newVehicleFromRunt } from '../../components/workshop/NewVehicleInlineForm';
 import useTenantStore from '../../store/tenantStore';
 import DocumentTypeSelect from '../../components/customers/DocumentTypeSelect';
+import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import { enabledVehicleTypes, defaultVehicleType, meterUnitOf, defaultMeterUnit, meterName } from '../../constants/vehicleTypes';
 
 const inputCls = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
+
+const custName = (c) => (c ? (c.business_name || c.full_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()) : '');
+
+// Conductor distinto al propietario: el documento de la OT sale a su nombre.
+function DriverPicker({ value, ownerId, onChange }) {
+  const [enabled, setEnabled] = useState(!!value);
+  const [driver, setDriver] = useState(null);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    if (!value) { setDriver(null); return; }
+    // Borrador recuperado: solo trae el id, se busca el nombre.
+    if (!driver || driver.id !== value) {
+      axios.get(`/customers/${value}`).then(r => setDriver(r.data.data || null)).catch(() => {});
+    }
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (c) => {
+    if (c.id === ownerId) { toast.error('Ese cliente ya es el propietario'); return; }
+    setDriver(c);
+    onChange(c.id);
+  };
+  return (
+    <div className="mt-2">
+      <label className="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+        <input type="checkbox" className="mt-0.5" checked={enabled}
+          onChange={(e) => { setEnabled(e.target.checked); if (!e.target.checked) onChange(''); }} />
+        <span>
+          El conductor es distinto al propietario
+          <span className="block text-gray-400">El documento de la OT saldrá a nombre de quien conduce y paga.</span>
+        </span>
+      </label>
+      {enabled && (
+        <div className="mt-2 flex gap-2">
+          <div className="flex-1">
+            <Combobox
+              placeholder="Buscar conductor por nombre, documento o teléfono..."
+              items={driver ? [driver] : []}
+              value={value}
+              displayValue={custName(driver)}
+              onSelect={pick}
+              onClear={() => { setDriver(null); onChange(''); }}
+              remoteSearch={q => axios.get('/customers', { params: { search: q, limit: 30 } }).then(r => r.data.data || [])}
+              getSearchText={c => `${custName(c)} ${c.phone || ''} ${c.tax_id || ''}`}
+              renderItem={(c, q) => (
+                <div>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100"><HighlightMatch text={custName(c)} query={q} /></p>
+                  <p className="text-xs text-gray-400">{[c.tax_id, c.phone].filter(Boolean).join(' · ')}</p>
+                </div>
+              )}
+            />
+          </div>
+          <button type="button" onClick={() => setCreating(true)}
+            className="px-3 border border-dashed border-green-300 text-green-600 rounded-lg hover:bg-green-50" title="Nuevo cliente como conductor">
+            <Plus size={14}/>
+          </button>
+        </div>
+      )}
+      <CustomerFormModal isOpen={creating} onClose={() => setCreating(false)}
+        onSaved={(c) => { setCreating(false); if (c?.id) pick(c); }} />
+    </div>
+  );
+}
 
 function Field({ label, children }) {
   return (
@@ -78,7 +140,7 @@ export default function WorkOrderFormPage() {
   const prefilledRef = useRef(false);
 
   const [form, setForm] = useState({
-    vehicle_id: '', customer_id: '', technician_id: '',
+    vehicle_id: '', customer_id: '', driver_customer_id: '', technician_id: '',
     warehouse_id: '', mileage_in: '', problem_description: '', promised_at: '', notes: '',
     opportunity_id: opportunityId || null,
   });
@@ -578,6 +640,10 @@ export default function WorkOrderFormPage() {
                     )}
                     {!loadingCust && !selVehicle && !selCustomer && (
                       <p className="text-xs text-amber-500">Campo obligatorio — selecciona un cliente o registra uno nuevo</p>
+                    )}
+                    {selCustomer && (
+                      <DriverPicker value={form.driver_customer_id} ownerId={form.customer_id}
+                        onChange={(id) => setForm(f => ({ ...f, driver_customer_id: id || '' }))} />
                     )}
                   </div>
                 )}

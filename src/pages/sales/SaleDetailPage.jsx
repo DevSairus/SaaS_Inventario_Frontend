@@ -19,7 +19,7 @@ import Badge from '../../components/common/Badge';
 import Loading from '../../components/common/Loading';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Dropdown from '../../components/common/Dropdown';
-import { formatCurrency, formatDate, formatDateTime, toLocalDateString } from '../../utils/formatters';
+import { formatCurrency, formatDate, formatDateTime, toLocalDateString, formatQuantity } from '../../utils/formatters';
 import AttachmentsPanel from '../../components/attachments/AttachmentsPanel';
 import Layout from '../../components/layout/Layout';
 import salesApi from '../../api/sales';
@@ -1026,7 +1026,7 @@ export default function SaleDetailPage() {
                               <div className="text-xs text-gray-500">{item.product_sku}</div>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-right text-sm">{item.quantity}</td>
+                          <td className="px-4 py-3 text-right text-sm">{formatQuantity(item.quantity)}</td>
                           <td className="px-4 py-3 text-right text-sm">{formatCurrency(item.unit_price)}</td>
                           <td className="px-4 py-3 text-right text-sm text-red-600">
                             {item.discount_amount > 0 ? `-${formatCurrency(item.discount_amount)}` : '-'}

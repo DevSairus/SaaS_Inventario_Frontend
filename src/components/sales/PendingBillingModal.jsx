@@ -24,7 +24,12 @@ export default function PendingBillingModal({ open, customerId, preselect, selec
 
 // choices: [{ key, label, description, primary? }]
 // others = OT listas / remisiones facturables; openOrders = OT aún en trabajo.
-export function PendingBillingNotice({ open, others = [], openOrders = [], customerName, choices, onChoose, onClose }) {
+const DISABLED_TEXT = {
+  feature_off: 'Para emitir una sola factura con varias OT o remisiones, un administrador debe activar «Permitir facturar remisiones» en Configuración de la empresa.',
+  remisiones_hidden: 'Esta empresa tiene ocultas las remisiones, por eso no se pueden agrupar en una factura. Esa opción solo la puede desactivar soporte.',
+};
+
+export function PendingBillingNotice({ open, others = [], openOrders = [], customerName, choices, onChoose, onClose, disabledReason = null }) {
   const workOrders = others.filter((d) => d.order_number);
   const remisiones = others.filter((d) => d.sale_number);
   const total = others.reduce((s, d) => s + Number(d.total_amount || 0), 0);
@@ -33,13 +38,14 @@ export function PendingBillingNotice({ open, others = [], openOrders = [], custo
     workOrders.length > 0 && `${workOrders.length} OT lista${workOrders.length !== 1 ? 's' : ''} sin documento`,
     remisiones.length > 0 && `${remisiones.length} remisi${remisiones.length !== 1 ? 'ones' : 'ón'} del mes sin facturar`,
   ].filter(Boolean);
+  const canGroup = !disabledReason;
   return (
     <Modal isOpen={open} onClose={onClose} title="Este cliente tiene más documentos por facturar" size="sm">
       <div className="space-y-4">
         {others.length > 0 && (
           <div>
             <p className="text-sm text-gray-700 dark:text-gray-300">
-              {who} tiene {parts.join(' y ')} ({formatCurrency(total)}). Puede emitir una sola factura con todo.
+              {who} tiene {parts.join(' y ')} ({formatCurrency(total)}).{canGroup ? ' Puede emitir una sola factura con todo.' : ''}
             </p>
             <ul className="mt-2 text-xs text-gray-500 dark:text-gray-400 list-disc pl-5 max-h-32 overflow-y-auto">
               {others.map((d) => (
@@ -51,7 +57,7 @@ export function PendingBillingNotice({ open, others = [], openOrders = [], custo
         {openOrders.length > 0 && (
           <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2">
             <p className="text-sm text-amber-900 dark:text-amber-200">
-              {others.length > 0 ? 'Además tiene' : <>{who} tiene</>} {openOrders.length} OT todavía en trabajo. Si espera a que estén listas, puede facturarlas todas juntas.
+              {others.length > 0 ? 'Además tiene' : <>{who} tiene</>} {openOrders.length} OT todavía en trabajo.{canGroup ? ' Si espera a que estén listas, puede facturarlas todas juntas.' : ''}
             </p>
             <ul className="mt-1 text-xs text-amber-800 dark:text-amber-300 list-disc pl-5 max-h-24 overflow-y-auto">
               {openOrders.map((o) => (
@@ -59,6 +65,11 @@ export function PendingBillingNotice({ open, others = [], openOrders = [], custo
               ))}
             </ul>
           </div>
+        )}
+        {disabledReason && (
+          <p className="text-xs rounded-lg bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 px-3 py-2">
+            {DISABLED_TEXT[disabledReason] || DISABLED_TEXT.feature_off}
+          </p>
         )}
         <div className="space-y-2">
           {choices.map((c) => (

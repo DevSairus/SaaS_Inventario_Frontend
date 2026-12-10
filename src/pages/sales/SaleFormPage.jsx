@@ -66,6 +66,12 @@ import {
 // Descuento global de la venta/cotización -- independiente del descuento por
 // línea (item.discount_percentage). El técnico no puede aplicarlo (mismo
 // criterio que en la OT), así que se muestra solo lectura para ese rol.
+// Cantidad de una línea: admite decimales, se guarda con 2 (sale_items.quantity es DECIMAL(10,2)).
+const toQty = (value, defaultValue = 0) => {
+  const n = Number(value);
+  return value === '' || value == null || Number.isNaN(n) ? defaultValue : Math.round(n * 100) / 100;
+};
+
 function GlobalDiscountInput({ formData, setFormData, canDiscount }) {
   const hasValue = toInteger(formData.global_discount_value, 0) > 0;
   if (!canDiscount && !hasValue) return null;
@@ -446,7 +452,7 @@ function SaleFormPage() {
           product_id: item.product_id,
           product_name: item.product_name,
           product_sku: item.product_sku,
-          quantity: toInteger(item.quantity, 1),
+          quantity: toQty(item.quantity, 1),
           unit_price: toInteger(item.unit_price, 0),
           discount_percentage: toInteger(item.discount_percentage, 0),
           tax_percentage: toInteger(item.tax_percentage, 19),
@@ -510,7 +516,7 @@ function SaleFormPage() {
     const names = {};
     draftItems.forEach((it) => {
       if (!it.product_id || it.item_type === 'free_line') return;
-      qty[it.product_id] = (qty[it.product_id] || 0) + toInteger(it.quantity, 0);
+      qty[it.product_id] = (qty[it.product_id] || 0) + toQty(it.quantity, 0);
       names[it.product_id] = it.product_name;
     });
     const ids = Object.keys(qty).slice(0, 40);
@@ -651,7 +657,7 @@ function SaleFormPage() {
 
     if (existingIndex >= 0) {
       const newItems = [...items];
-      newItems[existingIndex].quantity = toInteger(newItems[existingIndex].quantity, 0) + 1;
+      newItems[existingIndex].quantity = toQty(newItems[existingIndex].quantity, 0) + 1;
       newItems[existingIndex] = calculateItemTotals(newItems[existingIndex]);
       setItems(newItems);
     } else {
@@ -729,14 +735,14 @@ function SaleFormPage() {
   };
 
   const calculateItemTotals = (item) => {
-    const quantity = toInteger(item.quantity, 0);
+    const quantity = toQty(item.quantity, 0);
     const unitPrice = toInteger(item.unit_price, 0);
     const discountPercentage = toInteger(item.discount_percentage, 0);
     const taxPercentage = toInteger(item.tax_percentage, 0);
     const priceIncludesTax = item.price_includes_tax || false;
     const hasTax = item.has_tax !== false;
 
-    const subtotal = quantity * unitPrice;
+    const subtotal = Math.round(quantity * unitPrice);
     const discount = Math.round((subtotal * discountPercentage) / 100);
     const taxBase = subtotal - discount;
     
@@ -772,7 +778,9 @@ function SaleFormPage() {
 
     return {
       ...item,
-      quantity,
+      // Mientras se escribe, la cantidad queda como texto ("1250.", "0,") para
+      // no comerse el separador decimal; el total ya usa el número.
+      quantity: typeof item.quantity === 'string' ? item.quantity : quantity,
       unit_price: unitPrice,
       discount_percentage: discountPercentage,
       tax_percentage: taxPercentage,
@@ -786,7 +794,8 @@ function SaleFormPage() {
 
   const handleItemChange = (index, field, value) => {
     const newItems = [...items];
-    newItems[index][field] = toInteger(value, 0);
+    // La cantidad admite decimales (litros, metros, horas); lo demás es entero.
+    newItems[index][field] = field === 'quantity' ? String(value ?? '') : toInteger(value, 0);
     newItems[index] = calculateItemTotals(newItems[index]);
     setItems(newItems);
   };
@@ -895,7 +904,7 @@ function SaleFormPage() {
           item_type: item.item_type || 'product',
           product_id: item.product_id || null,
           product_name: item.product_name,
-          quantity: toInteger(item.quantity),
+          quantity: toQty(item.quantity),
           unit_price: toInteger(item.unit_price),
           discount_percentage: toInteger(item.discount_percentage),
           tax_percentage: toInteger(item.tax_percentage),
@@ -996,10 +1005,10 @@ function SaleFormPage() {
       <td className="py-1.5 px-2" data-field={`items.${index}.quantity`}>
         <Input
           type="number"
-          {...INPUT_CONFIG.quantity}
+          {...INPUT_CONFIG.decimalQuantity}
           value={item.quantity}
           onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-          className="text-center w-full !py-1"
+          className="qty-input text-center w-full !py-1 !px-1.5"
         />
       </td>
       <td className="py-1.5 px-2">
@@ -1688,7 +1697,7 @@ function SaleFormPage() {
                         <th className="text-left py-2 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                           Producto
                         </th>
-                        <th className="text-center py-2 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-16">
+                        <th className="text-center py-2 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-28">
                           Cant.
                         </th>
                         <th className="text-right py-2 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-28">

@@ -99,12 +99,14 @@ export default function WorkOrdersPage() {
   const canGroupBill = !hidePrices && features?.allow_remision_to_invoice === true && features?.hide_remisiones_for_non_admin !== true;
   const [selected, setSelected] = useState([]); // [{ id, customer_id, customerName }]
   const [groupBilling, setGroupBilling] = useState(false);
-  const isBillable = (o) => ['listo', 'entregado'].includes(o.status) && !o.sale_id && !!o.customer_id;
+  // A quién se factura: el conductor si la OT tiene uno distinto al propietario.
+  const billToId = (o) => o.driver_customer_id || o.customer_id || null;
+  const isBillable = (o) => ['listo', 'entregado'].includes(o.status) && !o.sale_id && !!billToId(o);
   const toggleSelected = (e, order, customerName) => {
     e.stopPropagation();
     setSelected(prev => prev.some(x => x.id === order.id)
       ? prev.filter(x => x.id !== order.id)
-      : [...prev, { id: order.id, customer_id: order.customer_id, customerName }]);
+      : [...prev, { id: order.id, customer_id: billToId(order), customerName }]);
   };
 
   const handleSendWhatsApp = async (e, orderId) => {
@@ -236,6 +238,8 @@ export default function WorkOrdersPage() {
             const sc = STATUS_CONFIG[order.status] || STATUS_CONFIG.recibido;
             const customer = order.customer;
             const customerName = customer ? (customer.business_name || `${customer.first_name} ${customer.last_name}`) : '—';
+            const driver = order.driver_customer_id ? order.driver : null;
+            const driverName = driver ? (driver.business_name || `${driver.first_name} ${driver.last_name || ''}`.trim()) : null;
             return (
               <div
                 key={order.id}
@@ -247,11 +251,11 @@ export default function WorkOrdersPage() {
                     {canGroupBill && isBillable(order) && (
                       <input
                         type="checkbox"
-                        title={selected.length && selected[0].customer_id !== order.customer_id ? 'Solo OT del mismo cliente' : 'Seleccionar para facturar junto con otras'}
+                        title={selected.length && selected[0].customer_id !== billToId(order) ? 'Solo OT del mismo cliente' : 'Seleccionar para facturar junto con otras'}
                         checked={selected.some(x => x.id === order.id)}
-                        disabled={selected.length > 0 && selected[0].customer_id !== order.customer_id}
+                        disabled={selected.length > 0 && selected[0].customer_id !== billToId(order)}
                         onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => toggleSelected(e, order, customerName)}
+                        onChange={(e) => toggleSelected(e, order, driverName || customerName)}
                         className="h-4 w-4 rounded border-gray-300 flex-shrink-0 disabled:opacity-30"
                       />
                     )}
@@ -267,6 +271,7 @@ export default function WorkOrdersPage() {
                         <span className="font-mono font-bold text-gray-700">{order.vehicle?.plate || '—'}</span>
                         <span>{order.vehicle?.brand} {order.vehicle?.model}</span>
                         <span className="flex items-center gap-1"><User size={11} />{customerName}</span>
+                        {driverName && <span className="flex items-center gap-1 text-emerald-700" title="Conductor: el documento sale a su nombre">Conductor: {driverName}</span>}
                         {order.technician && <span className="flex items-center gap-1">Técnico: {order.technician.first_name}</span>}
                         {multiBranch && order.warehouse?.branch?.name && (
                           <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-300"><Building2 size={11} />{order.warehouse.branch.name}</span>

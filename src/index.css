@@ -329,3 +329,8 @@ body {
   0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
   100% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
 }
+
+/* Cantidades (ventas, OT): sin flechas de número, que ocupan el espacio de los dígitos. */
+.qty-input { -moz-appearance: textfield; appearance: textfield; }
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
