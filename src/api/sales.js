@@ -59,6 +59,13 @@ const salesApi = {
   // Facturación de remisiones confirmadas (si el tenant lo habilitó)
   convertToInvoice: (id) => api.post(`/sales/${id}/convert-to-invoice`),
   consolidateInvoice: (saleIds, notes) => api.post('/sales/consolidate-invoice', { sale_ids: saleIds, notes }),
+  // Pendientes por facturar (OT listas + remisiones del mes) y facturación de
+  // varios documentos del mismo cliente en una sola factura.
+  pendingBilling: (customerId) => api.get('/sales/pending-billing', { params: { customer_id: customerId } }),
+  pendingBillingCustomers: () => api.get('/sales/pending-billing/customers'),
+  billPending: ({ workOrderIds = [], saleIds = [], notes, creditDays } = {}) => api.post('/sales/bill-pending', {
+    work_order_ids: workOrderIds, sale_ids: saleIds, notes: notes || undefined, credit_days: creditDays ?? undefined,
+  }, { timeout: 120000 }),
   revertInvoicing: (id) => api.post(`/sales/${id}/revert-invoicing`),
   annulConsolidated: (id, reason) => api.post(`/sales/${id}/annul-consolidated`, { reason }),
 

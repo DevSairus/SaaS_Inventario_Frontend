@@ -128,6 +128,8 @@ const NAV = [
     children: [
       { label: "Nueva Venta",      path: "/sales/new" },
       { label: "Historial Ventas", path: "/sales" },
+      // Solo si la empresa factura remisiones y no las oculta (ver hasFeature).
+      { label: "Pendientes por facturar", path: "/sales/pending-billing", feature: "allow_remision_to_invoice", hideIfFeature: "hide_remisiones_for_non_admin" },
       { label: "Facturación recurrente", path: "/sales/recurring" },
       { label: "Clientes",         path: "/customers" },
     ],
@@ -281,6 +283,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, set
     || (user?.role === 'inventory_lead' && roles.includes('warehouse_keeper'))
     || (user?.role === 'accounting_assistant' && roles.includes('accountant'));
   const enabledModules = useTenantStore((s) => s.enabledModules);
+  const tenantFeatures = useTenantStore((s) => s.features);
+  // Hijo condicionado a una opción de Ajustes (features del tenant).
+  const hasFeature = (child) =>
+    (!child.feature || tenantFeatures?.[child.feature] === true)
+    && (!child.hideIfFeature || tenantFeatures?.[child.hideIfFeature] !== true);
   const currentPath = location.pathname;
 
   // `module` puede ser un string (un solo módulo requerido) o un array (basta
@@ -304,7 +311,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, set
   // filtra por hijo, no solo a nivel de grupo.
   const visibleChildren = (item) =>
     (item.children || []).filter(
-      (child) => hasModule(child.module) && (!child.roles || hasRole(child.roles))
+      (child) => hasModule(child.module) && (!child.roles || hasRole(child.roles)) && hasFeature(child)
     );
 
   const childIsActive = (child) => {

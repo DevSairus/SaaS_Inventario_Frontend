@@ -203,7 +203,7 @@ export default function CustomerFormModal({ isOpen, onClose, customer = null, on
           </div>
         </div>
 
-        <Input label="Nombre Completo *" value={formData.full_name} onChange={set('full_name')} required />
+        <Input label="Nombre Completo" value={formData.full_name} onChange={set('full_name')} required />
 
         {formData.customer_type === 'company' && (
           <Input label="Razón Social" value={formData.business_name} onChange={set('business_name')} />

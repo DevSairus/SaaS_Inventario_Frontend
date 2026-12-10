@@ -25,6 +25,9 @@ import Layout from '../../components/layout/Layout';
 import salesApi from '../../api/sales';
 import { movementsAPI } from '../../api/movements';
 import ConfirmSaleWithPaymentModal from '../../components/sales/ConfirmSaleWithPaymentModal';
+import PendingBillingModal, { PendingBillingNotice } from '../../components/sales/PendingBillingModal';
+import CustomerQuickViewModal from '../../components/customers/CustomerQuickViewModal';
+import { fetchOtherPending } from '../../components/sales/PendingBillingPanel';
 import RegisterRetentionsModal from '../../components/sales/RegisterRetentionsModal';
 import { customerAdvancesAPI } from '../../api/customerAdvances';
 import VoidSaleModal from '../../components/sales/VoidSaleModal';
@@ -180,7 +183,24 @@ export default function SaleDetailPage() {
     loadMovements();
   }, [currentSale?.status, id]);
 
-  const handleConfirmWithPayment = async (paymentData) => {
+  // Aviso al confirmar una factura: el cliente tiene OT listas o remisiones
+  // del mes sin facturar -> facturar sola, confirmar como remisión o agrupar.
+  const [pendingNotice, setPendingNotice] = useState(null); // { others, paymentData } | null
+  const [viewingCustomer, setViewingCustomer] = useState(false);
+  const [groupBilling, setGroupBilling] = useState(false);
+
+  const handleConfirmWithPayment = async (paymentData, { skipPendingCheck = false } = {}) => {
+    const groupable = !currentSale?.aiu_enabled && !(parseFloat(currentSale?.global_discount_amount) > 0);
+    if (!skipPendingCheck && ['factura', 'remision'].includes(paymentData?.document_type) && currentSale?.status === 'draft'
+      && currentSale?.customer_id && groupable) {
+      setConfirmingPayment(true);
+      const found = await fetchOtherPending(currentSale.customer_id, { excludeSaleId: id });
+      setConfirmingPayment(false);
+      if (found) {
+        setPendingNotice({ others: found.others, open: found.open, paymentData });
+        return false;
+      }
+    }
     try {
       setConfirmingPayment(true);
       const wasConfirmed = ['pending', 'completed'].includes(currentSale?.status);
@@ -248,6 +268,7 @@ export default function SaleDetailPage() {
       await fetchSaleById(id);
       if (wasConfirmed) printNewPayments(previousPaymentIds);
       else posPrint('sale', id, { auto: true, waitForDian: currentSale?.document_type === 'factura' });
+      return true;
     } catch (error) {
       const data = error.response?.data || {};
       if (data.code === 'DIAN_CUSTOMER_INCOMPLETE') {
@@ -258,9 +279,27 @@ export default function SaleDetailPage() {
       } else {
         toast.error('Error registrando pago: ' + (data.message || error.message));
       }
+      return false;
     } finally {
       setConfirmingPayment(false);
     }
+  };
+
+  const handlePendingChoice = async (choice) => {
+    const { paymentData } = pendingNotice;
+    setPendingNotice(null);
+    if (choice === 'hold') {
+      setShowConfirmWithPayment(false);
+      toast('La venta sigue en borrador. Confírmala cuando las OT del cliente estén listas.', { duration: 7000 });
+      return;
+    }
+    if (choice === 'single') {
+      await handleConfirmWithPayment(paymentData, { skipPendingCheck: true });
+      return;
+    }
+    // 'wait' y 'group': se confirma como remisión (queda facturable este mes).
+    const ok = await handleConfirmWithPayment({ ...paymentData, document_type: 'remision' }, { skipPendingCheck: true });
+    if (ok && choice === 'group') setGroupBilling(true);
   };
 
   const handleSendWhatsApp = async () => {
@@ -1229,7 +1268,10 @@ export default function SaleDetailPage() {
                 <div className="flex justify-between items-start mb-4">
                   <h2 className="text-lg font-semibold">Cliente</h2>
                   {sale.customer_id && (
-                    <Link to="/customers" className="no-print text-sm text-blue-600 hover:text-blue-700">Ver clientes</Link>
+                    <button type="button" onClick={() => setViewingCustomer(true)}
+                      className="no-print text-sm text-blue-600 hover:text-blue-700" title="Consultar y editar los datos del cliente">
+                      Ver ficha
+                    </button>
                   )}
                 </div>
                 <div className="space-y-3">
@@ -1415,6 +1457,37 @@ export default function SaleDetailPage() {
             allowCredit={String(sale?.customer_tax_id || '').trim() !== '222222222222' && !!sale?.customer_id}
           />
 
+          <CustomerQuickViewModal
+            isOpen={viewingCustomer && !!sale?.customer_id}
+            customerId={sale?.customer_id}
+            onClose={() => setViewingCustomer(false)}
+            onUpdated={() => fetchSaleById(id)}
+          />
+          <PendingBillingNotice
+            open={!!pendingNotice}
+            others={pendingNotice?.others || []}
+            openOrders={pendingNotice?.open || []}
+            customerName={sale?.customer_name}
+            onClose={() => setPendingNotice(null)}
+            choices={[
+              pendingNotice?.others?.length > 0 && { key: 'group', primary: true, label: 'Facturar junto con las demás', description: 'Se confirma como remisión y eliges qué va en una sola factura.' },
+              pendingNotice?.open?.length > 0 && { key: 'hold', primary: !pendingNotice?.others?.length, label: 'Esperar y facturar después', description: 'La venta queda en borrador, sin confirmar, hasta que las OT estén listas.' },
+              pendingNotice?.paymentData?.document_type === 'factura'
+                ? { key: 'single', label: 'Facturar solo esta venta', description: 'Emite la factura de esta venta ahora.' }
+                : { key: 'single', label: 'Confirmar solo la remisión', description: 'Podrás agruparla después con las demás (solo dentro de este mes).' },
+              pendingNotice?.paymentData?.document_type === 'factura' && { key: 'wait', label: 'Confirmar como remisión y facturar después', description: 'Queda pendiente para agruparla luego (solo dentro de este mes).' },
+            ].filter(Boolean)}
+            onChoose={handlePendingChoice}
+          />
+          <PendingBillingModal
+            open={groupBilling}
+            customerId={sale?.customer_id}
+            preselect={{ saleIds: [id] }}
+            selectAllEligible
+            onClose={() => setGroupBilling(false)}
+            onBilled={(result) => { setGroupBilling(false); navigate(`/sales/${result.sale_id}`); }}
+          />
+
           <ConfirmDialog
             open={confirmDialog.show && confirmDialog.action === 'cancel'}
             onCancel={() => setConfirmDialog({ show: false, action: null })}
@@ -1524,7 +1597,7 @@ export default function SaleDetailPage() {
             onCompleted={() => {
               const { paymentData, retryInvoicing } = dianIncompleteModal || {};
               setDianIncompleteModal(null);
-              if (paymentData) handleConfirmWithPayment(paymentData);
+              if (paymentData) handleConfirmWithPayment(paymentData, { skipPendingCheck: true });
               else if (retryInvoicing) handleConvertToInvoice();
             }}
           />

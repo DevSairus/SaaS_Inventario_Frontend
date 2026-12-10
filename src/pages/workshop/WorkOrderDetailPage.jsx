@@ -33,6 +33,8 @@ import { consentsAPI } from '../../api/consents';
 import { groupDocumentItems } from '../../components/combos/comboUtils';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 import OrderBayCard from '../../components/workshop/board/OrderBayCard';
+import PendingBillingModal, { PendingBillingNotice } from '../../components/sales/PendingBillingModal';
+import { fetchOtherPending } from '../../components/sales/PendingBillingPanel';
 
 const STATUS_FLOW = ['recibido', 'en_proceso', 'en_espera', 'listo', 'entregado'];
 
@@ -224,6 +226,10 @@ export default function WorkOrderDetailPage() {
   // Se abre si generateSale (o el reintento tras completarlo) responde
   // DIAN_CUSTOMER_INCOMPLETE -- ver customerDianReadiness.js en el backend.
   const [dianIncompleteModal, setDianIncompleteModal] = useState(null); // { customerId, missingFields, docType } | null
+  // Aviso al facturar: el cliente tiene otras OT listas o remisiones del mes
+  // sin facturar -> facturar sola, dejar en remisión o agrupar ya.
+  const [pendingNotice, setPendingNotice] = useState(null); // { others } | null
+  const [groupBilling, setGroupBilling] = useState(false);
   // Edición de km de salida
   const [editingMileageOut, setEditingMileageOut] = useState(false);
   const [mileageOutVal, setMileageOutVal]         = useState('');
@@ -491,7 +497,19 @@ export default function WorkOrderDetailPage() {
     setShowGenSaleModal(true);
   };
 
-  const confirmGenerateSale = async (docType) => {
+  const confirmGenerateSale = async (docType, { skipPendingCheck = false } = {}) => {
+    // Antes de generar el documento (factura o remisión): ¿el cliente tiene
+    // otras OT o remisiones por facturar? (no con AIU: no se agrupa)
+    if (!skipPendingCheck && !genAiu.enabled && order?.customer_id) {
+      setGeneratingSale(true);
+      const found = await fetchOtherPending(order.customer_id, { excludeWorkOrderId: order.id });
+      setGeneratingSale(false);
+      if (found) {
+        setShowGenSaleModal(false);
+        setPendingNotice({ others: found.others, open: found.open, docType });
+        return;
+      }
+    }
     setShowGenSaleModal(false);
     setGeneratingSale(true);
     try {
@@ -1870,7 +1888,7 @@ export default function WorkOrderDetailPage() {
                 <div className="flex items-center gap-3">
                   {order.customer && !editingCustomer && (
                     <button onClick={() => setViewingCustomer(true)}
-                      className="text-xs text-blue-600 font-medium hover:underline" title="Consultar el cliente y editar sus datos de contacto">
+                      className="text-xs text-blue-600 font-medium hover:underline" title="Consultar y editar los datos del cliente">
                       Ver ficha
                     </button>
                   )}
@@ -2577,8 +2595,39 @@ export default function WorkOrderDetailPage() {
         onCompleted={() => {
           const docType = dianIncompleteModal?.docType;
           setDianIncompleteModal(null);
-          if (docType) confirmGenerateSale(docType);
+          if (docType) confirmGenerateSale(docType, { skipPendingCheck: true });
         }}
+      />
+      <PendingBillingNotice
+        open={!!pendingNotice}
+        others={pendingNotice?.others || []}
+        openOrders={pendingNotice?.open || []}
+        customerName={order?.customer ? (order.customer.business_name || [order.customer.first_name, order.customer.last_name].filter(Boolean).join(' ')) : null}
+        onClose={() => setPendingNotice(null)}
+        choices={[
+          pendingNotice?.others?.length > 0 && { key: 'group', primary: true, label: 'Facturar junto con las demás', description: 'Elige qué OT y remisiones van en una sola factura.' },
+          pendingNotice?.open?.length > 0 && { key: 'hold', primary: !pendingNotice?.others?.length, label: 'Esperar y facturar después', description: 'No se genera documento: esta OT queda Lista para facturarla junto con las otras cuando terminen.' },
+          pendingNotice?.docType === 'factura'
+            ? { key: 'single', label: 'Facturar solo esta OT', description: 'Emite la factura de esta OT ahora.' }
+            : { key: 'single', label: 'Generar solo la remisión de esta OT', description: 'Podrás agruparla después con las demás (solo dentro de este mes).' },
+          pendingNotice?.docType === 'factura' && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda entregada y la remisión pendiente para agruparla (solo dentro de este mes).' },
+        ].filter(Boolean)}
+        onChoose={(choice) => {
+          const docType = pendingNotice?.docType;
+          setPendingNotice(null);
+          if (choice === 'hold') toast('La OT sigue en Lista. Factúrala con las demás desde el listado de OT o Ventas → Pendientes por facturar.', { duration: 7000 });
+          else if (choice === 'group') setGroupBilling(true);
+          else confirmGenerateSale(choice === 'wait' ? 'remision' : docType, { skipPendingCheck: true });
+        }}
+      />
+      <PendingBillingModal
+        open={groupBilling}
+        customerId={order?.customer_id}
+        preselect={{ workOrderIds: [order?.id] }}
+        selectAllEligible
+        creditDays={parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0) > 0.01 ? genCreditDays : undefined}
+        onClose={() => setGroupBilling(false)}
+        onBilled={(result) => { setGroupBilling(false); navigate(`/sales/${result.sale_id}`); }}
       />
     </Layout>
   );

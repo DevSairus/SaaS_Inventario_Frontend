@@ -7,6 +7,8 @@ import useBranchStore from '../../store/branchStore';
 import { workOrdersApi } from '../../api/workshop';
 import { Wrench, Plus, Search, Car, User, Clock, ChevronRight, Share2, Zap, Building2 } from 'lucide-react';
 import QuickWorkOrderModal from '../../components/workshop/QuickWorkOrderModal';
+import PendingBillingModal from '../../components/sales/PendingBillingModal';
+import useTenantStore from '../../store/tenantStore';
 import {
   InboxArrowDownIcon,
   WrenchScrewdriverIcon,
@@ -91,6 +93,19 @@ export default function WorkOrdersPage() {
   const multiBranch = branches.length > 1;
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const [branchId, setBranchId] = useState('');
+  // Facturar varias OT del mismo cliente en una sola factura (si la empresa
+  // factura remisiones y no las oculta; ver pendingBilling.service.js).
+  const features = useTenantStore(s => s.features);
+  const canGroupBill = !hidePrices && features?.allow_remision_to_invoice === true && features?.hide_remisiones_for_non_admin !== true;
+  const [selected, setSelected] = useState([]); // [{ id, customer_id, customerName }]
+  const [groupBilling, setGroupBilling] = useState(false);
+  const isBillable = (o) => ['listo', 'entregado'].includes(o.status) && !o.sale_id && !!o.customer_id;
+  const toggleSelected = (e, order, customerName) => {
+    e.stopPropagation();
+    setSelected(prev => prev.some(x => x.id === order.id)
+      ? prev.filter(x => x.id !== order.id)
+      : [...prev, { id: order.id, customer_id: order.customer_id, customerName }]);
+  };
 
   const handleSendWhatsApp = async (e, orderId) => {
     e.stopPropagation();
@@ -229,6 +244,17 @@ export default function WorkOrdersPage() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
+                    {canGroupBill && isBillable(order) && (
+                      <input
+                        type="checkbox"
+                        title={selected.length && selected[0].customer_id !== order.customer_id ? 'Solo OT del mismo cliente' : 'Seleccionar para facturar junto con otras'}
+                        checked={selected.some(x => x.id === order.id)}
+                        disabled={selected.length > 0 && selected[0].customer_id !== order.customer_id}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => toggleSelected(e, order, customerName)}
+                        className="h-4 w-4 rounded border-gray-300 flex-shrink-0 disabled:opacity-30"
+                      />
+                    )}
                     <div className={`p-2 rounded-lg flex-shrink-0 ${sc.icon}`}>
                       <Car size={18} />
                     </div>
@@ -282,6 +308,27 @@ export default function WorkOrdersPage() {
           })}
         </div>
       )}
+
+      {selected.length > 0 && (
+        <div className="sticky bottom-4 z-30 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white dark:bg-graphite dark:border-blue-800/40 shadow-lg px-4 py-3">
+          <div className="text-sm text-gray-700 dark:text-gray-200">
+            {selected.length} OT de <span className="font-semibold">{selected[0].customerName}</span>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => setSelected([])} className="px-3 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5">Quitar selección</button>
+            <button onClick={() => setGroupBilling(true)} className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700">
+              Facturar en una sola factura
+            </button>
+          </div>
+        </div>
+      )}
+      <PendingBillingModal
+        open={groupBilling}
+        customerId={selected[0]?.customer_id}
+        preselect={{ workOrderIds: selected.map(x => x.id) }}
+        onClose={() => setGroupBilling(false)}
+        onBilled={(result) => { setGroupBilling(false); setSelected([]); navigate(`/sales/${result.sale_id}`); }}
+      />
 
       {/* Paginación */}
       <Pagination

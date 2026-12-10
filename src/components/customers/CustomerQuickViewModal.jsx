@@ -2,29 +2,22 @@ import { useEffect, useState } from 'react';
 import { Mail, MapPin, Pencil, Phone, Smartphone, Car, Wrench, Receipt } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../common/Modal';
-import PhoneCountryCodeSelect, { DEFAULT_COUNTRY_CODE } from '../common/PhoneCountryCodeSelect';
+import { DEFAULT_COUNTRY_CODE } from '../common/PhoneCountryCodeSelect';
+import CustomerFormModal from './CustomerFormModal';
+import useTenantStore from '../../store/tenantStore';
 import axios from '../../api/axios';
 import { vehiclesApi, workOrdersApi } from '../../api/workshop';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
-// Consulta del cliente desde la OT (o cualquier documento): datos, vehículos,
-// últimas OT y ventas, y edición rápida SOLO de los datos de contacto. Los
-// demás datos (documento, tributarios, retenciones) se editan en Clientes.
-const CONTACT_FIELDS = ['phone', 'mobile', 'mobile_country_code', 'email', 'address', 'city'];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+// Consulta del cliente desde la OT o una venta: datos, vehículos, últimas
+// OT y ventas. "Editar" abre el formulario completo de Clientes
+// (CustomerFormModal: documento, ciudad DIVIPOLA, datos tributarios...).
 const customerName = (c) => c?.business_name || [c?.first_name, c?.last_name].filter(Boolean).join(' ') || 'Cliente';
-
-const contactOf = (c) => Object.fromEntries(CONTACT_FIELDS.map((k) => [
-  k, k === 'mobile_country_code' ? (c?.[k] || DEFAULT_COUNTRY_CODE) : (c?.[k] || ''),
-]));
 
 const OT_STATUS = {
   recibido: 'Recibida', en_proceso: 'En proceso', en_espera: 'En espera',
   listo: 'Lista', entregado: 'Entregada', cancelado: 'Cancelada',
 };
-
-const inputCls = 'w-full px-3 py-2 border border-gray-300 dark:border-white/15 rounded-lg text-sm bg-white dark:bg-white/5 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
 
 function Row({ icon: Icon, children }) {
   if (!children) return null;
@@ -42,8 +35,7 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState(contactOf(null));
-  const [saving, setSaving] = useState(false);
+  const workshopEnabled = (useTenantStore((s) => s.enabledModules) || []).includes('workshop');
 
   useEffect(() => {
     if (!isOpen || !customerId) return;
@@ -52,51 +44,35 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
     setEditing(false);
     Promise.allSettled([
       axios.get(`/customers/${customerId}`),
-      vehiclesApi.list({ customer_id: customerId, limit: 20 }),
-      workOrdersApi.list({ customer_id: customerId, limit: 6 }),
+      workshopEnabled ? vehiclesApi.list({ customer_id: customerId, limit: 20 }) : Promise.resolve(null),
+      workshopEnabled ? workOrdersApi.list({ customer_id: customerId, limit: 6 }) : Promise.resolve(null),
     ]).then(([c, v, o]) => {
       if (!alive) return;
-      if (c.status === 'fulfilled') {
-        setCustomer(c.value.data.data);
-        setForm(contactOf(c.value.data.data));
-      } else {
-        toast.error('No se pudo cargar el cliente');
-      }
-      setVehicles(v.status === 'fulfilled' ? (v.value.data.data || []) : []);
-      setOrders(o.status === 'fulfilled' ? (o.value.data.data || []) : []);
+      if (c.status === 'fulfilled') setCustomer(c.value.data.data);
+      else toast.error('No se pudo cargar el cliente');
+      setVehicles(v.status === 'fulfilled' ? (v.value?.data?.data || []) : []);
+      setOrders(o.status === 'fulfilled' ? (o.value?.data?.data || []) : []);
     }).finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [isOpen, customerId]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e?.target ? e.target.value : e }));
-
-  const save = async () => {
-    const email = form.email.trim().toLowerCase();
-    if (email && !EMAIL_RE.test(email)) return toast.error('El correo no es válido');
-    const payload = Object.fromEntries(CONTACT_FIELDS.map((k) => [k, typeof form[k] === 'string' ? form[k].trim() || null : form[k]]));
-    payload.email = email || null;
-    payload.mobile_country_code = form.mobile_country_code || DEFAULT_COUNTRY_CODE;
-    setSaving(true);
-    try {
-      const res = await axios.put(`/customers/${customerId}`, payload);
-      const updated = { ...customer, ...res.data.data };
-      setCustomer(updated);
-      setForm(contactOf(updated));
-      setEditing(false);
-      onUpdated?.(updated);
-      toast.success('Datos de contacto actualizados');
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'No se pudo actualizar el cliente');
-    } finally {
-      setSaving(false);
-    }
+  const handleSaved = (saved) => {
+    const updated = { ...customer, ...saved };
+    setCustomer(updated);
+    onUpdated?.(updated);
   };
 
   const sales = customer?.sales || [];
   const otherOrders = orders.filter((o) => o.id !== currentOrderId).slice(0, 5);
+  // Lo que la factura electrónica exige del cliente (customerDianReadiness.js).
+  const dianMissing = customer && [
+    !customer.document_type && 'tipo de documento',
+    !customer.city_code && 'ciudad (DIVIPOLA)',
+  ].filter(Boolean);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={customer ? customerName(customer) : 'Cliente'} size="md">
+    <>
+    <Modal isOpen={isOpen && !editing} onClose={onClose} title={customer ? customerName(customer) : 'Cliente'} size="md">
       {loading && !customer ? (
         <p className="text-sm text-gray-500">Cargando…</p>
       ) : !customer ? (
@@ -110,69 +86,32 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
             {Number(customer.payment_terms) > 0 && <span>Crédito: {customer.payment_terms} días</span>}
           </div>
 
-          {/* Contacto */}
+          {/* Datos */}
           <section className="rounded-lg border border-gray-200 dark:border-white/10 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Contacto</h4>
-              {!editing && (
-                <button type="button" onClick={() => setEditing(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
-                  <Pencil size={12} /> Editar
-                </button>
+              <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Datos del cliente</h4>
+              <button type="button" onClick={() => setEditing(true)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
+                <Pencil size={12} /> Editar
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <Row icon={Smartphone}>{customer.mobile ? `+${customer.mobile_country_code || DEFAULT_COUNTRY_CODE} ${customer.mobile}` : null}</Row>
+              <Row icon={Phone}>{customer.phone}</Row>
+              <Row icon={Mail}>{customer.email}</Row>
+              <Row icon={MapPin}>{[customer.address, customer.city, customer.state].filter(Boolean).join(', ') || null}</Row>
+              {!customer.mobile && !customer.phone && !customer.email && (
+                <p className="text-xs text-amber-700">Sin datos de contacto — usa Editar para agregarlos.</p>
+              )}
+              {dianMissing.length > 0 && (
+                <p className="text-xs text-amber-700">Para factura electrónica falta: {dianMissing.join(' y ')}. Usa Editar para completarlo.</p>
               )}
             </div>
-            {editing ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Celular (WhatsApp)</label>
-                    <div className="flex gap-2">
-                      <PhoneCountryCodeSelect value={form.mobile_country_code} onChange={set('mobile_country_code')} />
-                      <input value={form.mobile} onChange={set('mobile')} className={inputCls} type="tel" inputMode="tel" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Teléfono</label>
-                    <input value={form.phone} onChange={set('phone')} className={inputCls} type="tel" inputMode="tel" />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs text-gray-500">Correo</label>
-                    <input value={form.email} onChange={set('email')} className={inputCls} type="email" inputMode="email" />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Dirección</label>
-                    <input value={form.address} onChange={set('address')} className={inputCls} />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Ciudad</label>
-                    <input value={form.city} onChange={set('city')} className={inputCls} />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => { setForm(contactOf(customer)); setEditing(false); }}
-                    className="rounded-lg border border-gray-200 dark:border-white/15 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">
-                    Cancelar
-                  </button>
-                  <button type="button" onClick={save} disabled={saving}
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
-                    {saving ? 'Guardando…' : 'Guardar'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Row icon={Smartphone}>{customer.mobile ? `+${customer.mobile_country_code || DEFAULT_COUNTRY_CODE} ${customer.mobile}` : null}</Row>
-                <Row icon={Phone}>{customer.phone}</Row>
-                <Row icon={Mail}>{customer.email}</Row>
-                <Row icon={MapPin}>{[customer.address, customer.city].filter(Boolean).join(', ') || null}</Row>
-                {!customer.mobile && !customer.phone && !customer.email && (
-                  <p className="text-xs text-amber-700">Sin datos de contacto — usa Editar para agregarlos.</p>
-                )}
-              </div>
-            )}
+            <p className="mt-3 text-[11px] text-gray-400">Los cambios aplican a los documentos que se emitan desde ahora; las facturas ya enviadas a la DIAN no cambian.</p>
           </section>
 
           {/* Vehículos */}
+          {workshopEnabled && (
           <section>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">
               <Car size={14} /> Vehículos ({vehicles.length})
@@ -187,9 +126,11 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
               </div>
             ) : <p className="text-xs text-gray-500">Sin vehículos registrados.</p>}
           </section>
+          )}
 
           {/* Historial */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {workshopEnabled && (
             <section>
               <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">
                 <Wrench size={14} /> Otras OT
@@ -205,6 +146,7 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
                 </ul>
               ) : <p className="text-xs text-gray-500">Sin otras órdenes.</p>}
             </section>
+            )}
             <section>
               <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">
                 <Receipt size={14} /> Últimas ventas
@@ -224,5 +166,12 @@ export default function CustomerQuickViewModal({ isOpen, customerId, onClose, on
         </div>
       )}
     </Modal>
+    <CustomerFormModal
+      isOpen={editing}
+      onClose={() => setEditing(false)}
+      customer={customer}
+      onSaved={handleSaved}
+    />
+    </>
   );
 }
