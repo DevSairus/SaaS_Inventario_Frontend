@@ -10,6 +10,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Loading from '../../components/common/Loading';
 import Modal from '../../components/common/Modal';
+import { confirmDialog } from '../../utils/dialogs';
 
 const PASSWORD_RULE_CHECKS = {
   minLength: (pw) => pw.length >= 8,
@@ -181,6 +182,17 @@ const UserForm = () => {
         const updateData = { ...formData };
         if (!updateData.password) delete updateData.password;
         delete updateData.has_system_access; // se maneja aparte (habilitar/revocar acceso)
+        const oldEmail = String(selectedUser?.data?.user?.email || '').toLowerCase();
+        const newEmail = formData.email.trim().toLowerCase();
+        if (formData.has_system_access && oldEmail && newEmail !== oldEmail) {
+          const ok = await confirmDialog(
+            `Desde ahora entrará con ${newEmail} (la contraseña no cambia). Si trabaja en otras empresas de Pitbox, el correo cambia también allá.`,
+            { title: '¿Cambiar el correo de ingreso?', confirmText: 'Cambiar correo' }
+          );
+          if (!ok) return;
+        } else {
+          delete updateData.email;
+        }
         const result = await updateUser(id, updateData);
         if (result?.success !== false) {
           toast.success('Usuario actualizado');
@@ -324,7 +336,7 @@ const UserForm = () => {
                     onBlur={(e) => checkEmail(e.target.value)}
                     error={errors.email}
                     placeholder="usuario@empresa.com"
-                    disabled={isEdit}
+                    helperText={isEdit ? 'Es su usuario para iniciar sesión: corrígelo si quedó mal escrito.' : undefined}
                   />
 
                   {isLinkMode && (
