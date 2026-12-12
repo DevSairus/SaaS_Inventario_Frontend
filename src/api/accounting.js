@@ -8,9 +8,10 @@ export const chartOfAccountsAPI = {
   delete: async (id) => (await api.delete(`/accounting/chart-of-accounts/${id}`)).data,
   niifRubros: async () => (await api.get('/accounting/chart-of-accounts/niif-rubros')).data,
   importTemplate: async () => (await api.get('/accounting/chart-of-accounts/import/template', { responseType: 'blob' })).data,
-  importFile: async (file, { dryRun = true, updateExisting = false } = {}) => {
+  importFile: async (file, { dryRun = true, updateExisting = false, moveTo = null } = {}) => {
     const fd = new FormData();
     fd.append('archivo', file);
+    if (moveTo && Object.keys(moveTo).length) fd.append('move_to', JSON.stringify(moveTo));
     return (await api.post('/accounting/chart-of-accounts/import', fd, { params: { dry_run: dryRun, update_existing: updateExisting }, headers: { 'Content-Type': 'multipart/form-data' } })).data;
   },
 };
