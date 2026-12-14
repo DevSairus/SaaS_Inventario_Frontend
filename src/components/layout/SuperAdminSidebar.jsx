@@ -158,6 +158,12 @@ const SuperAdminSidebar = ({ isOpen, toggleSidebar }) => {
       icon: Link2,
     },
 
+    {
+      name: 'Integración Impulsa',
+      href: '/superadmin/impulsa-config',
+      icon: Link2,
+    },
+
     // ✅ NUEVO: Anuncios
     {
       name: 'Anuncios',

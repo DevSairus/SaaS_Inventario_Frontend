@@ -50,6 +50,8 @@ const NAV = [
         path: "/workshop/work-orders/new",
       },
       { label: "Tablero del taller",    path: "/workshop/board" },
+      // OT que llegan de Impulsa (Auteco) por FTP: revisión y homologación.
+      { label: "Impulsa (Auteco)",      path: "/workshop/impulsa", module: "impulsa" },
       { label: "Vehículos",             path: "/workshop/vehicles" },
       { label: "Peritajes",             path: "/workshop/inspections" },
       { label: "Agenda de citas",       path: "/workshop/appointments" },

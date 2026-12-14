@@ -167,6 +167,7 @@ const WorkshopBoardPage = lazy(() => import('./pages/workshop/WorkshopBoardPage'
 import VehiclePortalPage from './pages/workshop/VehiclePortalPage';
 const MaintenanceTypesPage = lazy(() => import('./pages/workshop/MaintenanceTypesPage'));
 const LaborTimesPage = lazy(() => import('./pages/workshop/LaborTimesPage'));
+const ImpulsaInboxPage = lazy(() => import('./pages/workshop/ImpulsaInboxPage'));
 const CustomersPage = lazy(() => import('./pages/customers/CustomersPage'));
 const CustomerDetailPage = lazy(() => import('./pages/crm/CustomerDetailPage'));
 const PipelinePage = lazy(() => import('./pages/crm/PipelinePage'));
@@ -236,6 +237,7 @@ const SuperAdminMercadoPagoConfig = lazy(() => import('./pages/superadmin/SuperA
 const SuperAdminNcfConfig = lazy(() => import('./pages/superadmin/SuperAdminNcfConfig'));
 const SuperAdminMetaConfig = lazy(() => import('./pages/superadmin/SuperAdminMetaConfig'));
 const SuperAdminEnsambladoraConfig = lazy(() => import('./pages/superadmin/SuperAdminEnsambladoraConfig'));
+const SuperAdminImpulsaConfig = lazy(() => import('./pages/superadmin/SuperAdminImpulsaConfig'));
 const TenantMigrationStatus = lazy(() => import('./pages/superadmin/TenantMigrationStatus'));
 const AnnouncementsManagement = lazy(() => import('./pages/superadmin/AnnouncementsManagement'));
 const BlogManagement = lazy(() => import('./pages/superadmin/BlogManagement'));
@@ -459,6 +461,7 @@ function App() {
           <Route path="ncf-config"          element={<Suspense fallback={<Loading fullScreen />}><SuperAdminNcfConfig /></Suspense>} />
           <Route path="meta-config"         element={<Suspense fallback={<Loading fullScreen />}><SuperAdminMetaConfig /></Suspense>} />
           <Route path="ensambladora-config" element={<Suspense fallback={<Loading fullScreen />}><SuperAdminEnsambladoraConfig /></Suspense>} />
+          <Route path="impulsa-config"      element={<Suspense fallback={<Loading fullScreen />}><SuperAdminImpulsaConfig /></Suspense>} />
           <Route path="tenant-migration"    element={<Suspense fallback={<Loading fullScreen />}><TenantMigrationStatus /></Suspense>} />
           <Route path="announcements"       element={<Suspense fallback={<Loading fullScreen />}><AnnouncementsManagement /></Suspense>} />
           <Route path="blog"                element={<Suspense fallback={<Loading fullScreen />}><BlogManagement /></Suspense>} />
@@ -653,6 +656,7 @@ function App() {
         <Route path="workshop/commission-products"     element={<TenantRoute module="workshop"><Suspense fallback={<Loading fullScreen />}><CommissionProductsReportPage /></Suspense></TenantRoute>} />
         <Route path="workshop/commission-categories"   element={<TenantRoute module="workshop" roles={['admin', 'super_admin']}><Suspense fallback={<Loading fullScreen />}><CommissionCategoriesPage /></Suspense></TenantRoute>} />
         <Route path="workshop/labor-times"             element={<TenantRoute module="workshop"><Suspense fallback={<Loading fullScreen />}><LaborTimesPage /></Suspense></TenantRoute>} />
+        <Route path="workshop/impulsa"                 element={<TenantRoute module="impulsa"><Suspense fallback={<Loading fullScreen />}><ImpulsaInboxPage /></Suspense></TenantRoute>} />
         <Route path="workshop/maintenance-types"       element={<TenantRoute module="workshop" roles={['admin', 'manager', 'super_admin']}><Suspense fallback={<Loading fullScreen />}><MaintenanceTypesPage /></Suspense></TenantRoute>} />
         <Route path="workshop/diagram-library"         element={<TenantRoute module="workshop" roles={['admin', 'super_admin']}><Suspense fallback={<Loading fullScreen />}><DiagramLibraryPage /></Suspense></TenantRoute>} />
         <Route path="workshop/diagram-points-editor"   element={<TenantRoute module="workshop" roles={['admin', 'super_admin']}><Suspense fallback={<Loading fullScreen />}><DiagramPointsEditorPage /></Suspense></TenantRoute>} />

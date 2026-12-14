@@ -791,6 +791,10 @@ export default function WorkOrderDetailPage() {
   // 'listo' ahora también bloquea edición (ver revertStatus en el backend) --
   // solo se puede seguir editando en recibido/en_proceso/en_espera.
   const isClosed   = ['listo', 'entregado', 'cancelado'].includes(order.status);
+  // OT espejo de Impulsa (Auteco): las líneas y el total vienen de allá en cada
+  // cambio de estado; editarlas acá se perdería con el siguiente archivo.
+  const isExternal = !!order.external_source;
+  const linesLocked = isClosed || isExternal;
 
   // Fila de un ítem de la OT. inCombo = componente de un combo.
   const renderOrderItem = (item, inCombo = false) => {
@@ -853,14 +857,14 @@ export default function WorkOrderDetailPage() {
         {!hidePrices && (
           <span className="text-sm font-semibold text-gray-900">{COP(item.total)}</span>
         )}
-        {!isClosed && isPending && !isEditingThis && (
+        {!linesLocked && isPending && !isEditingThis && (
           <button onClick={() => startEditItem(item)}
             className="p-1 text-gray-300 hover:text-blue-500 transition"
             title="Editar ítem pendiente">
             <Pencil size={14} />
           </button>
         )}
-        {!isClosed && (
+        {!linesLocked && (
           <button onClick={() => removeItem(id, item.id)}
             className="p-1 text-gray-300 hover:text-red-500 transition">
             <Trash2 size={14} />
@@ -922,7 +926,7 @@ export default function WorkOrderDetailPage() {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {!hidePrices && <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{COP(entry.total)}</span>}
-          {!isClosed && (
+          {!linesLocked && (
             <button onClick={() => handleRemoveCombo(entry)}
               className="p-1 text-gray-300 hover:text-red-500 transition" title="Quitar combo completo">
               <Trash2 size={14} />
@@ -960,6 +964,13 @@ export default function WorkOrderDetailPage() {
                 {order.settled_at && (
                   <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     <DollarSign size={11} /> Comisión liquidada
+                  </span>
+                )}
+                {order.external_source === 'impulsa' && (
+                  <span
+                    className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300"
+                    title={`Las líneas de esta OT vienen de Impulsa${order.external_synced_at ? ` · última actualización ${new Date(order.external_synced_at).toLocaleString('es-CO')}` : ''}`}>
+                    Impulsa #{order.external_id}
                   </span>
                 )}
               </div>
@@ -1237,14 +1248,14 @@ export default function WorkOrderDetailPage() {
                   <h2 className="font-semibold text-sm text-gray-800 dark:text-gray-200">Repuestos & Servicios</h2>
                 </div>
                 <div className="flex items-center">
-                {!isClosed && (
+                {!linesLocked && (
                   <button
                     onClick={() => { setShowAddItem(v => !v); if (showAddItem) resetAddForm(); }}
                     className="flex items-center gap-1 text-xs text-blue-600 font-medium hover:text-blue-700">
                     <Plus size={13} /> Agregar
                   </button>
                 )}
-                {!isClosed && (
+                {!linesLocked && (
                   <button
                     onClick={() => {
                       // Agregar un combo crea todas sus líneas en una transacción
@@ -1262,8 +1273,14 @@ export default function WorkOrderDetailPage() {
                 </div>
               </div>
 
+              {isExternal && (
+                <p className="mb-3 text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-2">
+                  Las líneas de esta OT se registran en Impulsa y llegan solas a Pitbox. Para cambiarlas, modifícalas en Impulsa.
+                </p>
+              )}
+
               {/* Formulario agregar ítem */}
-              {showAddItem && (
+              {showAddItem && !isExternal && (
                 <div className="mb-4 p-3 bg-blue-50 rounded-xl space-y-3 border border-blue-100">
 
                   {/* Línea libre: sin producto de catálogo, se escribe la descripción a mano */}
@@ -1578,7 +1595,7 @@ export default function WorkOrderDetailPage() {
                       </p>
                     </div>
                   )}
-                  {!isClosed && (
+                  {!linesLocked && (
                     <div className="mt-2 pt-2 border-t border-dashed border-gray-100">
                       {!editingDiscount ? (
                         <button onClick={startEditDiscount} className="text-xs text-blue-600 hover:text-blue-800 font-medium">
