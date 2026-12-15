@@ -53,6 +53,7 @@ import ProductImageViewer from '../../components/products/ProductImageViewer';
 import ComboPickerModal from '../../components/combos/ComboPickerModal';
 import { groupDocumentItems, newComboGroupId } from '../../components/combos/comboUtils';
 import ProjectSelect from '../../components/projects/ProjectSelect';
+import { confirmDialog } from '../../utils/dialogs';
 import DocumentTypeSelect from '../../components/customers/DocumentTypeSelect';
 import {
   ClipboardDocumentListIcon,
@@ -492,6 +493,12 @@ function SaleFormPage() {
   // Ojo: en una venta nueva id y currentSale?.id son ambos undefined -- sin
   // el `isEditMode &&` la comparación daba true y reventaba con currentSale null.
   const saleLoaded = isEditMode && currentSale?.id === id;
+  // Venta ya confirmada (remisión, o factura rechazada por la DIAN): se
+  // corrigen ítems, descuentos y notas; el backend devuelve el inventario,
+  // vuelve a despacharlo y rehace el asiento. Cliente, fecha, tipo y bodega
+  // quedan como se confirmaron.
+  const isConfirmedEdit = saleLoaded && currentSale.status !== 'draft';
+  const confirmedEditBlocker = isConfirmedEdit ? (currentSale.edit_blocker ?? null) : null;
   const saleUpdatedAt = saleLoaded ? (currentSale.updated_at || currentSale.updatedAt || null) : null;
   const draft = useFormDraft({
     scope: draftScope,
@@ -893,6 +900,14 @@ function SaleFormPage() {
         && { field: `items.${i}.quantity`, label: `Cantidad de ${it.product_name || `la línea ${i + 1}`}` }),
       hasTrackedProducts && !formData.warehouse_id && { field: 'warehouse_id', label: 'Bodega (la venta tiene productos con inventario)' },
     ])) return;
+    if (isConfirmedEdit) {
+      if (confirmedEditBlocker) { toast.error(confirmedEditBlocker); return; }
+      const ok = await confirmDialog(
+        'Se devolverá al inventario lo que salió con los ítems anteriores, se despacharán los ítems nuevos y se reversará el asiento contable para generar uno nuevo. Los cobros ya registrados se conservan.',
+        { title: `Corregir ${currentSale.document_type === 'factura' ? 'la factura' : 'la remisión'} ${currentSale.sale_number || ''}`.trim(), confirmText: 'Guardar corrección' },
+      );
+      if (!ok) return;
+    }
     await submitSale(formData.document_type);
   };
 
@@ -1175,7 +1190,7 @@ function SaleFormPage() {
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
                 {isEditMode
-                  ? (isCrmQuoteMode ? 'Editar Cotización' : 'Editar Venta')
+                  ? (isCrmQuoteMode ? 'Editar Cotización' : isConfirmedEdit ? `Corregir venta ${currentSale.sale_number || ''}` : 'Editar Venta')
                   : opportunityId
                     ? 'Cotización desde el Pipeline'
                     : isCrmQuoteMode
@@ -1207,14 +1222,28 @@ function SaleFormPage() {
               size="sm"
               onClick={handleSubmit}
               // Habilitado aunque falten datos: al pulsarlo se marca qué falta.
-              disabled={loading}
+              disabled={loading || Boolean(confirmedEditBlocker)}
               className="bg-blue-600 hover:bg-blue-700"
             >
               <Save className="w-4 h-4 mr-2" />
-              {loading ? 'Guardando...' : isEditMode ? 'Actualizar' : 'Guardar'}
+              {loading ? 'Guardando...' : isConfirmedEdit ? 'Guardar corrección' : isEditMode ? 'Actualizar' : 'Guardar'}
             </Button>
           </div>
         </div>
+
+        {isConfirmedEdit && (
+          <div className={`rounded-xl border px-4 py-3 text-sm ${confirmedEditBlocker ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+            {confirmedEditBlocker ? (
+              <p><strong>No se puede corregir:</strong> {confirmedEditBlocker}</p>
+            ) : (
+              <p>
+                <strong>Venta ya confirmada.</strong> Puedes corregir productos, cantidades, precios, descuentos e impuestos.
+                Al guardar se ajustan el inventario y el asiento contable. El cliente, la fecha, el tipo de documento y la bodega
+                quedan como se confirmaron{currentSale.document_type === 'factura' ? '; después reenvía la factura a la DIAN desde el detalle' : ''}.
+              </p>
+            )}
+          </div>
+        )}
 
         <DraftRecoveryBanner
           pending={draftPending}
@@ -1284,7 +1313,7 @@ function SaleFormPage() {
                       }}
                       getSearchText={c => `${customerLabel(c)} ${c.business_name || ''} ${c.tax_id || ''} ${c.phone || ''} ${c.email || ''}`}
                       remoteSearch={q => customersApi.getAll({ search: q, limit: 30 }).then(r => r.data?.data || [])}
-                      disabled={showQuickCustomer}
+                      disabled={showQuickCustomer || isConfirmedEdit}
                       panelMinWidth={320}
                       renderItem={(customer, q) => (
                         <div className="flex items-center justify-between gap-2">
@@ -1311,6 +1340,7 @@ function SaleFormPage() {
                     type="button"
                     size="sm"
                     variant={showQuickCustomer ? "primary" : "outline"}
+                    disabled={isConfirmedEdit}
                     onClick={() => {
                       setShowQuickCustomer(!showQuickCustomer);
                       if (!showQuickCustomer) {
@@ -1334,6 +1364,7 @@ function SaleFormPage() {
                     name="document_type"
                     value={formData.document_type}
                     onChange={handleInputChange}
+                    disabled={isConfirmedEdit}
                     required
                     className={fieldCls}
                   >
@@ -1353,6 +1384,7 @@ function SaleFormPage() {
                   name="sale_date"
                   value={formData.sale_date}
                   onChange={handleInputChange}
+                  disabled={isConfirmedEdit}
                   required
                   className={fieldCls}
                 />
@@ -1383,6 +1415,7 @@ function SaleFormPage() {
                   name="warehouse_id"
                   value={formData.warehouse_id}
                   onChange={handleInputChange}
+                  disabled={isConfirmedEdit}
                   className={fieldCls}
                 >
                   <option value="">Sin bodega específica</option>
@@ -1422,6 +1455,7 @@ function SaleFormPage() {
                 className={`col-span-2 md:col-span-3 ${isCrmQuoteMode ? 'lg:col-span-2' : 'lg:col-span-3'} [&_label]:text-xs [&_label]:text-gray-600 [&_select]:py-1.5`}
                 value={formData.project_id}
                 currentProject={currentProject}
+                disabled={isConfirmedEdit}
                 onChange={(projectId) => setFormData(prev => ({ ...prev, project_id: projectId }))}
               />
             </div>

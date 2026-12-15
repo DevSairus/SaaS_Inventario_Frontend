@@ -799,6 +799,10 @@ export default function WorkOrderDetailPage() {
   // Fila de un ítem de la OT. inCombo = componente de un combo.
   const renderOrderItem = (item, inCombo = false) => {
     const isPending = (item.approval_status || 'aprobado') === 'pendiente';
+    const isRejected = item.approval_status === 'rechazado';
+    // Aprobado por el cliente en una cotización: corregirlo pide un permiso
+    // propio (el backend lo valida) y se avisa al editar.
+    const isCustomerApproved = !isPending && !isRejected && Boolean(item.quote_request_id);
     const isEditingThis = editingItemId === item.id;
     return (
     <div key={item.id} className={`py-2.5 ${inCombo ? 'pl-4 border-l-2 border-emerald-200' : ''}`}>
@@ -857,10 +861,10 @@ export default function WorkOrderDetailPage() {
         {!hidePrices && (
           <span className="text-sm font-semibold text-gray-900">{COP(item.total)}</span>
         )}
-        {!linesLocked && isPending && !isEditingThis && (
+        {!linesLocked && !isRejected && !isEditingThis && (
           <button onClick={() => startEditItem(item)}
             className="p-1 text-gray-300 hover:text-blue-500 transition"
-            title="Editar ítem pendiente">
+            title={isPending ? 'Editar ítem pendiente' : isCustomerApproved ? 'Corregir ítem aprobado por el cliente' : 'Editar ítem'}>
             <Pencil size={14} />
           </button>
         )}
@@ -874,6 +878,12 @@ export default function WorkOrderDetailPage() {
     </div>
     {isEditingThis && (
       <div className="mt-2 p-2.5 bg-gray-50 dark:bg-graphite-2 rounded-lg flex flex-wrap items-end gap-2">
+        {(isCustomerApproved || (item.item_type === 'repuesto' && item.inventory_movement_id)) && (
+          <p className="w-full text-xs text-amber-700">
+            {isCustomerApproved && 'El cliente ya aprobó este ítem: el cambio no queda en su aprobación. '}
+            {item.item_type === 'repuesto' && item.inventory_movement_id && 'Si cambias la cantidad, el inventario se ajusta por la diferencia.'}
+          </p>
+        )}
         {item.item_type === 'free_line' && (
           <input type="text" value={editItemVals.product_name}
             onChange={e => setEditItemVals(v => ({ ...v, product_name: e.target.value }))}

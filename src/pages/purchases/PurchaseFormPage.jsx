@@ -24,6 +24,7 @@ import useTenantStore from '../../store/tenantStore';
 import { maxMarginFor, suggestedSalePrice, impliedMargin } from '../../utils/salePricing';
 import { downloadPurchaseLinesTemplate, parsePurchaseLinesFile } from '../../utils/excelExport';
 import ProjectSelect from '../../components/projects/ProjectSelect';
+import { confirmDialog } from '../../utils/dialogs';
 
 // Margen opcional de una línea: vacío = el producto conserva el suyo. Al
 // recibir la compra pasa al producto (backend: purchaseCost.service.js).
@@ -91,6 +92,10 @@ const PurchaseFormPage = () => {
   });
   // Proyecto de la compra que se edita (para mostrarlo aunque ya esté cerrado)
   const [currentProject, setCurrentProject] = useState(null);
+  // Compra ya confirmada o recibida que se está corrigiendo: { status,
+  // purchase_number }. Proveedor, fecha, tipo, factura y proyecto quedan
+  // fijos; el backend reversa y vuelve a registrar inventario y asiento.
+  const [confirmedEdit, setConfirmedEdit] = useState(null);
 
   const [items, setItems] = useState([]);
   const [currentItem, setCurrentItem] = useState({
@@ -254,9 +259,14 @@ const PurchaseFormPage = () => {
       const purchase = await getPurchaseById(id);
       
       if (purchase.status !== 'draft') {
-        toast('Solo se pueden editar compras en estado borrador');
-        navigate(`/purchases/${id}`);
-        return;
+        if (purchase.edit_blocker !== null) {
+          toast(purchase.edit_blocker || 'Esta compra no se puede editar');
+          navigate(`/purchases/${id}`);
+          return;
+        }
+        setConfirmedEdit({ status: purchase.status, purchase_number: purchase.purchase_number });
+      } else {
+        setConfirmedEdit(null);
       }
 
       setFormData({
@@ -628,10 +638,20 @@ const PurchaseFormPage = () => {
       }));
     }
 
+    if (confirmedEdit) {
+      const ok = await confirmDialog(
+        confirmedEdit.status === 'received'
+          ? 'Lo que entró al inventario con los ítems anteriores sale al costo con que entró, entran los ítems nuevos, se corrige el costo promedio y se reversa el asiento de la compra para generar uno nuevo. Los pagos al proveedor se conservan.'
+          : 'Se reemplazan los ítems de la compra confirmada. Los pagos al proveedor se conservan.',
+        { title: `Corregir la compra ${confirmedEdit.purchase_number || ''}`.trim(), confirmText: 'Guardar corrección' },
+      );
+      if (!ok) return;
+    }
+
     try {
       if (isEditMode) {
         await updatePurchase(id, purchaseData);
-        toast.success('Compra actualizada exitosamente');
+        toast.success(confirmedEdit ? 'Compra corregida' : 'Compra actualizada exitosamente');
         navigate(`/purchases/${id}`);
       } else {
         const result = await createPurchase(purchaseData);
@@ -663,11 +683,18 @@ const PurchaseFormPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-gray-800 truncate">
-            {isEditMode ? 'Editar Orden de Compra' : 'Nueva Orden de Compra'}
+            {confirmedEdit ? `Corregir compra ${confirmedEdit.purchase_number || ''}` : isEditMode ? 'Editar Orden de Compra' : 'Nueva Orden de Compra'}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {isEditMode ? 'Modifica los datos de la orden de compra' : 'Crea una nueva orden de compra a proveedor'}
           </p>
+          {confirmedEdit && (
+            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+              <strong>Compra {confirmedEdit.status === 'received' ? 'ya recibida' : 'ya confirmada'}.</strong> Puedes corregir productos, cantidades, costos, descuentos e impuestos.
+              {confirmedEdit.status === 'received' && ' Al guardar se ajustan el inventario, el costo promedio y el asiento contable.'}
+              {' '}El proveedor, la fecha, la factura, el método de pago y el proyecto quedan como se confirmaron.
+            </p>
+          )}
           {orderListLink && (
             <p className="text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-2 py-1 mt-2 inline-block">
               Desde el pedido {orderListLink.number}: cantidades precargadas, revisa costos e IVA. Al guardar, el pedido queda enlazado a esta compra.
@@ -698,6 +725,7 @@ const PurchaseFormPage = () => {
                 placeholder="Buscar proveedor por nombre o NIT..."
                 items={suppliers}
                 value={formData.supplier_id || null}
+                disabled={Boolean(confirmedEdit)}
                 displayValue={supplierLabel(selectedSupplier)}
                 onSelect={(s) => { rememberSupplier(s); handleFormChange({ target: { name: 'supplier_id', value: s.id }, supplier: s }); }}
                 onClear={() => handleFormChange({ target: { name: 'supplier_id', value: '' } })}
@@ -726,6 +754,7 @@ const PurchaseFormPage = () => {
                 name="purchase_date"
                 value={formData.purchase_date}
                 onChange={handleFormChange}
+                disabled={Boolean(confirmedEdit)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
@@ -735,6 +764,7 @@ const PurchaseFormPage = () => {
             className="mt-4 max-w-md"
             value={formData.project_id}
             currentProject={currentProject}
+            disabled={Boolean(confirmedEdit)}
             onChange={(projectId) => setFormData(prev => ({ ...prev, project_id: projectId }))}
             hint="Compra de una obra: se recibe en la bodega del proyecto y cuenta como material de la obra."
           />
@@ -761,6 +791,7 @@ const PurchaseFormPage = () => {
                 name="payment_method"
                 value={formData.payment_method}
                 onChange={handleFormChange}
+                disabled={Boolean(confirmedEdit)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="">Seleccione método de pago</option>
@@ -778,7 +809,7 @@ const PurchaseFormPage = () => {
                 </label>
                 <div className="inline-flex rounded-md border border-gray-300 text-xs overflow-hidden" title="Una orden de compra entra al inventario sin factura; se convierte en factura al registrar el número.">
                   {[['invoice', 'Factura'], ['order', 'Orden']].map(([k, l]) => (
-                    <button key={k} type="button"
+                    <button key={k} type="button" disabled={Boolean(confirmedEdit)}
                       onClick={() => setFormData((f) => ({ ...f, purchase_kind: k, ...(k === 'order' ? { invoice_number: '', invoice_date: '' } : {}) }))}
                       className={`px-2 py-0.5 ${formData.purchase_kind === k ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
                       {l}
@@ -797,6 +828,7 @@ const PurchaseFormPage = () => {
                     name="invoice_number"
                     value={formData.invoice_number}
                     onChange={handleFormChange}
+                    disabled={Boolean(confirmedEdit)}
                     placeholder="Ej: FAC-001"
                     className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
@@ -805,6 +837,7 @@ const PurchaseFormPage = () => {
                     name="invoice_date"
                     value={formData.invoice_date}
                     onChange={handleFormChange}
+                    disabled={Boolean(confirmedEdit)}
                     title="Fecha de la factura"
                     className="w-36 px-2 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />

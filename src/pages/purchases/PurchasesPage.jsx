@@ -469,7 +469,7 @@ const PurchasesPage = () => {
                           )}
                           {p.status === 'draft' && (
                             <>
-                              <button onClick={() => navigate(`/purchases/${p.id}/edit`)} title="Editar" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors">
+                              <button onClick={() => navigate(`/purchases/edit/${p.id}`)} title="Editar" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors">
                                 <PencilIcon className="h-4 w-4" />
                               </button>
                               <button onClick={() => handleDelete(p.id)} title="Eliminar" className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">

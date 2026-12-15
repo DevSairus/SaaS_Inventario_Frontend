@@ -670,6 +670,19 @@ export default function SaleDetailPage() {
                   Ver cortes del proyecto
                 </Button>
               )}
+              {/* Venta confirmada: el backend dice si se puede corregir
+                  (edit_blocker null) y, si no, por qué. */}
+              {sale.status === 'completed' && 'edit_blocker' in sale && (
+                <Button
+                  variant="secondary"
+                  icon={PencilIcon}
+                  disabled={Boolean(sale.edit_blocker)}
+                  title={sale.edit_blocker || 'Corregir ítems, cantidades y precios: se ajustan el inventario y el asiento contable'}
+                  onClick={() => navigate(`/sales/${id}/edit`, { state: location.state })}
+                >
+                  Corregir
+                </Button>
+              )}
               {sale.status === 'draft' && !isContract && (
                 <>
                   <Button variant="secondary" icon={PencilIcon} onClick={() => navigate(isQuote ? `/quotes/${id}/edit` : `/sales/${id}/edit`, { state: location.state })}>
