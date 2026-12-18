@@ -18,7 +18,7 @@ import SupportDocumentPanel from '../../components/dian/SupportDocumentPanel';
 import { getSupportDocuments } from '../../api/dian';
 import { expensesAPI } from '../../api/expenses';
 import { suppliersAPI } from '../../api/suppliers';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString, localeDate } from '../../utils/formatters';
 import Combobox, { HighlightMatch } from '../../components/common/Combobox';
 import mergeById from '../../utils/mergeById';
 
@@ -116,7 +116,7 @@ export default function SupportDocumentsPage() {
         category: 'otro',
         description: form.description.trim(),
         total_amount: subtotal + taxAmount,
-        expense_date: new Date().toISOString().split('T')[0],
+        expense_date: toLocalDateString(),
         supplier_id: form.supplier_id || null,
         subtotal,
         tax_rate: taxRate,
@@ -218,7 +218,7 @@ export default function SupportDocumentsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-500">
-                      {doc.created_at ? new Date(doc.created_at).toLocaleDateString('es-CO') : '—'}
+                      {doc.created_at ? localeDate(doc.created_at) : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button

@@ -6,7 +6,7 @@ import AttachmentsPanel from '../../components/attachments/AttachmentsPanel';
 import Layout from '../../components/layout/Layout';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate } from '../../utils/formatters';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -237,13 +237,13 @@ const TransferDetailPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Creada</p>
                 <p className="font-medium">
-                  {new Date(transfer.transfer_date).toLocaleDateString()}
+                  {localeDate(transfer.transfer_date)}
                 </p>
               </div>
               {[['Enviada', transfer.sent_date], ['Recibida', transfer.received_date], ['Cerrada', transfer.closed_at]].filter(([, d]) => d).map(([label, d]) => (
                 <div key={label}>
                   <p className="text-sm text-gray-600">{label}</p>
-                  <p className="font-medium">{new Date(d).toLocaleDateString()}</p>
+                  <p className="font-medium">{localeDate(d)}</p>
                 </div>
               ))}
             </div>

@@ -4,7 +4,7 @@ import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import useTransfersStore from '../../store/transfersStore';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDateTime } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
 
 const TransferReceivePage = () => {
@@ -136,7 +136,7 @@ const TransferReceivePage = () => {
                 <p className="text-sm text-gray-600">Fecha de Envío</p>
                 <p className="font-medium">
                   {currentTransfer.sent_date 
-                    ? new Date(currentTransfer.sent_date).toLocaleString()
+                    ? localeDateTime(currentTransfer.sent_date)
                     : '-'
                   }
                 </p>

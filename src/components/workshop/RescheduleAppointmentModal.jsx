@@ -10,11 +10,12 @@ import { appointmentsApi } from '../../api/workshopAppointments';
 import { buildDayCarousel, toDateKey } from '../../utils/publicBooking';
 import DayCarousel from './booking/DayCarousel';
 import SlotGrid from './booking/SlotGrid';
+import { localeDate } from '../../utils/formatters';
 
 const STAFF_DAYS = 45;
 
 const fmtLong = (iso) =>
-  new Date(iso).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  localeDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtTime = (iso) =>
   new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
 

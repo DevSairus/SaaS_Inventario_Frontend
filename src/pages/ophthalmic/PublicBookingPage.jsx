@@ -10,6 +10,7 @@ import DayCarousel from '../../components/workshop/booking/DayCarousel';
 import DivipolaCitySelect from '../../components/common/DivipolaCitySelect';
 import { buildDayCarousel, formatSlotTime } from '../../utils/publicBooking';
 import { onlineBookingApi } from '../../api/ophthalmic';
+import { localeDate } from '../../utils/formatters';
 
 const input = 'w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500';
 const label = 'block text-sm font-medium text-slate-700 mb-1';
@@ -210,7 +211,7 @@ export default function PublicBookingPage() {
             {time && (
               <Step n={info.branches.length > 1 ? 4 : 3} title="Tus datos" done={false}>
                 <form onSubmit={submit} className="space-y-3">
-                  <p className="text-sm text-slate-600 flex items-center gap-1"><CalendarDays className="w-4 h-4" /> {new Date(`${date}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })} a las {formatSlotTime(time)}</p>
+                  <p className="text-sm text-slate-600 flex items-center gap-1"><CalendarDays className="w-4 h-4" /> {localeDate(`${date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' })} a las {formatSlotTime(time)}</p>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div><span className={label}>Tipo de documento</span><select value={form.document_type} onChange={set('document_type')} className={input}>{DOCS.map((d) => <option key={d.code} value={d.code}>{d.label}</option>)}</select></div>
                     <div><span className={label}>Número de documento *</span><input value={form.document_number} onChange={set('document_number')} required maxLength={20} inputMode="numeric" className={input} /></div>

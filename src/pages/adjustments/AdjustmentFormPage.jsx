@@ -5,12 +5,7 @@ import useProductsStore from '../../store/productsStore';
 import ProductSearchInput from '../../components/common/ProductSearchInput';
 import Layout from '../../components/layout/Layout';
 import NumericInput from '../../components/inputs/NumericInput';
-import {
-  formatCurrency,
-  toInteger,
-  toNumber,
-  INPUT_CONFIG
-} from '../../utils/formatters';
+import { formatCurrency, toInteger, toNumber, INPUT_CONFIG, toLocalDateString } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const AdjustmentFormPage = () => {
@@ -25,7 +20,7 @@ const AdjustmentFormPage = () => {
     adjustment_type: 'entrada',
     reason: '',
     warehouse_id: null,
-    adjustment_date: new Date().toISOString().split('T')[0],
+    adjustment_date: toLocalDateString(),
     notes: ''
   });
 

@@ -10,7 +10,7 @@ import {
 import useSuperAdminStore from '../../store/superAdminStore';
 import Card from '../../components/common/Card';
 import Loading from '../../components/common/Loading';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString, localeDate } from '../../utils/formatters';
 import {
   LineChart,
   Line,
@@ -32,7 +32,7 @@ const Analytics = () => {
     start_date: new Date(new Date().setMonth(new Date().getMonth() - 6))
       .toISOString()
       .split('T')[0],
-    end_date: new Date().toISOString().split('T')[0],
+    end_date: toLocalDateString(),
   });
 
   const {
@@ -64,18 +64,18 @@ const Analytics = () => {
 
   // Preparar datos para gráficos
   const tenantsByMonth = (overview.tenantsByMonth || []).map((item) => ({
-    month: new Date(item.month).toLocaleDateString('es-ES', {
+    month: localeDate(item.month, {
       month: 'short',
       year: 'numeric',
-    }),
+    }, 'es-ES'),
     count: parseInt(item.count),
   }));
 
   const revenueByMonth = (overview.revenueByMonth || []).map((item) => ({
-    month: new Date(item.month).toLocaleDateString('es-ES', {
+    month: localeDate(item.month, {
       month: 'short',
       year: 'numeric',
-    }),
+    }, 'es-ES'),
     revenue: parseFloat(item.total),
   }));
 
@@ -123,7 +123,7 @@ const Analytics = () => {
               onChange={(e) =>
                 setDateRange((prev) => ({ ...prev, end_date: e.target.value }))
               }
-              max={new Date().toISOString().split('T')[0]}
+              max={toLocalDateString()}
               className="input text-sm"
             />
           </div>

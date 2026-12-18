@@ -5,6 +5,7 @@ import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { confirmDialog } from '../../utils/dialogs';
 import { EVENT_GROUPS } from '../../constants/accountMappingEvents';
+import { localeDateTime } from '../../utils/formatters';
 
 
 const AccountMappingsPage = () => {
@@ -294,7 +295,7 @@ const AccountMappingsPage = () => {
                   <ul className="space-y-3">
                     {history.map((h) => (
                       <li key={h.id} className="border-l-2 border-indigo-200 pl-3">
-                        <div className="text-xs text-gray-400">{new Date(h.created_at).toLocaleString('es-CO')}</div>
+                        <div className="text-xs text-gray-400">{localeDateTime(h.created_at)}</div>
                         <div className="text-sm text-gray-700">
                           {h.previous_account ? (
                             <>

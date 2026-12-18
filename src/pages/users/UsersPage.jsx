@@ -22,6 +22,7 @@ import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Dropdown from '../../components/common/Dropdown';
+import { localeDate } from '../../utils/formatters';
 
 const ALLOWED_ROLES = ['admin', 'super_admin'];
 
@@ -332,7 +333,7 @@ const UsersPage = () => {
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(user.created_at).toLocaleDateString()}
+                        {localeDate(user.created_at)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <Dropdown

@@ -11,7 +11,7 @@ import toast from 'react-hot-toast';
 import ExcelJS from 'exceljs';
 import Layout from '../../components/layout/Layout';
 import api from '../../api/axios';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 
 const thisYear = new Date().getFullYear();
 const fmt = (n) => formatCurrency(Number(n) || 0);
@@ -39,7 +39,7 @@ function Section({ title, children, note }) {
 export default function FiscalReportsPage() {
   const [mode, setMode] = useState('year');
   const [year, setYear] = useState(thisYear - 1);
-  const [range, setRange] = useState({ from: `${thisYear}-01-01`, to: new Date().toISOString().slice(0, 10) });
+  const [range, setRange] = useState({ from: `${thisYear}-01-01`, to: toLocalDateString() });
   const [tab, setTab] = useState('summary');
   const [summary, setSummary] = useState(null);
   const [book, setBook] = useState(null);

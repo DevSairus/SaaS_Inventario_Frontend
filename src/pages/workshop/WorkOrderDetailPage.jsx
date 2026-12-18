@@ -25,7 +25,7 @@ import DiagramMapEditor from '../../components/workshop/DiagramMapEditor';
 import NumericInput from '../../components/inputs/NumericInput';
 import CompleteCustomerDianModal from '../../components/dian/CompleteCustomerDianModal';
 import CustomerQuickViewModal from '../../components/customers/CustomerQuickViewModal';
-import { formatQuantity } from '../../utils/formatters';
+import { formatQuantity, localeDate, localeDateTime } from '../../utils/formatters';
 import WorkOrderDriverSection from '../../components/workshop/WorkOrderDriverSection';
 import { meterUnitOf, fmtMeter } from '../../constants/vehicleTypes';
 import ComboPickerModal from '../../components/combos/ComboPickerModal';
@@ -988,16 +988,16 @@ export default function WorkOrderDetailPage() {
                 {order.external_source === 'impulsa' && (
                   <span
                     className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300"
-                    title={`Las líneas de esta OT vienen de Impulsa${order.external_synced_at ? ` · última actualización ${new Date(order.external_synced_at).toLocaleString('es-CO')}` : ''}`}>
+                    title={`Las líneas de esta OT vienen de Impulsa${order.external_synced_at ? ` · última actualización ${localeDateTime(order.external_synced_at)}` : ''}`}>
                     Impulsa #{order.external_id}
                   </span>
                 )}
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Ingresado: {new Date(order.received_at).toLocaleDateString('es-CO')}
-                {order.promised_at && ` · Entrega: ${new Date(order.promised_at).toLocaleDateString('es-CO')}`}
+                Ingresado: {localeDate(order.received_at)}
+                {order.promised_at && ` · Entrega: ${localeDate(order.promised_at)}`}
                 {order.status === 'por_retirar' && order.closed_at && ` · Por retirar ${daysSinceText(order.closed_at)}`}
-                {order.status === 'entregado' && order.delivered_at && ` · Retirado: ${new Date(order.delivered_at).toLocaleDateString('es-CO')}`}
+                {order.status === 'entregado' && order.delivered_at && ` · Retirado: ${localeDate(order.delivered_at)}`}
               </p>
             </div>
           </div>
@@ -1732,12 +1732,12 @@ export default function WorkOrderDetailPage() {
                                 {q.status === 'enviada' ? 'Esperando respuesta' : 'Respondida'}
                               </span>
                               <span className="text-xs text-gray-400">
-                                {new Date(q.sent_at).toLocaleDateString('es-CO')}
+                                {localeDate(q.sent_at)}
                               </span>
                             </div>
                             {q.status === 'respondida' && (
                               <p className="text-xs text-gray-500 mb-1.5">
-                                {q.approved_by_name} · {new Date(q.responded_at).toLocaleDateString('es-CO')}
+                                {q.approved_by_name} · {localeDate(q.responded_at)}
                               </p>
                             )}
                             <ul className="space-y-1">
@@ -1823,7 +1823,7 @@ export default function WorkOrderDetailPage() {
                                 {q?.approved_by_name && (
                                   <span className="ml-2 text-green-600">
                                     · Aprobado por {q.approved_by_name}
-                                    {q.responded_at && ` (${new Date(q.responded_at).toLocaleDateString('es-CO')})`}
+                                    {q.responded_at && ` (${localeDate(q.responded_at)})`}
                                   </span>
                                 )}
                               </p>

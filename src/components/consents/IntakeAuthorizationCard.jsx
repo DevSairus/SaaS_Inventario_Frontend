@@ -11,6 +11,7 @@ import useAuthStore from '../../store/authStore';
 import ConsentRequestModal from './ConsentRequestModal';
 import { HabeasStatusBadge } from './HabeasDataPanel';
 import { promptDialog } from '../../utils/dialogs';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATUS = {
   accepted:  { label: 'Aceptada por el cliente', cls: 'bg-green-100 text-green-700' },
@@ -71,7 +72,7 @@ export default function IntakeAuthorizationCard({ workOrderId, info, onChanged }
 
       {accepted ? (
         <p className="text-xs text-gray-500">
-          {new Date(accepted.accepted_at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}
+          {localeDateTime(accepted.accepted_at, { dateStyle: 'medium', timeStyle: 'short' })}
           {' · '}por {VIA[accepted.accepted_via] || accepted.accepted_via}
           {accepted.signer_name ? ` · ${accepted.signer_name}` : ''}
         </p>

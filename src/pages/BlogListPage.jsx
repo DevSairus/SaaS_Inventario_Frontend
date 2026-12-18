@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getPublicPosts } from '../api/blog';
 import useSEO from '../hooks/useSEO';
 import { C, FONT_IMPORT_STYLE } from './blog/blogTheme';
+import { localeDate } from '../utils/formatters';
 
 const BlogListPage = () => {
   const [posts, setPosts] = useState([]);
@@ -120,7 +121,7 @@ const BlogListPage = () => {
                     <p style={{ color: C.gray500, fontSize: 14, marginBottom: 8 }}>{post.excerpt}</p>
                   )}
                   <p style={{ color: C.gray400, fontSize: 12 }}>
-                    {new Date(post.published_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}
+                    {localeDate(post.published_at, { year: 'numeric', month: 'long', day: 'numeric' })}
                     {' · '}{post.reading_time_minutes} min de lectura
                   </p>
                 </div>

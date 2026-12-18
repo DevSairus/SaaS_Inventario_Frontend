@@ -12,12 +12,13 @@ import { useParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { renderLegalMarkdown } from '../../utils/legalMarkdown';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDateTime } from '../../utils/formatters';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const accentOf = (tenant) => (HEX.test(tenant?.primary_color || '') ? tenant.primary_color : '#1e3a8a');
 
 const fmtDateTime = (d) => (d
-  ? new Date(d).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })
+  ? localeDateTime(d, { dateStyle: 'long', timeStyle: 'short' })
   : '');
 
 const CHANNEL_LABELS = { email: 'Correo', whatsapp: 'WhatsApp' };

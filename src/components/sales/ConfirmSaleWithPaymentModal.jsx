@@ -4,6 +4,7 @@ import { XMarkIcon, CreditCardIcon, BanknotesIcon, DevicePhoneMobileIcon, Calend
 import NumericInput from '../inputs/NumericInput';
 import { customerAdvancesAPI } from '../../api/customerAdvances';
 import BankAccountSelect from '../accounting/BankAccountSelect';
+import { localeDate } from '../../utils/formatters';
 
 const CREDIT_DAYS_OPTIONS = [15, 30, 60, 90];
 
@@ -382,7 +383,7 @@ const ConfirmSaleWithPaymentModal = ({
                           <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-gray-900">{adv.advance_number}</div>
                             <div className="text-xs text-gray-500">
-                              Recibido {new Date(adv.received_date).toLocaleDateString('es-CO')} · Disponible ${parseFloat(adv.balance).toLocaleString('es-CO')}
+                              Recibido {localeDate(adv.received_date)} · Disponible ${parseFloat(adv.balance).toLocaleString('es-CO')}
                             </div>
                             {adv.reference_note && (
                               <div className="text-xs text-gray-400 italic truncate">{adv.reference_note}</div>

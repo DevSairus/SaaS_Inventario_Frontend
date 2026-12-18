@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { cashSessionsAPI } from '../../api/cashSessions';
 import { usersAPI } from '../../api/users';
-import { formatCurrency, toLocalDateString } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString, localeDateTime } from '../../utils/formatters';
 import NumericInput from '../../components/inputs/NumericInput';
 import useBranchStore from '../../store/branchStore';
 import Layout from '../../components/layout/Layout';
@@ -447,7 +447,7 @@ const CashSessionsPage = () => {
                         <p className="text-sm font-semibold text-green-700">Caja abierta</p>
                         <p className="text-xs text-gray-500 mt-0.5">
                           Abierta por {currentSession.opener?.first_name} {currentSession.opener?.last_name} ·{' '}
-                          {new Date(currentSession.opened_at).toLocaleString('es-CO')}
+                          {localeDateTime(currentSession.opened_at)}
                         </p>
                         <p className="text-sm text-gray-700 mt-2">
                           Base de apertura: <span className="font-semibold">{formatCurrency(currentSession.opening_amount)}</span>

@@ -21,6 +21,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Badge from '@components/common/Badge';
 import Loading from '@components/common/Loading';
+import { localeDate } from '../../utils/formatters';
 
 const TenantDetail = () => {
   const { id } = useParams();
@@ -278,7 +279,7 @@ const TenantDetail = () => {
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Creado</p>
                 <p className="font-medium text-gray-900 dark:text-gray-100">
-                  {new Date(tenant.created_at).toLocaleDateString('es-ES')}
+                  {localeDate(tenant.created_at, undefined, 'es-ES')}
                 </p>
               </div>
             </div>
@@ -339,7 +340,7 @@ const TenantDetail = () => {
                         <div>
                           <p className="text-gray-600 dark:text-gray-400">Próximo Cobro</p>
                           <p className="font-medium text-gray-900 dark:text-gray-100">
-                            {new Date(tenant.subscription.next_billing_date).toLocaleDateString('es-ES')}
+                            {localeDate(tenant.subscription.next_billing_date, undefined, 'es-ES')}
                           </p>
                         </div>
                       </>
@@ -356,11 +357,11 @@ const TenantDetail = () => {
                   <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <p className="text-sm text-amber-800 dark:text-amber-300">
                     <strong>Trial termina:</strong>{' '}
-                    {new Date(tenant.trial_ends_at).toLocaleDateString('es-ES', {
+                    {localeDate(tenant.trial_ends_at, {
                       year: 'numeric',
                       month: 'long',
                       day: 'numeric',
-                    })}
+                    }, 'es-ES')}
                   </p>
                 </div>
               </div>

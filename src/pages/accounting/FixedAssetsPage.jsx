@@ -13,7 +13,7 @@ import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import usePaginatedList from '../../hooks/usePaginatedList';
 import NumericInput from '../../components/inputs/NumericInput';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, toLocalDateString } from '../../utils/formatters';
 import { PlusIcon, ArrowPathIcon, ArchiveBoxXMarkIcon } from '@heroicons/react/24/outline';
 
 const STATUS_LABELS = {
@@ -37,7 +37,7 @@ const monthsInclusive = (a, b) => {
   const [yb, mb] = b.slice(0, 7).split('-').map(Number);
   return (yb - ya) * 12 + (mb - ma) + 1;
 };
-const emptyDispose = () => ({ disposal_date: new Date().toISOString().slice(0, 10), disposal_reason: '', disposal_type: 'retiro', sale_amount: '', sale_account_id: '' });
+const emptyDispose = () => ({ disposal_date: toLocalDateString(), disposal_reason: '', disposal_type: 'retiro', sale_amount: '', sale_account_id: '' });
 
 const FixedAssetsPage = () => {
   const navigate = useNavigate();

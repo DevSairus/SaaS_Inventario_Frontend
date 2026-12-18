@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Package, User, FileText, ArrowUpCircle, ArrowDownCircle, Loader, DollarSign } from 'lucide-react';
 import { adjustmentsAPI } from '../../api/adjustments';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 import { suggestedSalePrice } from '../../utils/salePricing';
 import useTenantStore from '../../store/tenantStore';
 import toast from 'react-hot-toast';
@@ -99,7 +99,7 @@ export default function QuickStockModal({ product, user, onClose, onSuccess }) {
       const created = await adjustmentsAPI.create({
         adjustment_type:  type,
         reason,
-        adjustment_date:  new Date().toISOString().slice(0, 10),
+        adjustment_date:  toLocalDateString(),
         notes:            notesText || undefined,
         items: [{
           product_id: product.id,

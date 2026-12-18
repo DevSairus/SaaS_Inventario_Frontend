@@ -5,6 +5,7 @@ import useAuthStore from '../../store/authStore';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { Paperclip, X, FileText, Image, Download } from 'lucide-react';
+import { localeDateTime } from '../../utils/formatters';
 
 const resolveFileUrl = (url) => {
   if (!url) return '#';
@@ -71,7 +72,7 @@ const TicketDetail = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
-    return new Date(dateStr).toLocaleString('es-CO', {
+    return localeDateTime(dateStr, {
       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
     });
   };

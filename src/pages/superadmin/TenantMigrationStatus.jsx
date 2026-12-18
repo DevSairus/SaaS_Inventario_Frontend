@@ -14,6 +14,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Loading from '@components/common/Loading';
 import toast from 'react-hot-toast';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATUS_BADGE = {
   migrado: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
@@ -22,7 +23,7 @@ const STATUS_BADGE = {
 
 const formatDate = (value) => {
   if (!value) return '—';
-  return new Date(value).toLocaleString('es-CO', {
+  return localeDateTime(value, {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

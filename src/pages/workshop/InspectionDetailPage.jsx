@@ -30,10 +30,11 @@ import {
   CONCEPTS, RATINGS, STATUSES, REQUESTER_TYPES, PURPOSES, DAMAGE_TYPES, SEVERITIES,
   REPAINT_MICRONS, FILLER_MICRONS, bodyKindFor, zoneLabel, fmtScore, scoreColor,
 } from '../../constants/inspection';
+import { localeDateTime } from '../../utils/formatters';
 
 const inputCls = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white disabled:bg-gray-50 disabled:text-gray-500';
 const labelCls = 'block text-xs text-gray-500 mb-1';
-const fmtDate = (d) => (d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtDate = (d) => (d ? localeDateTime(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 const TABS = [
   { key: 'checklist', label: 'Inspección', icon: ClipboardList },

@@ -14,6 +14,7 @@ import Card from '../common/Card';
 import Modal from '../common/Modal';
 import { consentsAPI } from '../../api/consents';
 import { renderLegalMarkdown } from '../../utils/legalMarkdown';
+import { localeDate } from '../../utils/formatters';
 
 const DEFAULT_ITEMS = [
   { key: 'estado_general', label: 'Estado general' },
@@ -31,7 +32,7 @@ const DEFAULT_ITEMS = [
 // "Fecha de actualización" que aparece en él.
 const HABEAS_DOC_FIELDS = ['document_mode', 'custom_content', 'business_kind', 'activity_description', 'policy_url', 'privacy_email', 'city'];
 
-const today = () => new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const today = () => localeDate(new Date(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const slugKey = (label, existing) => {
   const base = String(label || 'item')

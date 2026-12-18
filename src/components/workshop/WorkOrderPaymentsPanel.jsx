@@ -11,6 +11,7 @@ import BankAccountSelect from '../accounting/BankAccountSelect';
 import useAuthStore from '../../store/authStore';
 import { getPosSettings, printPosDocument } from '../../utils/posPrinting';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
 const METHODS = ['Efectivo', 'Transferencia', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Cheque'];
 const METHOD_LABELS = { cash: 'Efectivo', transfer: 'Transferencia', credit_card: 'T. Crédito', debit_card: 'T. Débito', check: 'Cheque' };
@@ -134,7 +135,7 @@ export default function WorkOrderPaymentsPanel({ order, onChanged }) {
               <li key={p.payment_id || i} className="py-1.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-gray-700 dark:text-gray-300">
-                    {new Date(p.date).toLocaleDateString('es-CO')} · {METHOD_LABELS[p.method] || p.method}
+                    {localeDate(p.date)} · {METHOD_LABELS[p.method] || p.method}
                     {p.receipt_number && <span className="text-gray-400"> · {p.receipt_number}</span>}
                   </div>
                   {moved > 0 && (

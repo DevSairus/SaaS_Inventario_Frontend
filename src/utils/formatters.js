@@ -172,18 +172,65 @@ export const toLocalDateString = (date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-// Formatear fecha
-// IMPORTANTE: campos "solo fecha" (sale_date, due_date, delivery_date,
-// return_date, purchase_date, etc.) se guardan como medianoche UTC.
-// Si se leen con hora LOCAL en una zona UTC-negativa (Bogotá = UTC-5),
-// la medianoche UTC cae en las 7pm del día anterior -> se ve un día
-// menos. Por eso aquí se extraen los componentes en UTC, no locales.
+// ── Fecha "sola" vs instante ──────────────────────────────────────────────
+// Campos "solo fecha" (sale_date, due_date, purchase_date...) llegan como
+// 'YYYY-MM-DD' o como medianoche UTC: son días de calendario y se muestran
+// tal cual (componentes UTC). Leídos en hora local de Bogotá (UTC-5) caerían
+// en el día anterior. Todo lo demás (created_at, received_at, delivered_at...)
+// es un instante y se muestra en hora local: leído en UTC, después de las
+// 7 p. m. caería en el día siguiente.
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const toDateValue = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const d = value instanceof Date ? value : (DATE_ONLY_RE.test(value) ? parseISO(`${value}T00:00:00Z`) : new Date(value));
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** ¿Es un día de calendario (YYYY-MM-DD o medianoche UTC exacta)? */
+export const isCalendarDay = (value) => {
+  if (typeof value === 'string' && DATE_ONLY_RE.test(value)) return true;
+  const d = toDateValue(value);
+  return !!d && d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+};
+
+// Date "de pared": día de calendario -> sus componentes UTC como hora local;
+// instante -> tal cual (hora local del navegador).
+const wallDate = (value) => {
+  const d = toDateValue(value);
+  if (!d) return null;
+  return isCalendarDay(value) ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : d;
+};
+
+/**
+ * Reemplazo de new Date(x).toLocaleDateString(locale, options) que no corre
+ * el día. Mismas opciones que Intl.
+ */
+export const localeDate = (value, options, locale = 'es-CO', empty = '') => {
+  const d = wallDate(value);
+  return d ? d.toLocaleDateString(locale, options) : empty;
+};
+
+/**
+ * Reemplazo de new Date(x).toLocaleString(locale, options). Un día de
+ * calendario sale sin hora (no tiene).
+ */
+export const localeDateTime = (value, options, locale = 'es-CO', empty = '') => {
+  const d = wallDate(value);
+  if (!d) return empty;
+  if (isCalendarDay(value)) {
+    const { hour, minute, second, timeStyle, hour12, hourCycle, ...dateOnly } = options || {};
+    return d.toLocaleDateString(locale, dateOnly);
+  }
+  return d.toLocaleString(locale, options);
+};
+
+// Formatear fecha (dd/MM/yyyy) -- ver "Fecha sola vs instante" arriba.
 export const formatDate = (date) => {
   if (!date) return '';
   try {
-    const parsedDate = typeof date === 'string' ? parseISO(date) : date;
-    const utcAsLocal = new Date(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate());
-    return format(utcAsLocal, 'dd/MM/yyyy', { locale: es });
+    const d = wallDate(typeof date === 'string' && !DATE_ONLY_RE.test(date) ? parseISO(date) : date);
+    return d ? format(d, 'dd/MM/yyyy', { locale: es }) : '';
   } catch (error) {
     return '';
   }
@@ -192,6 +239,7 @@ export const formatDate = (date) => {
 export const formatDateTime = (date) => {
   if (!date) return '';
   try {
+    if (isCalendarDay(date)) return formatDate(date);
     const parsedDate = typeof date === 'string' ? parseISO(date) : date;
     return format(parsedDate, 'dd/MM/yyyy HH:mm', { locale: es });
   } catch (error) {
@@ -202,8 +250,8 @@ export const formatDateTime = (date) => {
 export const formatDateLong = (date) => {
   if (!date) return '';
   try {
-    const parsedDate = typeof date === 'string' ? parseISO(date) : date;
-    return format(parsedDate, "d 'de' MMMM 'de' yyyy", { locale: es });
+    const d = wallDate(typeof date === 'string' && !DATE_ONLY_RE.test(date) ? parseISO(date) : date);
+    return d ? format(d, "d 'de' MMMM 'de' yyyy", { locale: es }) : '';
   } catch (error) {
     return '';
   }

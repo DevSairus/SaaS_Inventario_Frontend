@@ -4,11 +4,12 @@ import toast from 'react-hot-toast';
 import { CalendarClock, Loader2, RefreshCw, Wrench, ChevronRight } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import { ensambladoraVehiculosApi } from '../../api/ensambladora';
+import { localeDate } from '../../utils/formatters';
 
 const fmtDate = (d) => {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
   } catch {
     return d;
   }

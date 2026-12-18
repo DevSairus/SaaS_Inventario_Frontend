@@ -10,7 +10,7 @@ import useSuperAdminStore from '../../store/superAdminStore';
 import Card from '../../components/common/Card';
 import Loading from '../../components/common/Loading';
 import Badge from '../../components/common/Badge';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, localeDate } from '../../utils/formatters';
 import { Link } from 'react-router-dom';
 
 const Dashboard = () => {
@@ -257,7 +257,7 @@ const Dashboard = () => {
                   </div>
                 </div>
                 <span className="text-sm text-gray-500">
-                  {new Date(tenant.created_at).toLocaleDateString()}
+                  {localeDate(tenant.created_at)}
                 </span>
               </Link>
             ))}

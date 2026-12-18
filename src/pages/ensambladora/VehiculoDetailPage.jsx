@@ -15,13 +15,14 @@ import {
   ensambladoraEntregasApi,
 } from '../../api/ensambladora';
 import { GARANTIA_ESTADO_CONFIG } from '../../utils/garantiaEstados';
+import { toLocalDateString, localeDate } from '../../utils/formatters';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 
 const fmtDate = (d) => {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
   } catch {
     return d;
   }

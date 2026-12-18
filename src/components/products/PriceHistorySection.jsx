@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDateTime } from '../../utils/formatters';
 import { getProductPriceHistory, COST_SOURCE_LABELS } from '../../api/priceAdjustments';
 
 // Pestaña "Precios" de la ficha del producto: ajustes de precio de venta (AJP-)
 // que lo incluyeron, con motivo, usuario y costo de referencia.
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtDateTime = (d) => (d ? localeDateTime(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const userName = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || '—';
 const money = (v) => (v === null || v === undefined ? '—' : formatCurrency(Number(v), { decimals: 2 }));
 const marginTxt = (v) => (v === null || v === undefined ? 'sin margen' : `${Number(v).toLocaleString('es-CO')} %`);

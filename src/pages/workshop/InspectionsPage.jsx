@@ -12,8 +12,9 @@ import { usePermissions } from '../../store/tenantPermissionsStore';
 import { inspectionsApi } from '../../api/workshop';
 import { CONCEPTS, STATUSES, fmtScore, scoreColor } from '../../constants/inspection';
 import NewInspectionModal from '../../components/workshop/NewInspectionModal';
+import { localeDate } from '../../utils/formatters';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (d) => (d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 const inputCls = 'border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white';
 
 export default function InspectionsPage() {

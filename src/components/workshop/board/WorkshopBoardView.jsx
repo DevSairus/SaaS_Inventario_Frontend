@@ -3,6 +3,7 @@
 // (WorkshopDisplayPage, sin login) y la vista interna (WorkshopBoardPage).
 // Pensado para leerse a distancia: tema oscuro, placa grande, color por estado.
 import { bayKindLabel } from '../../../api/workshopBoard';
+import { localeDate } from '../../../utils/formatters';
 
 export const STATUS_META = {
   recibido:   { label: 'Recibido',   dot: 'bg-sky-400',     chip: 'bg-sky-500/15 text-sky-300 ring-sky-400/40',         bar: 'bg-sky-400' },
@@ -24,7 +25,7 @@ function duration(fromIso, now) {
 }
 
 const timeFmt = (iso) => new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
-const dateFmt = (iso) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+const dateFmt = (iso) => localeDate(iso, { day: 'numeric', month: 'short' });
 
 // Entrega prometida: atrasada (roja), hoy (ámbar) o fecha.
 function promise(card, now) {

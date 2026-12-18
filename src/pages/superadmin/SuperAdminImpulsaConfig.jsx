@@ -11,9 +11,10 @@ import { Link2, Plus, Save, Plug, Server, RefreshCw, KeyRound, Copy, Trash2, Loa
 import Loading from '@components/common/Loading';
 import { superadminImpulsaAPI } from '../../api/impulsa';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDateTime } from '../../utils/formatters';
 
 const inputCls = 'w-full border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-graphite-2 text-gray-900 dark:text-white';
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const fmtDateTime = (d) => (d ? localeDateTime(d, { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const errMsg = (e, fallback) => e?.response?.data?.error || e?.response?.data?.message || fallback;
 
 const EMPTY = {

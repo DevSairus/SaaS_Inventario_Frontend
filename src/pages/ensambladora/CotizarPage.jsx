@@ -7,9 +7,10 @@ import { ensambladoraCotizacionesApi } from '../../api/ensambladora';
 import TecnicoAutocomplete from '../../components/ensambladora/TecnicoAutocomplete';
 import useUsuarioTecnico from '../../hooks/useUsuarioTecnico';
 import NumericInput from '../../components/inputs/NumericInput';
+import { toLocalDateString } from '../../utils/formatters';
 
 const inputCls = 'w-full border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-graphite-2 dark:text-gray-100';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 
 const COP = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
 

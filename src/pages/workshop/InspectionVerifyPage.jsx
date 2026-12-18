@@ -8,8 +8,9 @@ import axios from '../../api/axios';
 import VehicleBodyDiagram from '../../components/workshop/VehicleBodyDiagram';
 import { CONCEPTS, RATING_LABELS, bodyKindFor, zoneLabel, DAMAGE_TYPES, SEVERITIES, fmtScore, scoreColor, PURPOSES } from '../../constants/inspection';
 import { VEHICLE_TYPE_LABELS } from '../../constants/vehicleTypes';
+import { localeDate } from '../../utils/formatters';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' }) : '—');
+const fmtDate = (d) => (d ? localeDate(d, { year: 'numeric', month: 'long', day: 'numeric' }) : '—');
 const RATING_CLS = { bueno: 'text-emerald-700', regular: 'text-amber-700', malo: 'text-red-700', na: 'text-gray-400' };
 
 export default function InspectionVerifyPage() {

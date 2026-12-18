@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useBlogStore from '../../store/blogStore';
 import toast from 'react-hot-toast';
+import { localeDate } from '../../utils/formatters';
 
 const STATUS_LABEL = {
   draft: 'Borrador',
@@ -120,7 +121,7 @@ const BlogManagement = () => {
                   )}
                   <p className="text-xs text-gray-400">
                     /blog/{post.slug} · {post.reading_time_minutes} min de lectura
-                    {post.published_at ? ` · ${new Date(post.published_at).toLocaleDateString('es-CO')}` : ''}
+                    {post.published_at ? ` · ${localeDate(post.published_at)}` : ''}
                   </p>
                 </div>
 

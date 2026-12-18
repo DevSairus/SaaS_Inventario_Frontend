@@ -19,6 +19,7 @@ import { getPreferredPageSize } from '../../utils/pageSize';
 import useTenantStore from '../../store/tenantStore';
 import VehicleBrandLineInputs from '../../components/workshop/VehicleBrandLineInputs';
 import { MOTO_LIKE_TYPES, vehicleTypeOptionsFor, defaultVehicleType, defaultMeterUnit, meterUnitOf, fmtMeter, METER_UNIT_OPTIONS } from '../../constants/vehicleTypes';
+import { localeDate } from '../../utils/formatters';
 
 const FUEL_OPTIONS = [
   { value: 'gasolina', label: 'Gasolina' },
@@ -45,7 +46,7 @@ const PAYMENT_CONFIG = {
   pending: { label: 'Pendiente', color: 'text-red-500 dark:text-red-400' },
 };
 const COP = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = (d) => new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtDate = (d) => localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 const inputCls = 'w-full border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-graphite-2 dark:text-gray-100';
 const EMPTY_VEHICLE = { plate: '', brand: '', model: '', year: '', color: '', vehicle_type: 'automovil', fuel_type: 'gasolina', engine: '', engine_number: '', vin: '', soat_number: '', soat_expiry: '', tecnomecanica_number: '', tecnomecanica_expiry: '', customer_id: '', notes: '' };
 

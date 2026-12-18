@@ -19,6 +19,7 @@ import Button from '@components/common/Button';
 import Loading from '@components/common/Loading';
 import TenantNcfCiudadModal from '@components/superadmin/TenantNcfCiudadModal';
 import toast from 'react-hot-toast';
+import { localeDateTime } from '../../utils/formatters';
 
 const NCF_STATUS_LABEL = {
   payment_link_generated: 'Link de pago generado',
@@ -273,7 +274,7 @@ const SuperAdminNcfConfig = () => {
               {lastTest.ok ? <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
               <div>
                 <p>{lastTest.message}</p>
-                <p className="text-xs opacity-70 mt-0.5">{new Date(lastTest.at).toLocaleString('es-CO')}</p>
+                <p className="text-xs opacity-70 mt-0.5">{localeDateTime(lastTest.at)}</p>
               </div>
             </div>
           )}
@@ -382,7 +383,7 @@ const SuperAdminNcfConfig = () => {
                     </button>
                   </td>
                   <td className="py-2 pr-4 text-gray-500 dark:text-gray-500">
-                    {t.ncf_last_sync_at ? new Date(t.ncf_last_sync_at).toLocaleString('es-CO') : 'Nunca'}
+                    {t.ncf_last_sync_at ? localeDateTime(t.ncf_last_sync_at) : 'Nunca'}
                   </td>
                   <td className="py-2 pr-4">
                     {t.ncf_last_status ? (

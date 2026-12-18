@@ -10,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { XMarkIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { customerAdvancesAPI } from '../../api/customerAdvances';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import NumericInput from '../inputs/NumericInput';
 import { saleBalance } from '../../utils/saleAmounts';
 
@@ -161,7 +161,7 @@ const ApplyAdvanceModal = ({ isOpen, onClose, onSuccess, sale }) => {
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-gray-900">{adv.advance_number}</div>
                           <div className="text-xs text-gray-500">
-                            Recibido {new Date(adv.received_date).toLocaleDateString('es-CO')} · Disponible {formatCurrency(adv.balance)}
+                            Recibido {localeDate(adv.received_date)} · Disponible {formatCurrency(adv.balance)}
                           </div>
                           {adv.reference_note && (
                             <div className="text-xs text-gray-400 italic truncate">{adv.reference_note}</div>

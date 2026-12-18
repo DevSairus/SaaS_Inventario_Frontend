@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getPayableAlerts } from '../../api/payableAlerts';
 import useNotificationsBundleStore from '../../store/notificationsBundleStore';
+import { localeDate } from '../../utils/formatters';
 
 function PayableAlerts() {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,7 +45,7 @@ function PayableAlerts() {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(date + 'T00:00:00', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const getDueLabel = (alert) => {

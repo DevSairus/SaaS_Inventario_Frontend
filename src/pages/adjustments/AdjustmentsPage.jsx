@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAdjustmentsStore } from '../../store/adjustmentsStore';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { usePermissions } from '../../store/tenantPermissionsStore';
@@ -230,7 +230,7 @@ const AdjustmentsPage = () => {
                           <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{adjustment.adjustment_number}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-500">
-                          {new Date(adjustment.adjustment_date + 'T12:00:00').toLocaleDateString()}
+                          {localeDate(adjustment.adjustment_date + 'T12:00:00')}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           {getTypeBadge(adjustment.adjustment_type)}

@@ -22,6 +22,7 @@ import { getPreferredPageSize } from '../../utils/pageSize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Dropdown from '../../components/common/Dropdown';
 import DeleteTenantModal from '../../components/superadmin/DeleteTenantModal';
+import { localeDate } from '../../utils/formatters';
 
 const TenantsList = () => {
   const [page, setPage] = useState(1);
@@ -297,7 +298,7 @@ const TenantsList = () => {
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-500">
-                        {new Date(tenant.created_at).toLocaleDateString()}
+                        {localeDate(tenant.created_at)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <Dropdown

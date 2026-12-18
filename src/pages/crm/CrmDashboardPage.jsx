@@ -12,8 +12,9 @@ import {
   Activity, UserPlus, CheckCircle2, MessageCircle, Trophy, XCircle, ArrowRightCircle, PartyPopper,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { localeDate } from '../../utils/formatters';
 
-const fmtDate = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }) : '—';
+const fmtDate = d => d ? localeDate(d, { day: '2-digit', month: 'short' }) : '—';
 const pct = n => n == null ? '—' : `${Math.round(n * 100)}%`;
 const COP = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
 

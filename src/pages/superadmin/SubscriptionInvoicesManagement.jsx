@@ -7,6 +7,7 @@ import Badge from '@components/common/Badge';
 import Loading from '@components/common/Loading';
 import Pagination from '@components/common/Pagination';
 import { getPreferredPageSize } from '@utils/pageSize';
+import { localeDate } from '../../utils/formatters';
 
 const SubscriptionInvoicesManagement = () => {
   const [invoices, setInvoices] = useState([]);
@@ -195,12 +196,12 @@ const SubscriptionInvoicesManagement = () => {
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       {invoice.due_date
-                        ? new Date(invoice.due_date).toLocaleDateString('es-ES')
+                        ? localeDate(invoice.due_date, undefined, 'es-ES')
                         : 'N/A'}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       {invoice.paid_at
-                        ? new Date(invoice.paid_at).toLocaleDateString('es-ES')
+                        ? localeDate(invoice.paid_at, undefined, 'es-ES')
                         : '-'}
                     </td>
                   </tr>

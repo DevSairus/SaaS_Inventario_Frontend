@@ -4,7 +4,7 @@ import { ArrowLeft, Search } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate } from '../../utils/formatters';
 
 const SupplierReturnFormPage = () => {
   const navigate = useNavigate();
@@ -173,7 +173,7 @@ const SupplierReturnFormPage = () => {
                       <div className="text-right">
                         <p className="font-medium">${formatNumber(parseFloat(purchase.total_amount), 2)}</p>
                         <p className="text-sm text-gray-600">
-                          {new Date(purchase.purchase_date + 'T12:00:00').toLocaleDateString()}
+                          {localeDate(purchase.purchase_date + 'T12:00:00')}
                         </p>
                       </div>
                     </div>
@@ -192,7 +192,7 @@ const SupplierReturnFormPage = () => {
                   <h2 className="text-lg font-semibold">Compra: {selectedPurchase.purchase_number}</h2>
                   <p className="text-gray-600">Proveedor: {selectedPurchase.supplier?.name}</p>
                   <p className="text-sm text-gray-500">
-                    Fecha: {new Date(selectedPurchase.purchase_date + 'T12:00:00').toLocaleDateString()}
+                    Fecha: {localeDate(selectedPurchase.purchase_date + 'T12:00:00')}
                   </p>
                   {location.state?.purchase && (
                     <span className="inline-flex items-center gap-1 mt-1 text-xs text-orange-600 bg-orange-50 border border-orange-200 rounded-full px-2 py-0.5">

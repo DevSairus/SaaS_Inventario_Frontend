@@ -6,7 +6,7 @@ import Layout from '../../components/layout/Layout';
 import Modal from '../../components/common/Modal';
 import PriceAdjustmentModal from '../../components/price-adjustments/PriceAdjustmentModal';
 import useAuthStore from '../../store/authStore';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDateTime } from '../../utils/formatters';
 import { MARGIN_METHOD_LABELS } from '../../utils/salePricing';
 import {
   getPriceAdjustments, getPriceAdjustment, PRICE_ADJUSTMENT_WRITE_ROLES, COST_SOURCE_LABELS,
@@ -18,7 +18,7 @@ import useUrlPageSync from '../../hooks/useUrlPageSync';
 // Ajustes de precio de venta (AJP-): historial de todos los cambios de precio
 // hechos con ajuste, y botón para crear uno nuevo con varios productos.
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtDateTime = (d) => (d ? localeDateTime(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const userName = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || '—';
 const money = (v) => (v === null || v === undefined ? '—' : formatCurrency(Number(v), { decimals: 2 }));
 const marginTxt = (v) => (v === null || v === undefined ? 'sin margen' : `${Number(v).toLocaleString('es-CO')} %`);

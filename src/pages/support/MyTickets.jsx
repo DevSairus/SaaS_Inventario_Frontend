@@ -4,6 +4,7 @@ import useSupportStore from '../../store/supportStore';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import { getPreferredPageSize } from '../../utils/pageSize';
+import { localeDate } from '../../utils/formatters';
 
 const STATUS_LABELS = {
   open: { text: 'Abierto', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' },
@@ -34,7 +35,7 @@ const MyTickets = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return localeDate(dateStr, {
       day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
     });
   };

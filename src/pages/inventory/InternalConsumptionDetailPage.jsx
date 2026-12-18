@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle, XCircle, Package, Calendar, Warehouse } from 'l
 import Layout from '../../components/layout/Layout';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate, localeDateTime } from '../../utils/formatters';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -199,7 +199,7 @@ const InternalConsumptionDetailPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Fecha</p>
                 <p className="font-medium">
-                  {new Date(consumption.consumption_date).toLocaleDateString()}
+                  {localeDate(consumption.consumption_date)}
                 </p>
               </div>
             </div>
@@ -292,11 +292,9 @@ const InternalConsumptionDetailPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Fecha</p>
                 <p className="font-medium">
-                  {new Date(
-                    consumption.status === 'approved' 
+                  {localeDateTime(consumption.status === 'approved' 
                       ? consumption.approved_at 
-                      : consumption.rejected_at
-                  ).toLocaleString()}
+                      : consumption.rejected_at)}
                 </p>
               </div>
             </div>

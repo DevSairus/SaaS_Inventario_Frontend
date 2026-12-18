@@ -18,6 +18,7 @@ import ChargeModal from '../../components/ophthalmic/ChargeModal';
 import {
   ophthalmicApi, APPOINTMENT_TYPES, APPOINTMENT_STATUS, appointmentTypeLabel, patientFullName,
 } from '../../api/ophthalmic';
+import { localeDate } from '../../utils/formatters';
 
 const input = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800';
 const label = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
@@ -34,7 +35,7 @@ const shiftDay = (date, days) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false });
-const dayTitle = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dayTitle = (date) => localeDate(`${date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const apiMsg = (e, fallback) => e?.response?.data?.message || fallback;
 
 // ── Nueva cita ───────────────────────────────────────────────────────────────

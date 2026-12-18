@@ -7,6 +7,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Badge from '@components/common/Badge';
 import Loading from '@components/common/Loading';
+import { localeDate } from '../../utils/formatters';
 
 const SuperAdminSubscriptionsList = () => {
   const navigate = useNavigate();
@@ -187,9 +188,7 @@ const SuperAdminSubscriptionsList = () => {
                     </td>
                     <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
                       {sub.next_billing_date
-                        ? new Date(sub.next_billing_date).toLocaleDateString(
-                            'es-ES'
-                          )
+                        ? localeDate(sub.next_billing_date, undefined, 'es-ES')
                         : 'N/A'}
                     </td>
                     <td className="px-4 py-3 text-right">

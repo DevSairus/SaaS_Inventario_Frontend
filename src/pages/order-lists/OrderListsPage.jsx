@@ -10,6 +10,7 @@ import { suppliersAPI } from '../../api/suppliers';
 import { getOrderLists } from '../../api/orderLists';
 import Pagination from '../../components/common/Pagination';
 import { getPreferredPageSize } from '../../utils/pageSize';
+import { localeDate } from '../../utils/formatters';
 
 const STATUS = {
   open: { label: 'Abierto', cls: 'bg-orange-100 text-orange-800' },
@@ -17,7 +18,7 @@ const STATUS = {
   cancelled: { label: 'Descartado', cls: 'bg-gray-100 text-gray-700' },
 };
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (d) => (d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 const supplierName = (s) => s?.business_name || s?.name || '—';
 const userName = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || '';
 

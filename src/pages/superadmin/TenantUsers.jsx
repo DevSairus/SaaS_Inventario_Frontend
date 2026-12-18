@@ -24,6 +24,7 @@ import { getPreferredPageSize } from '../../utils/pageSize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import AddTenantUserModal from '../../components/superadmin/AddTenantUserModal';
 import toast from 'react-hot-toast';
+import { localeDate } from '../../utils/formatters';
 
 const TenantUsers = () => {
   const { id } = useParams();
@@ -382,7 +383,7 @@ const TenantUsers = () => {
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(user.created_at).toLocaleDateString()}
+                        {localeDate(user.created_at)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex items-center justify-end gap-2">

@@ -34,6 +34,7 @@ import AdHocSellerModal from './AdHocSellerModal';
 import SupportDocumentAdjustmentModal from './SupportDocumentAdjustmentModal';
 import { getPrimaryDianReason } from './DianStatusBadge';
 import useAuthStore from '../../store/authStore';
+import { localeDateTime } from '../../utils/formatters';
 
 const SUPPLIER_FIELD_LABELS = {
   tax_id: 'identificación',
@@ -240,13 +241,13 @@ export default function SupportDocumentPanel({
             {doc?.dian_sent_at && (
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Enviado</span>
-                <span>{new Date(doc.dian_sent_at).toLocaleString('es-CO')}</span>
+                <span>{localeDateTime(doc.dian_sent_at)}</span>
               </div>
             )}
             {doc?.dian_accepted_at && (
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Aceptado</span>
-                <span className="text-green-700">{new Date(doc.dian_accepted_at).toLocaleString('es-CO')}</span>
+                <span className="text-green-700">{localeDateTime(doc.dian_accepted_at)}</span>
               </div>
             )}
 

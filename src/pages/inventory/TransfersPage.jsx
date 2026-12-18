@@ -7,6 +7,7 @@ import useUrlPageSync from '../../hooks/useUrlPageSync';
 import useTransfersStore from '../../store/transfersStore';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../../store/tenantPermissionsStore';
+import { localeDate } from '../../utils/formatters';
 
 const TransfersPage = () => {
   const navigate = useNavigate();
@@ -211,7 +212,7 @@ const TransfersPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-500">
-                        {new Date(transfer.transfer_date).toLocaleDateString()}
+                        {localeDate(transfer.transfer_date)}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

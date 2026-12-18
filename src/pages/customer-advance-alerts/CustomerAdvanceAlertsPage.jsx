@@ -14,6 +14,7 @@ import Pagination from '../../components/common/Pagination';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import useIsManagement from '../../hooks/useIsManagement';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
 const CustomerAdvanceAlertsPage = () => {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ const CustomerAdvanceAlertsPage = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(date, { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const getCustomerName = (customer) => {

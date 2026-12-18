@@ -12,7 +12,7 @@ import Button from '../common/Button';
 import QuoteLinesEditor, { QuoteSummary, computeTotals, buildSaleItems, linesFromSaleItems } from './QuoteLinesEditor';
 import crmApi from '../../api/crm';
 import salesApi from '../../api/sales';
-import { formatCurrency, toInteger } from '../../utils/formatters';
+import { formatCurrency, toInteger, localeDateTime } from '../../utils/formatters';
 import { downloadFile } from '../../utils/helpers';
 import { bestPhone } from '../../utils/whatsapp';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
@@ -295,7 +295,7 @@ export default function DealModal({ opportunity, stage, startInCreate = false, o
                           <div className="min-w-0 flex-1">
                             <p className="text-sm text-gray-800 break-words">{f.title}</p>
                             <p className="text-xs text-gray-400">
-                              {new Date(f.due_at).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              {localeDateTime(f.due_at, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                             </p>
                           </div>
                           <button type="button" onClick={() => completeFollowUp(f.id)} title="Marcar como hecho"

@@ -10,10 +10,11 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { parseImportedFile, downloadOpeningInventoryTemplate, validateImportedOpeningInventory } from '../../utils/excelExport';
 import { openingBalancesAPI } from '../../api/accounting';
+import { toLocalDateString } from '../../utils/formatters';
 
 function ImportOpeningInventoryModal({ isOpen, onClose, products, onImported }) {
   const [file, setFile] = useState(null);
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [entryDate, setEntryDate] = useState(toLocalDateString());
   const [isProcessing, setIsProcessing] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
   const [importResult, setImportResult] = useState(null);

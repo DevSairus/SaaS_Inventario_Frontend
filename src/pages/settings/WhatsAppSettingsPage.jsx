@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import useTenantStore from '../../store/tenantStore';
 import MetaLeadAdsSection from '../../components/settings/MetaLeadAdsSection';
 import { invalidateWhatsAppPitboxStatus } from '../../hooks/useWhatsAppPitbox';
+import { localeDateTime } from '../../utils/formatters';
 
 function WhatsAppIcon({ className }) {
   return (
@@ -281,7 +282,7 @@ export default function WhatsAppSettingsPage() {
                   <p className="text-xs text-green-700">Token permanente · no requiere reconexión</p>
                 ) : waStatus.token_expires_at && (
                   <p className={`text-xs ${waStatus.token_expired ? 'text-red-600 font-medium' : 'text-amber-700'}`}>
-                    {waStatus.token_expired ? 'Token expirado — reconecta' : `Token vence: ${new Date(waStatus.token_expires_at).toLocaleString()}`}
+                    {waStatus.token_expired ? 'Token expirado — reconecta' : `Token vence: ${localeDateTime(waStatus.token_expires_at)}`}
                   </p>
                 )}
               </>

@@ -1,3 +1,4 @@
+import { localeDate } from '../../utils/formatters';
 // Semáforo de "próximo mantenimiento" -- mismos estados que calcula
 // backend/src/services/workshop/maintenance.service.js (computeStatus).
 // Compartido por la ficha interna (VehicleDetailPage) y el portal público
@@ -17,7 +18,7 @@ export const fmtKm = (n, unit = 'km') => (n == null ? null : `${Number(n).toLoca
 // Fechas DATEONLY ('YYYY-MM-DD') -- se fija el mediodía para que el huso
 // horario no la corra un día hacia atrás.
 export const fmtDateOnly = (d) =>
-  d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+  d ? localeDate(`${String(d).slice(0, 10)}T12:00:00`, { day: '2-digit', month: 'short', year: 'numeric' }) : null;
 
 // "Faltan 1.200 km o 40 días" / "Vencido hace 300 km" -- texto corto para el
 // semáforo, a partir de km_remaining / days_remaining.

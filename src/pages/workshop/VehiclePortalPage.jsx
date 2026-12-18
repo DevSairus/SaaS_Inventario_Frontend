@@ -14,9 +14,10 @@ import {
 import { meterUnitOf } from '../../constants/vehicleTypes';
 import OdometerChart from '../../components/workshop/OdometerChart';
 import { CONCEPTS, fmtScore, scoreColor } from '../../constants/inspection';
+import { localeDate } from '../../utils/formatters';
 
 const fmtDate = (d) =>
-  d ? new Date(d).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+  d ? localeDate(d, { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
 
 // Vencimiento de SOAT / tecnomecánica.
 function docStatus(expiry) {

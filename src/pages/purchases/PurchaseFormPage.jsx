@@ -10,13 +10,7 @@ import Combobox, { HighlightMatch } from '../../components/common/Combobox';
 import mergeById from '../../utils/mergeById';
 import { retentionsAPI } from '../../api/retentions';
 import { linkOrderListPurchase } from '../../api/orderLists';
-import {
-  formatCurrency,
-  toInteger,
-  toNumber,
-  calculateItemTotals,
-  INPUT_CONFIG
-} from '../../utils/formatters';
+import { formatCurrency, toInteger, toNumber, calculateItemTotals, INPUT_CONFIG, toLocalDateString } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 import { flagMissing, flagServerErrors } from '../../utils/formErrors';
 import { purchasesAPI } from '../../api/purchases';
@@ -71,7 +65,7 @@ const PurchaseFormPage = () => {
 
   const [formData, setFormData] = useState({
     supplier_id: '',
-    purchase_date: new Date().toISOString().split('T')[0],
+    purchase_date: toLocalDateString(),
     expected_delivery_date: '',
     payment_method: '',
     payment_terms: '',

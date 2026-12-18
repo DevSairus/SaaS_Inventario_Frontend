@@ -8,7 +8,7 @@ import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { ArrowRightIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { chartOfAccountsAPI, accountMigrationsAPI } from '../../api/accounting';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString, localeDateTime } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
 
 import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
@@ -25,7 +25,7 @@ const MODES = [
   },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 const firstOfYear = () => `${new Date().getFullYear()}-01-01`;
 const accountLabel = (a) => (a ? `${a.code} — ${a.name}` : '');
 
@@ -301,7 +301,7 @@ const AccountMigrationsPage = () => {
                       {accountLabel(h.from_account)} → {accountLabel(h.to_account)}
                     </span>
                     <span className="text-xs text-gray-500">
-                      {new Date(h.created_at).toLocaleString('es-CO')}
+                      {localeDateTime(h.created_at)}
                       {h.created_by_user && ` · ${h.created_by_user.first_name} ${h.created_by_user.last_name || ''}`}
                     </span>
                   </div>

@@ -7,6 +7,7 @@ import { Paperclip, X, FileText, Image, Download, Monitor, UserCheck, MousePoint
 import { createRemoteSession, cancelRemoteSession, getTenantUsers } from '../../../api/superadminSupport';
 import { useRemoteSocket } from '../../../hooks/useRemoteSocket';
 import RemoteViewer from './RemoteViewer';
+import { localeDateTime } from '../../../utils/formatters';
 
 const SLA_STATUS_CONFIG = {
   on_track: { text: 'A tiempo', color: 'bg-green-100 text-green-700' },
@@ -193,7 +194,7 @@ const SupportTicketDetail = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
-    return new Date(dateStr).toLocaleString('es-CO', {
+    return localeDateTime(dateStr, {
       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
     });
   };

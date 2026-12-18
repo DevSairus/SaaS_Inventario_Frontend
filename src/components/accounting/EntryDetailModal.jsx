@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { journalEntriesAPI, SOURCE_TYPE_LABELS } from '../../api/accounting';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 
 const STATUS_LABELS = { draft: 'Borrador', posted: 'Contabilizado', voided: 'Anulado' };
 
@@ -75,7 +75,7 @@ const EntryDetailModal = ({ entryId, highlightLineId, onClose }) => {
               <div className="mt-4 text-xs text-gray-500">
                 <div className="font-semibold uppercase mb-1">Cambios de cuenta</div>
                 {entry.account_changes.map((c) => (
-                  <div key={c.id}>{c.from_code} → {c.to_code}: {c.reason} ({new Date(c.created_at).toLocaleDateString('es-CO')})</div>
+                  <div key={c.id}>{c.from_code} → {c.to_code}: {c.reason} ({localeDate(c.created_at)})</div>
                 ))}
               </div>
             )}

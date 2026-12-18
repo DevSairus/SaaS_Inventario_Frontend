@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import { Loader2, Undo2 } from 'lucide-react';
 import Modal from '../common/Modal';
 import { movementsAPI } from '../../api/movements';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDateTime } from '../../utils/formatters';
 
 const qty = (v) => Number(v || 0).toLocaleString('es-CO', { maximumFractionDigits: 4 });
 const fmtDate = (d) => (d ? String(d).slice(0, 10) : '');
@@ -121,7 +121,7 @@ export default function StockRegularizationModal({ isOpen, onClose, preview, onC
               {batches.map((b) => (
                 <div key={b.batch_id} className="flex flex-wrap items-center gap-3 px-3 py-2">
                   <span className="font-medium">{b.reference}</span>
-                  <span className="text-gray-500">{new Date(b.created_at).toLocaleString('es-CO')}</span>
+                  <span className="text-gray-500">{localeDateTime(b.created_at)}</span>
                   <span className="text-gray-500">{b.user_name}</span>
                   <span>{qty(b.products)} ref. · {qty(b.net_qty)} und · {formatCurrency(b.net_value)}</span>
                   <button type="button" onClick={() => undo(b)} disabled={!!busy}

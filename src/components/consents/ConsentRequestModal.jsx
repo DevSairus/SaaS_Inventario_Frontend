@@ -16,6 +16,7 @@ import { consentsAPI } from '../../api/consents';
 import useAuthStore from '../../store/authStore';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
 const CHANNEL_LABELS = { email: 'Correo', whatsapp: 'WhatsApp' };
 
@@ -311,7 +312,7 @@ export default function ConsentRequestModal({
           <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-white/10 text-xs text-gray-400">
             <span>
               Documento v{consent.document_version?.version}
-              {consent.expires_at ? ` · enlace vence ${new Date(consent.expires_at).toLocaleDateString('es-CO')}` : ''}
+              {consent.expires_at ? ` · enlace vence ${localeDate(consent.expires_at)}` : ''}
             </span>
             <button type="button" onClick={cancelRequest} disabled={busy} className="text-red-500 hover:underline">
               Anular solicitud

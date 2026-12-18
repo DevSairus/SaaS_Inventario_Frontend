@@ -11,6 +11,7 @@ import { customerAdvancesAPI } from '../../api/customerAdvances';
 import NumericInput from '../inputs/NumericInput';
 import BankAccountSelect from '../accounting/BankAccountSelect';
 import ProjectSelect from '../projects/ProjectSelect';
+import { toLocalDateString } from '../../utils/formatters';
 
 const METHODS = ['Efectivo', 'Transferencia', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Cheque'];
 
@@ -26,7 +27,7 @@ const RegisterAdvanceModal = ({ isOpen, onClose, onSuccess, presetCustomer = nul
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('Efectivo');
   const [bankAccountId, setBankAccountId] = useState(null);
-  const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [receivedDate, setReceivedDate] = useState(() => toLocalDateString());
   const [referenceNote, setReferenceNote] = useState('');
   const [triggersIva, setTriggersIva] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,7 +38,7 @@ const RegisterAdvanceModal = ({ isOpen, onClose, onSuccess, presetCustomer = nul
       setCustomerSearch(presetCustomer ? (presetCustomer.name || '') : '');
       setAmount('');
       setMethod('Efectivo');
-      setReceivedDate(new Date().toISOString().slice(0, 10));
+      setReceivedDate(toLocalDateString());
       setReferenceNote('');
       setTriggersIva(false);
       setProjectId(presetProject?.id || null);

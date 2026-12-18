@@ -8,14 +8,14 @@ import toast from 'react-hot-toast';
 import Layout from '../../components/layout/Layout';
 import BankAccountSelect from '../../components/accounting/BankAccountSelect';
 import { employeesAPI, payrollPeriodsAPI, payrollVacationPaymentsAPI } from '../../api/payroll';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 
 const STATUS = {
   borrador: { label: 'Borrador', cls: 'bg-amber-100 text-amber-800' },
   pagada: { label: 'Pagada', cls: 'bg-green-100 text-green-800' },
   anulada: { label: 'Anulada', cls: 'bg-gray-200 text-gray-600' },
 };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 const empName = (e) => [e?.first_name, e?.other_names, e?.first_surname, e?.second_surname].filter(Boolean).join(' ');
 const emptyForm = { employee_id: '', days_enjoyed: '', days_compensated: '', start_date: '', end_date: '', base_override: '', notes: '' };
 const inputCls = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm';

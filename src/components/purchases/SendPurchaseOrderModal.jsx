@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { XMarkIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { purchasesAPI } from '../../api/purchases';
+import { localeDateTime } from '../../utils/formatters';
 
 export default function SendPurchaseOrderModal({ purchase, isOpen, onClose, onSent }) {
   const [to, setTo] = useState('');
@@ -52,7 +53,7 @@ export default function SendPurchaseOrderModal({ purchase, isOpen, onClose, onSe
         <div className="p-5 space-y-3">
           {lastSent && (
             <p className="text-xs text-gray-500 bg-gray-50 dark:bg-white/5 rounded p-2">
-              Última vez enviada el {new Date(lastSent.date).toLocaleString('es-CO')} a {(lastSent.to || []).join(', ')}
+              Última vez enviada el {localeDateTime(lastSent.date)} a {(lastSent.to || []).join(', ')}
             </p>
           )}
           <div>

@@ -20,11 +20,11 @@ import NumericInput from '../../components/inputs/NumericInput';
 import usePaginatedList from '../../hooks/usePaginatedList';
 import { impulsaAPI, DOC_STATUS, ITEM_TYPE_LABEL, OUTBOX_STATUS, OUTBOX_KIND_LABEL } from '../../api/impulsa';
 import { productsAPI } from '../../api/products';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDateTime } from '../../utils/formatters';
 import { confirmDialog, promptDialog } from '../../utils/dialogs';
 import useAuthStore from '../../store/authStore';
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const fmtDateTime = (d) => (d ? localeDateTime(d, { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const errMsg = (e, fallback) => e?.response?.data?.message || e?.response?.data?.error || fallback;
 
 const FILTERS = [

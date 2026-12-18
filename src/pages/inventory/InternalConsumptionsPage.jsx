@@ -6,7 +6,7 @@ import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import useInternalConsumptionsStore from '../../store/internalConsumptionsStore';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate } from '../../utils/formatters';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import { confirmDialog } from '../../utils/dialogs';
 
@@ -218,7 +218,7 @@ const InternalConsumptionsPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-500">
-                        {new Date(consumption.consumption_date).toLocaleDateString()}
+                        {localeDate(consumption.consumption_date)}
                       </div>
                     </td>
                     <td className="px-6 py-4">

@@ -18,6 +18,7 @@ import {
   ArrowLeft, ArrowUpRight, Plus, User as UserIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { localeDateTime } from '../../utils/formatters';
 
 const DEFAULT_PREFS = {
   show_follow_up: true,
@@ -137,7 +138,7 @@ function formatTime(iso) {
 const clockTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '');
 
 const lastInboundLabel = (iso) =>
-  new Date(iso).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  localeDateTime(iso, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 // Mismo tamaño de página que el backend (listMessages, limit 50 por defecto).
 const MSG_PAGE = 50;

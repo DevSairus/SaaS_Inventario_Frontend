@@ -8,7 +8,7 @@ import AttachmentsPanel from '../../components/attachments/AttachmentsPanel';
 import ToolFormModal from '../../components/tools/ToolFormModal';
 import { AssignToolModal, ReturnToolModal, ToolEventModal, RetireToolModal } from '../../components/tools/ToolActionModals';
 import { getTool, setToolInService, openToolActa } from '../../api/tools';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, toLocalDateString } from '../../utils/formatters';
 import { TOOL_STATUS, COST_MODES, EVENT_TYPES, CONDITIONS, DUE_LABEL } from '../../components/tools/toolConstants';
 
 const Field = ({ label, children }) => (
@@ -133,7 +133,7 @@ export default function ToolDetailPage() {
                         <p className="text-xs text-gray-500">
                           {a.number} · desde {formatDate(a.assigned_at)}
                           {a.project ? <> · <Link className="text-orange-700 hover:underline" to={`/projects/${a.project.id}`}>{a.project.code} {a.project.name}</Link></> : ' · uso general'}
-                          {a.expected_return_date && <span className={a.expected_return_date < new Date().toISOString().slice(0, 10) ? 'text-red-600' : ''}> · devolver el {formatDate(a.expected_return_date)}</span>}
+                          {a.expected_return_date && <span className={a.expected_return_date < toLocalDateString() ? 'text-red-600' : ''}> · devolver el {formatDate(a.expected_return_date)}</span>}
                         </p>
                       </div>
                       <div className="flex gap-2">

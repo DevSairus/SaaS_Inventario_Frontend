@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/axios';
+import { localeDate } from '../../utils/formatters';
 
 const ESTADO_CONFIG = {
   completada: { label: 'Completada', color: '#10b981', bg: '#ecfdf5', desc: 'La revisión de tu vehículo fue completada.' },
@@ -19,7 +20,7 @@ const COP = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency:
 const fmt = (d) => {
   if (!d) return '—';
   try {
-    return new Date(d).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+    return localeDate(d, { year: 'numeric', month: 'long', day: 'numeric' });
   } catch {
     return d;
   }

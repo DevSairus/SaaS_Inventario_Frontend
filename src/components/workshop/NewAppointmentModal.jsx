@@ -17,11 +17,12 @@ import PhoneCountryCodeSelect, { DEFAULT_COUNTRY_CODE } from '../common/PhoneCou
 import { buildDayCarousel, toDateKey } from '../../utils/publicBooking';
 import DayCarousel from './booking/DayCarousel';
 import SlotGrid from './booking/SlotGrid';
+import { localeDate } from '../../utils/formatters';
 
 const STAFF_DAYS = 45;
 const inputCls = 'w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 disabled:bg-slate-50 disabled:text-slate-500 dark:bg-graphite-2 dark:border-white/10 dark:text-gray-100 dark:disabled:bg-white/5';
 
-const fmtLong = (iso) => new Date(iso).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtLong = (iso) => localeDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
 const customerName = (c) => (c ? (c.business_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()) : '');
 

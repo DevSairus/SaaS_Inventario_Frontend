@@ -4,6 +4,7 @@
  */
 
 import ExcelJS from 'exceljs';
+import { toLocalDateString, localeDate, localeDateTime } from './formatters';
 
 // ============================================================================
 // UTILIDADES DE FORMATO
@@ -167,7 +168,7 @@ export const exportReceivablesToExcel = async (data, filename = 'cartera') => {
       { 'Métrica': 'Facturas Pendientes', 'Valor': parseInt(data.summary.total_invoices) || 0 },
       { 'Métrica': 'Días Promedio de Cobro', 'Valor': Math.round(parseFloat(data.summary.avg_days) || 0) },
       { 'Métrica': '', 'Valor': '' },
-      { 'Métrica': 'Fecha de Reporte', 'Valor': new Date().toLocaleDateString('es-CO', {
+      { 'Métrica': 'Fecha de Reporte', 'Valor': localeDate(new Date(), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -191,7 +192,7 @@ export const exportReceivablesToExcel = async (data, filename = 'cartera') => {
     ws3.getColumn('Valor').width = 25;
   }
 
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = toLocalDateString();
   await downloadWorkbook(wb, `${filename}_${timestamp}.xlsx`);
 };
 
@@ -718,7 +719,7 @@ export const exportProductsToExcel = async (products, filename = 'productos') =>
     { 'Métrica': 'Total de Productos', 'Valor': products.length },
     { 'Métrica': 'Productos Activos', 'Valor': products.filter(p => p.is_active).length },
     { 'Métrica': 'Valor Total Inventario', 'Valor': valorInventario },
-    { 'Métrica': 'Fecha de Exportación', 'Valor': new Date().toLocaleDateString('es-CO', {
+    { 'Métrica': 'Fecha de Exportación', 'Valor': localeDate(new Date(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -738,7 +739,7 @@ export const exportProductsToExcel = async (products, filename = 'productos') =>
   wsSummary.getColumn('Métrica').width = 30;
   wsSummary.getColumn('Valor').width = 30;
 
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = toLocalDateString();
   await downloadWorkbook(wb, `${filename}_${timestamp}.xlsx`);
 };
 
@@ -761,7 +762,7 @@ export const exportCategoriesToExcel = async (categories, filename = 'categorias
   ws.getColumn('Categoría Padre').width = 25;
   ws.getColumn('Estado').width = 12;
 
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = toLocalDateString();
   await downloadWorkbook(wb, `${filename}_${timestamp}.xlsx`);
 };
 
@@ -770,7 +771,7 @@ export const exportCategoriesToExcel = async (categories, filename = 'categorias
  */
 export const exportMovementsToExcel = async (movements, filename = 'movimientos') => {
   const data = movements.map(mov => ({
-    'Fecha': new Date(mov.created_at).toLocaleString('es-CO'),
+    'Fecha': localeDateTime(mov.created_at),
     'Tipo': mov.movement_type,
     'Producto': mov.product?.name || '',
     'SKU': mov.product?.sku || '',
@@ -798,7 +799,7 @@ export const exportMovementsToExcel = async (movements, filename = 'movimientos'
   ws.getColumn('Usuario').width = 25;
   ws.getColumn('Notas').width = 40;
 
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = toLocalDateString();
   await downloadWorkbook(wb, `${filename}_${timestamp}.xlsx`);
 };
 
@@ -808,7 +809,7 @@ export const exportMovementsToExcel = async (movements, filename = 'movimientos'
 export const exportPurchasesToExcel = async (purchases, filename = 'compras') => {
   const purchasesData = purchases.map(purchase => ({
     'Número': purchase.purchase_number,
-    'Fecha': new Date(purchase.purchase_date).toLocaleDateString('es-CO'),
+    'Fecha': localeDate(purchase.purchase_date),
     'Proveedor': purchase.supplier?.name || '',
     'Total Items': purchase.items?.length || 0,
     'Total': purchase.total_amount || 0,
@@ -828,7 +829,7 @@ export const exportPurchasesToExcel = async (purchases, filename = 'compras') =>
   ws.getColumn('Total').width = 15;
   ws.getColumn('Estado').width = 12;
 
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = toLocalDateString();
   await downloadWorkbook(wb, `${filename}_${timestamp}.xlsx`);
 };
 
@@ -1098,5 +1099,5 @@ export const exportKardexToExcel = async (data, filters = {}) => {
   ['Costo unitario', 'Valor movimiento', 'Saldo valor', 'Costo promedio'].forEach((c) => rows.length && applyCurrencyColumn(ws, c));
   if (rows.length) ws.columns.forEach((c) => { c.width = Math.max(12, String(c.header).length + 4); });
 
-  await downloadWorkbook(wb, `kardex_${(p.sku || p.name || 'producto').replace(/[^\w-]+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  await downloadWorkbook(wb, `kardex_${(p.sku || p.name || 'producto').replace(/[^\w-]+/g, '_')}_${toLocalDateString()}.xlsx`);
 };

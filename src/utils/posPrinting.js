@@ -12,6 +12,7 @@
 // modo --kiosk-printing la impresión sale directa a la impresora
 // predeterminada, sin cuadro de diálogo (ver Ajustes → Impresión POS).
 import { posTicketsAPI } from '../api/posTickets';
+import { localeDateTime } from './formatters';
 
 // Página del ancho del rollo y contenido centrado en el área imprimible.
 export const PAPER_WIDTHS = {
@@ -221,7 +222,7 @@ export const SAMPLE_TICKET = {
     { t: 'text', text: 'Calle 10 # 20-30 · Tel. 300 123 4567', align: 'center', size: 'sm' },
     { t: 'sep' },
     { t: 'text', text: 'PRUEBA DE IMPRESIÓN', align: 'center', bold: true, size: 'md' },
-    { t: 'text', text: new Date().toLocaleString('es-CO'), align: 'center', size: 'sm' },
+    { t: 'text', text: localeDateTime(new Date()), align: 'center', size: 'sm' },
     { t: 'sep' },
     { t: 'item', name: 'Filtro de aceite PH3600', detail: '1 x $28.500  IVA 19%', total: '$28.500' },
     { t: 'item', name: 'Cambio de aceite (mano de obra)', detail: '1 x $35.000  IVA 19%', total: '$35.000' },

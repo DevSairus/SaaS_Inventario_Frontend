@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAdjustmentsStore } from '../../store/adjustmentsStore';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import { confirmDialog } from '../../utils/dialogs';
 
@@ -140,7 +140,7 @@ const AdjustmentDetailPage = () => {
           <div className="bg-white rounded-lg shadow p-6 dark:bg-graphite">
             <h3 className="text-sm font-medium text-gray-500 mb-2 dark:text-gray-500">Fecha</h3>
             <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {new Date(adjustment.adjustment_date + 'T12:00:00').toLocaleDateString()}
+              {localeDate(adjustment.adjustment_date + 'T12:00:00')}
             </p>
           </div>
         </div>

@@ -29,10 +29,11 @@ import { customerAdvancesAPI } from '../../api/customerAdvances';
 import RegisterAdvanceModal from '../../components/finance/RegisterAdvanceModal';
 import HabeasDataPanel from '../../components/consents/HabeasDataPanel';
 import { SALE_STATUS_LABELS } from '../../constants/salesStatus';
+import { localeDate } from '../../utils/formatters';
 
 const COP = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const fmtDateTime = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const fmtDate = d => d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const fmtDateTime = d => d ? localeDate(d, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const daysBetween = d => Math.ceil((new Date(d) - new Date()) / 86400000);
 
 const SALE_STATUS = SALE_STATUS_LABELS;

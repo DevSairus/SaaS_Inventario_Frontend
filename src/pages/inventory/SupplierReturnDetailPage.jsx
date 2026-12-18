@@ -10,6 +10,7 @@ import ReverseReturnModal from '../../components/returns/ReverseReturnModal';
 import ReturnStatusTimeline from '../../components/returns/ReturnStatusTimeline';
 import { SUPPLIER_RETURN_REASONS as REASON_LABELS } from '../../utils/returnLabels';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate, localeDateTime } from '../../utils/formatters';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
@@ -145,7 +146,7 @@ const SupplierReturnDetailPage = () => {
                 </span>
               </div>
               <p className="text-gray-500 text-sm mt-0.5">
-                Devolución a proveedor · {new Date(supplierReturn.return_date).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })}
+                Devolución a proveedor · {localeDate(supplierReturn.return_date, { day: '2-digit', month: 'long', year: 'numeric' })}
               </p>
             </div>
           </div>
@@ -207,7 +208,7 @@ const SupplierReturnDetailPage = () => {
             </button>
             {supplierReturn.purchase?.purchase_date && (
               <p className="text-sm text-gray-500 mt-1">
-                {new Date(supplierReturn.purchase.purchase_date).toLocaleDateString('es-CO')}
+                {localeDate(supplierReturn.purchase.purchase_date)}
               </p>
             )}
             <p className="text-xs text-gray-400 mt-2">
@@ -293,7 +294,7 @@ const SupplierReturnDetailPage = () => {
               <h3 className="font-semibold text-green-800">Aprobada</h3>
             </div>
             <p className="text-sm text-green-700">
-              {supplierReturn.approved_at && new Date(supplierReturn.approved_at).toLocaleString('es-CO')}
+              {supplierReturn.approved_at && localeDateTime(supplierReturn.approved_at)}
             </p>
             <p className="text-xs text-green-600 mt-1">El stock fue reducido al momento de la aprobación.</p>
             {supplierReturn.payable_reduction != null && (
@@ -373,7 +374,7 @@ const SupplierReturnDetailPage = () => {
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6">
             <h3 className="font-semibold text-gray-800 mb-1">Reversada</h3>
             <p className="text-sm text-gray-700">{supplierReturn.reversal_reason}</p>
-            {supplierReturn.reversed_at && <p className="text-xs text-gray-500 mt-1">{new Date(supplierReturn.reversed_at).toLocaleString('es-CO')}</p>}
+            {supplierReturn.reversed_at && <p className="text-xs text-gray-500 mt-1">{localeDateTime(supplierReturn.reversed_at)}</p>}
             {Number(supplierReturn.reversal_amount || 0) > 0 && (
               <p className="text-sm text-gray-700 mt-1">Movimiento de dinero de la reversión: {COP(supplierReturn.reversal_amount)} en {supplierReturn.reversal_method || 'Efectivo'}</p>
             )}
@@ -390,7 +391,7 @@ const SupplierReturnDetailPage = () => {
               <p className="text-sm text-red-700"><span className="font-medium">Motivo: </span>{supplierReturn.rejection_reason}</p>
             )}
             {supplierReturn.rejected_at && (
-              <p className="text-xs text-red-500 mt-1">{new Date(supplierReturn.rejected_at).toLocaleString('es-CO')}</p>
+              <p className="text-xs text-red-500 mt-1">{localeDateTime(supplierReturn.rejected_at)}</p>
             )}
           </div>
         )}

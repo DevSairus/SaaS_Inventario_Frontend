@@ -18,7 +18,7 @@ import AppointmentMiniCalendar from '../../components/workshop/AppointmentMiniCa
 import RescheduleAppointmentModal from '../../components/workshop/RescheduleAppointmentModal';
 import NewAppointmentModal from '../../components/workshop/NewAppointmentModal';
 import { appointmentsApi } from '../../api/workshopAppointments';
-import { toLocalDateString } from '../../utils/formatters';
+import { toLocalDateString, localeDate } from '../../utils/formatters';
 import useAuthStore from '../../store/authStore';
 import useTenantStore from '../../store/tenantStore';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
@@ -40,7 +40,7 @@ const FILTERS = [
 
 const dayKeyOf = (scheduled_at) => (scheduled_at ? toLocalDateString(new Date(scheduled_at)) : null);
 const timeOf = (d) => new Date(d).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
-const shortDateOf = (d) => new Date(d).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+const shortDateOf = (d) => localeDate(d, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // ── Modales ────────────────────────────────────────────────────────────────
 

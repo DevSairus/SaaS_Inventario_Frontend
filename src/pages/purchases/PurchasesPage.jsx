@@ -9,7 +9,7 @@ import useBranchStore from '../../store/branchStore';
 import Layout from '../../components/layout/Layout';
 import InvoiceImportModal from '../../components/purchases/InvoiceImportModal';
 import Combobox, { HighlightMatch } from '../../components/common/Combobox';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, toLocalDateString, localeDate } from '../../utils/formatters';
 import { purchasesAPI } from '../../api/purchases';
 import toast from 'react-hot-toast';
 import {
@@ -36,7 +36,7 @@ import useUrlPageSync from '../../hooks/useUrlPageSync';
 const fmtCOP  = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v || 0);
 // purchase_date es un campo "solo fecha" (medianoche UTC) -- se usa el
 // formatDate ya corregido de utils/formatters.js (ver comentario ahí),
-// no new Date(...).toLocaleDateString() que en UTC-5 muestra un día menos.
+// no localeDate(...) que en UTC-5 muestra un día menos.
 const fmtDate = (d) => d ? formatDate(d) : '—';
 
 const STATUS = {
@@ -460,7 +460,7 @@ const PurchasesPage = () => {
                           </button>
                           {p.purchase_kind === 'order' && !['draft', 'cancelled'].includes(p.status) && (
                             <button
-                              onClick={() => setInvoiceModal({ purchase: p, invoice_number: '', invoice_date: new Date().toISOString().slice(0, 10), due_date: '' })}
+                              onClick={() => setInvoiceModal({ purchase: p, invoice_number: '', invoice_date: toLocalDateString(), due_date: '' })}
                               title="Registrar la factura del proveedor y convertir la orden en factura"
                               className="px-2 py-1 rounded-lg text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100"
                             >

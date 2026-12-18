@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { Clock, Minus, Send, CheckCircle2, XCircle, RefreshCw, ExternalLink } from 'lucide-react';
 import { sendInvoice, sendCreditNoteRetry, sendDebitNoteRetry, checkDianStatus } from '../../api/dian';
 import InvoiceEmailRecipients from './InvoiceEmailRecipients';
+import { localeDateTime } from '../../utils/formatters';
 
 const DIAN_DOCUMENT_TYPES = ['factura', 'nota_credito', 'nota_debito'];
 
@@ -249,13 +250,13 @@ export function DianDetailPanel({ sale, onUpdate, onCustomerIncomplete }) {
         {sale.dian_sent_at && (
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Enviado</span>
-            <span>{new Date(sale.dian_sent_at).toLocaleString('es-CO')}</span>
+            <span>{localeDateTime(sale.dian_sent_at)}</span>
           </div>
         )}
         {sale.dian_accepted_at && (
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Aceptado</span>
-            <span className="text-green-700">{new Date(sale.dian_accepted_at).toLocaleString('es-CO')}</span>
+            <span className="text-green-700">{localeDateTime(sale.dian_accepted_at)}</span>
           </div>
         )}
 

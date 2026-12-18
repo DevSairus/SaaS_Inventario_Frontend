@@ -5,7 +5,7 @@ import { ArrowLeft, CheckCircle, XCircle, Package, Calendar, User, FileText } fr
 import Layout from '../../components/layout/Layout';
 import useCustomerReturnsStore from '../../store/customerReturnsStore';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate, localeDateTime } from '../../utils/formatters';
 import useIsManagement from '../../hooks/useIsManagement';
 import ApproveCustomerReturnModal from '../../components/sales/ApproveCustomerReturnModal';
 import ReverseReturnModal from '../../components/returns/ReverseReturnModal';
@@ -258,7 +258,7 @@ const CustomerReturnDetailPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Fecha de Devolución</p>
                 <p className="font-medium">
-                  {new Date(customerReturn.return_date + 'T12:00:00').toLocaleDateString()}
+                  {localeDate(customerReturn.return_date + 'T12:00:00')}
                 </p>
               </div>
               <div>
@@ -363,7 +363,7 @@ const CustomerReturnDetailPage = () => {
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6">
             <h3 className="font-semibold text-gray-800 mb-1">Reversada</h3>
             <p className="text-sm text-gray-700">{customerReturn.reversal_reason}</p>
-            {customerReturn.reversed_at && <p className="text-xs text-gray-500 mt-1">{new Date(customerReturn.reversed_at).toLocaleString('es-CO')}</p>}
+            {customerReturn.reversed_at && <p className="text-xs text-gray-500 mt-1">{localeDateTime(customerReturn.reversed_at)}</p>}
             {Number(customerReturn.reversal_amount || 0) > 0 && (
               <p className="text-sm text-gray-700 mt-1">Movimiento de dinero de la reversión: ${formatNumber(parseFloat(customerReturn.reversal_amount || 0), 2)} en {customerReturn.reversal_method || 'Efectivo'}</p>
             )}
@@ -390,11 +390,9 @@ const CustomerReturnDetailPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Fecha</p>
                 <p className="font-medium">
-                  {new Date(
-                    customerReturn.status === 'approved' 
+                  {localeDateTime(customerReturn.status === 'approved' 
                       ? customerReturn.approved_at 
-                      : customerReturn.rejected_at
-                  ).toLocaleString()}
+                      : customerReturn.rejected_at)}
                 </p>
               </div>
             </div>

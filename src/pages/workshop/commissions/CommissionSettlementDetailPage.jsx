@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import Layout from '../../../components/layout/Layout';
 import { commissionApi } from '../../../api/workshop';
 import { DollarSign, ArrowLeft, User, Calendar, Percent, FileText, Tag, Banknote, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { localeDate } from '../../../utils/formatters';
 
 const PAYROLL_STATUS = {
   cargada_nomina:          { label: 'Cargada a nómina',                 color: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: CheckCircle2 },
@@ -15,7 +16,7 @@ const PAYROLL_STATUS = {
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
 
-const fmt = (d) => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const fmt = (d) => d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
 export default function CommissionSettlementDetailPage() {
   const { id } = useParams();

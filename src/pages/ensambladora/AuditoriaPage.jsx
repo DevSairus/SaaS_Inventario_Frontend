@@ -5,11 +5,12 @@ import Layout from '../../components/layout/Layout';
 import { ensambladoraAuditoriaApi } from '../../api/ensambladora';
 import Pagination from '../../components/common/Pagination';
 import usePaginatedList from '../../hooks/usePaginatedList';
+import { localeDateTime } from '../../utils/formatters';
 
 const fmtDateTime = (d) => {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return localeDateTime(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch {
     return d;
   }

@@ -23,6 +23,7 @@ import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { daysSinceText } from '../../utils/daysSince';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
+import { localeDate } from '../../utils/formatters';
 
 const STATUS_CONFIG = {
   recibido:   {
@@ -304,7 +305,7 @@ export default function WorkOrdersPage() {
                       )}
                       <div className="text-xs text-gray-400 flex items-center gap-1 justify-end">
                         <Clock size={10} />
-                        {new Date(order.received_at).toLocaleDateString('es-CO')}
+                        {localeDate(order.received_at)}
                       </div>
                       {order.status === 'por_retirar' && (
                         <div className="text-[11px] font-medium text-violet-700 dark:text-violet-300">Por retirar {daysSinceText(order.closed_at || order.status_changed_at)}</div>

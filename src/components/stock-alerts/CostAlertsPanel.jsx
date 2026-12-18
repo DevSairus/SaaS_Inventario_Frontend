@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { TrendingUp, TrendingDown, Lock, CheckCircle, XCircle, Eye, RefreshCw } from 'lucide-react';
 import { getCostAlerts, getCostAlertsStats, resolveCostAlert, ignoreCostAlert } from '../../api/costAlerts';
 import useAuthStore from '../../store/authStore';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
 
 const WRITE_ROLES = ['admin', 'manager', 'warehouse_keeper', 'super_admin'];
@@ -178,7 +178,7 @@ export default function CostAlertsPanel() {
                       </td>
                       <td className="px-3 py-3 text-sm text-gray-600 hidden md:table-cell">
                         <p>{a.source_type === 'purchase' ? 'Compra' : 'Compra rápida'} {a.source_number}</p>
-                        <p className="text-xs text-gray-400">{new Date(a.alert_date).toLocaleDateString('es-CO')}</p>
+                        <p className="text-xs text-gray-400">{localeDate(a.alert_date)}</p>
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex items-center justify-end gap-1">

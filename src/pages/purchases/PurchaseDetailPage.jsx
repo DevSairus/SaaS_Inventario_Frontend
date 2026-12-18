@@ -11,7 +11,7 @@ import RadianEventsPanel from '../../components/purchases/RadianEventsPanel';
 import SendPurchaseOrderModal from '../../components/purchases/SendPurchaseOrderModal';
 import { purchasesAPI } from '../../api/purchases';
 import toast from 'react-hot-toast';
-import { formatCurrency, formatDateTime } from '../../utils/formatters';
+import { formatCurrency, formatDateTime, toLocalDateString } from '../../utils/formatters';
 
 const PurchaseDetailPage = () => {
   const { id } = useParams();
@@ -42,7 +42,7 @@ const PurchaseDetailPage = () => {
     fetchPurchaseById(id);
   };
   const [showSendModal, setShowSendModal] = useState(false);
-  const [invoiceForm, setInvoiceForm] = useState({ invoice_number: '', due_date: '', invoice_date: new Date().toISOString().slice(0, 10) });
+  const [invoiceForm, setInvoiceForm] = useState({ invoice_number: '', due_date: '', invoice_date: toLocalDateString() });
   const [savingInvoice, setSavingInvoice] = useState(false);
 
   const saveSupplierInvoice = async () => {
@@ -55,7 +55,7 @@ const PurchaseDetailPage = () => {
         due_date: invoiceForm.due_date || undefined,
       });
       toast.success(res?.message || 'Factura registrada: la compra ya figura en cuentas por pagar');
-      setInvoiceForm({ invoice_number: '', due_date: '', invoice_date: new Date().toISOString().slice(0, 10) });
+      setInvoiceForm({ invoice_number: '', due_date: '', invoice_date: toLocalDateString() });
       fetchPurchaseById(id);
     } catch (e) {
       toast.error(e.response?.data?.message || 'No se pudo registrar la factura');

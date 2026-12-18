@@ -11,6 +11,7 @@ import { consentsAPI } from '../../api/consents';
 import useAuthStore from '../../store/authStore';
 import ConsentRequestModal from './ConsentRequestModal';
 import { promptDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
 export const HABEAS_STATUS = {
   accepted: { label: 'Autorizado',   cls: 'bg-green-100 text-green-700' },
@@ -84,7 +85,7 @@ export default function HabeasDataPanel({ customerId }) {
       </div>
       {status === 'accepted' && (
         <p className="text-xs text-gray-500">
-          {data.habeas_data_at ? `Desde ${new Date(data.habeas_data_at).toLocaleDateString('es-CO')} · ` : ''}
+          {data.habeas_data_at ? `Desde ${localeDate(data.habeas_data_at)} · ` : ''}
           Publicidad: <strong className={data.marketing_opt_in ? 'text-green-700' : 'text-gray-600'}>{data.marketing_opt_in ? 'Sí' : 'No'}</strong>
         </p>
       )}

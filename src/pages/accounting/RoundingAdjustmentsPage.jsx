@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { roundingAdjustmentAPI } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 
 const SOURCE_LABELS = {
   sale: 'Venta', purchase: 'Compra', expense: 'Gasto', ica_settlement: 'Causación de ICA',
@@ -14,7 +14,7 @@ const SOURCE_LABELS = {
   supplier_return: 'Devolución a proveedor', payroll: 'Nómina',
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 const monthStart = () => `${today().slice(0, 8)}01`;
 
 const RoundingAdjustmentsPage = () => {

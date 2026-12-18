@@ -5,6 +5,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Loading from '@components/common/Loading';
 import toast from 'react-hot-toast';
+import { localeDateTime } from '../../utils/formatters';
 
 const ESTADOS = [
   { value: 'activo', label: 'Activo', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' },
@@ -265,7 +266,7 @@ const SuperAdminEnsambladoraConfig = () => {
                         {c.modulo_activo ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
-                    <td className="py-2 pr-4 text-xs text-gray-500 dark:text-gray-500">{new Date(c.actualizado_en).toLocaleString('es-CO')}</td>
+                    <td className="py-2 pr-4 text-xs text-gray-500 dark:text-gray-500">{localeDateTime(c.actualizado_en)}</td>
                     <td className="py-2 pr-4">
                       <button
                         onClick={() => (editId === c.tenant_id ? setEditId(null) : abrirEdicion(c))}

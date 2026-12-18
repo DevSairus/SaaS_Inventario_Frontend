@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, format, addDays, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { toLocalDateString } from '../../utils/formatters';
+import { toLocalDateString, localeDate } from '../../utils/formatters';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -30,7 +30,7 @@ const GRADIENT_TEXT = `${GRADIENT_BG} bg-clip-text text-transparent`;
 const DEFAULT_STAGE_COLOR = '#64748b';
 const AVATAR_COLORS = ['bg-purple-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-pink-500', 'bg-indigo-500', 'bg-teal-500'];
 
-const fmtDate = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const fmtDate = d => d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
 // `due_at` se guarda como medianoche UTC (campo "solo fecha", mismo patrón
 // documentado en utils/formatters.js). Para agrupar por día de calendario

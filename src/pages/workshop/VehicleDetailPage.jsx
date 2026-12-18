@@ -26,10 +26,11 @@ import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 import {
   MAINTENANCE_STATUS, VEHICLE_TYPE_LABELS, fmtKm, fmtDateOnly, describeRemaining, fmtKmPerDay,
 } from '../../components/workshop/maintenanceStatus';
+import { localeDate, localeDateTime } from '../../utils/formatters';
 
 // ── helpers ──────────────────────────────────────────────────────────
 const COP = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+const fmtDate = d => d ? localeDate(d + 'T12:00:00', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
 const inputCls = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
 
 const FUEL_LABELS = {
@@ -470,7 +471,7 @@ export default function VehicleDetailPage() {
                             <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${sc.cls}`}>{sc.label}</span>
                           </div>
                           <p className="text-xs text-gray-400 mt-0.5">
-                            {new Date(ot.received_at).toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' })}
+                            {localeDate(ot.received_at, { day:'2-digit', month:'short', year:'numeric' })}
                             {ot.warehouse?.branch?.name && <span className="text-indigo-500"> · {ot.warehouse.branch.name}</span>}
                           </p>
                         </div>
@@ -835,7 +836,7 @@ function RemindersSection({ reminders }) {
                   <span className={`ml-auto px-1.5 py-0.5 rounded font-medium ${st.cls}`}>{st.label}</span>
                 </div>
                 <p className="text-gray-400 mt-0.5">
-                  {new Date(r.created_at).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {localeDateTime(r.created_at, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   {' · vence '}{fmtDateOnly(r.expiry_date)}
                   {r.destination && <> · {r.destination}</>}
                 </p>

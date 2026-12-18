@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { XMarkIcon, CreditCardIcon, BanknotesIcon, DevicePhoneMobileIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
 import NumericInput from '../inputs/NumericInput';
 import BankAccountSelect from '../accounting/BankAccountSelect';
+import { localeDate } from '../../utils/formatters';
 
 const CREDIT_DAYS_OPTIONS = [15, 30, 60, 90];
 
@@ -192,7 +193,7 @@ const ConfirmPurchaseWithPaymentModal = ({
               />
               {effectiveDays > 0 && (
                 <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                  Vence el {new Date(Date.now() + effectiveDays * 86400000).toLocaleDateString('es-CO')}
+                  Vence el {localeDate(Date.now() + effectiveDays * 86400000)}
                 </p>
               )}
             </div>

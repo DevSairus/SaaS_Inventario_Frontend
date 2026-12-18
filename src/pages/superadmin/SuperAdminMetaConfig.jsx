@@ -14,6 +14,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Loading from '@components/common/Loading';
 import toast from 'react-hot-toast';
+import { localeDateTime } from '../../utils/formatters';
 
 const SuperAdminMetaConfig = () => {
   const [loading, setLoading] = useState(true);
@@ -281,7 +282,7 @@ const SuperAdminMetaConfig = () => {
               {lastTest.ok ? <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
               <div>
                 <p>{lastTest.message}</p>
-                <p className="text-xs opacity-70 mt-0.5">{new Date(lastTest.at).toLocaleString('es-CO')}</p>
+                <p className="text-xs opacity-70 mt-0.5">{localeDateTime(lastTest.at)}</p>
               </div>
             </div>
           )}
@@ -339,7 +340,7 @@ const SuperAdminMetaConfig = () => {
                     ) : '--'}
                   </td>
                   <td className="py-2 pr-4 text-gray-500 text-xs dark:text-gray-500">
-                    {t.last_lead_at ? new Date(t.last_lead_at).toLocaleString('es-CO') : 'Nunca'}
+                    {t.last_lead_at ? localeDateTime(t.last_lead_at) : 'Nunca'}
                   </td>
                 </tr>
               ))}

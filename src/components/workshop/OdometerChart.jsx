@@ -6,13 +6,14 @@
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts';
+import { localeDate } from '../../utils/formatters';
 
 const SERIES = '#2563eb';
 const CRITICAL = '#dc2626';
 const SOURCE_LABEL = {
   ot_ingreso: 'Ingreso OT', ot_entrega: 'Entrega OT', peritaje: 'Peritaje', mantenimiento: 'Mantenimiento',
 };
-const fmtDate = (t) => new Date(t).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: '2-digit' });
+const fmtDate = (t) => localeDate(t, { day: '2-digit', month: 'short', year: '2-digit' });
 const fmtNum = (n) => Number(n).toLocaleString('es-CO');
 
 function Dot({ cx, cy, payload }) {

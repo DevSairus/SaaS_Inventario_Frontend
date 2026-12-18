@@ -10,6 +10,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Mail, CheckCircle2, XCircle, MinusCircle } from 'lucide-react';
 import { sendInvoiceEmail } from '../../api/dian';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATUS_VIEW = {
   sent: { Icon: CheckCircle2, className: 'text-green-600', label: 'Enviado' },
@@ -94,7 +95,7 @@ export default function InvoiceEmailRecipients({ sale, onUpdate }) {
       {delivery?.recipients?.length > 0 && (
         <div className="space-y-1">
           <p className="text-xs text-gray-500">
-            Último envío: {delivery.sent_at ? new Date(delivery.sent_at).toLocaleString('es-CO') : ''}
+            Último envío: {delivery.sent_at ? localeDateTime(delivery.sent_at) : ''}
           </p>
           <ul className="space-y-0.5">
             {delivery.recipients.map((r) => {

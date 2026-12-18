@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/axios';
+import { localeDate } from '../../utils/formatters';
 
 const STATUS_CONFIG = {
   recibido:   { label: 'Recibido',    step: 0, color: '#3b82f6', bg: '#eff6ff', desc: 'Tu vehículo fue recibido en el taller.' },
@@ -27,7 +28,7 @@ const COP = (n) =>
 
 const fmt = (dateStr) => {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+  return localeDate(dateStr, { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
 // Mismos colores/labels de severidad que usa el técnico en DiagramMapEditor,

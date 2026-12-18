@@ -14,7 +14,7 @@ import {
   BanknotesIcon,
   DocumentCheckIcon
 } from '@heroicons/react/24/outline';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 import NumericInput from '../../components/inputs/NumericInput';
 import SupportDocumentPanel from '../../components/dian/SupportDocumentPanel';
 import AttachmentsPanel from '../../components/attachments/AttachmentsPanel';
@@ -44,7 +44,7 @@ const emptyForm = {
   category: 'otro',
   description: '',
   total_amount: '',
-  expense_date: new Date().toISOString().split('T')[0],
+  expense_date: toLocalDateString(),
   due_date: '',
   payment_method: 'Efectivo',
   bank_account_id: null,

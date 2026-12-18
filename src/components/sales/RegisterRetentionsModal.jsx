@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import NumericInput from '../inputs/NumericInput';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 import salesApi from '../../api/sales';
 import { saleBalance } from '../../utils/saleAmounts';
 
@@ -19,7 +19,7 @@ const FIELDS = [
 const RegisterRetentionsModal = ({ sale, onClose, onSaved }) => {
   const pending = saleBalance(sale);
   const [values, setValues] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, parseFloat(sale[`${f.key}_amount`] || 0) || ''])));
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => toLocalDateString());
   const [saving, setSaving] = useState(false);
   const total = FIELDS.reduce((s, f) => s + (parseFloat(values[f.key]) || 0), 0);
 

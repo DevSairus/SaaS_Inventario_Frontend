@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { receiptsAPI } from '../../api/receipts';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
@@ -173,7 +173,7 @@ const ReceiptsPage = () => {
                     <tr key={r.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap">{r.receipt_number}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                        {new Date(r.payment_date).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                        {localeDate(r.payment_date, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{SOURCE_LABELS[r.source_type] || r.source_type}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{r.reference || '—'}</td>

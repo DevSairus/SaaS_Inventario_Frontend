@@ -7,6 +7,7 @@ import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/outline';
 import { confirmDialog } from '../../utils/dialogs';
 
 import useIsAccountingAssistant from '../../hooks/useIsAccountingAssistant';
+import { localeDate } from '../../utils/formatters';
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
@@ -118,7 +119,7 @@ const FiscalPeriodsPage = () => {
                   <div>
                     <div className="font-medium text-gray-900">{MONTH_NAMES[period.month - 1]} {period.year}</div>
                     {period.status === 'closed' && period.closed_at && (
-                      <div className="text-xs text-gray-500">Cerrado el {new Date(period.closed_at).toLocaleDateString('es-CO')}</div>
+                      <div className="text-xs text-gray-500">Cerrado el {localeDate(period.closed_at)}</div>
                     )}
                     {period.reopen_reason && (
                       <div className="text-xs text-amber-600">Reabierto — motivo: {period.reopen_reason}</div>

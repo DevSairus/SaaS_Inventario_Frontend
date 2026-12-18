@@ -7,8 +7,9 @@ import { Facebook, CheckCircle2, Building2, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import crmApi from '../../api/crm';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
-const fmtDateTime = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const fmtDateTime = d => d ? localeDate(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
 // El backend arma el redirect URI del OAuth y la URL del webhook a partir de
 // esta misma base -- el tenant tiene que pegar exactamente estas URLs en el

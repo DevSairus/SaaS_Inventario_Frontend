@@ -17,6 +17,7 @@ import {
   ClipboardCheck, TrendingUp, TrendingDown, Minus, RefreshCw, Download,
   ChevronDown, ChevronRight, Flame, Building2, Users, Inbox,
 } from 'lucide-react';
+import { toLocalDateString } from '../../utils/formatters';
 
 const PERIOD_TYPE_LABEL = { weekly: 'Semanal', monthly: 'Mensual', custom: 'Campaña' };
 
@@ -236,7 +237,7 @@ function exportCsv(data) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `cumplimiento-metas-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `cumplimiento-metas-${toLocalDateString()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

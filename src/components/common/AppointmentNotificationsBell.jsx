@@ -13,9 +13,10 @@ import { appointmentsApi } from '../../api/workshopAppointments';
 import { subscribeNewAppointment } from '../../hooks/useAppointmentNotifications';
 import useTenantStore from '../../store/tenantStore';
 import useNotificationsBundleStore from '../../store/notificationsBundleStore';
+import { localeDateTime } from '../../utils/formatters';
 
 function fmt(dateStr) {
-  return new Date(dateStr).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+  return localeDateTime(dateStr, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function AppointmentNotificationsBell() {

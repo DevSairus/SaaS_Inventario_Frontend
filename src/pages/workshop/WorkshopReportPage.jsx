@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Layout from '../../components/layout/Layout';
 import axios from '../../api/axios';
 import ExcelJS from 'exceljs';
+import { toLocalDateString } from '../../utils/formatters';
 
 const STATUS_LABELS = {
   recibido: 'Recibido', en_proceso: 'En proceso',
@@ -12,7 +13,7 @@ const STATUS_LABELS = {
 const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n || 0);
 
 export default function WorkshopReportPage() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateString();
   const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
 
   const [filters, setFilters] = useState({ date_from: firstOfMonth, date_to: today });

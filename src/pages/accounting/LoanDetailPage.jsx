@@ -7,7 +7,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { loansAPI, LOAN_TYPE_LABELS, AMORTIZATION_SYSTEM_LABELS, PAYMENT_FREQUENCY_LABELS } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
-import { formatCurrency, formatDate, formatPercentage } from '../../utils/formatters';
+import { formatCurrency, formatDate, formatPercentage, toLocalDateString } from '../../utils/formatters';
 import { ArrowLeftIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 
 const STATUS_LABELS = {
@@ -29,7 +29,7 @@ const LoanDetailPage = () => {
   const [loading, setLoading] = useState(true);
 
   const [payTarget, setPayTarget] = useState(null); // installment | null
-  const [payForm, setPayForm] = useState({ payment_method: 'Efectivo', payment_date: new Date().toISOString().slice(0, 10) });
+  const [payForm, setPayForm] = useState({ payment_method: 'Efectivo', payment_date: toLocalDateString() });
   const [paying, setPaying] = useState(false);
 
   const load = useCallback(async () => {
@@ -47,7 +47,7 @@ const LoanDetailPage = () => {
   useEffect(() => { load(); }, [load]);
 
   const openPay = (installment) => {
-    setPayForm({ payment_method: 'Efectivo', payment_date: new Date().toISOString().slice(0, 10) });
+    setPayForm({ payment_method: 'Efectivo', payment_date: toLocalDateString() });
     setPayTarget(installment);
   };
 

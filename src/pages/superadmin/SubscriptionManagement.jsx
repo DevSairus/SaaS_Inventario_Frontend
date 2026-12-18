@@ -15,7 +15,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import Badge from '@components/common/Badge';
 import Loading from '@components/common/Loading';
-import { formatDate } from '@utils/formatters';
+import { formatDate, toLocalDateString } from '@utils/formatters';
 
 const SubscriptionManagement = () => {
   const { id } = useParams();
@@ -373,7 +373,7 @@ const SubscriptionManagement = () => {
                       type="date"
                       value={customDate}
                       onChange={(e) => setCustomDate(e.target.value)}
-                      min={new Date().toISOString().split('T')[0]}
+                      min={toLocalDateString()}
                       className="input flex-1"
                     />
                     <Button

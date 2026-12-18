@@ -5,7 +5,7 @@ import Layout from '../../components/layout/Layout';
 import useCustomerReturnsStore from '../../store/customerReturnsStore';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate } from '../../utils/formatters';
 
 const CustomerReturnFormPage = () => {
   const navigate = useNavigate();
@@ -179,7 +179,7 @@ const CustomerReturnFormPage = () => {
                       <div className="text-right">
                         <p className="font-medium text-gray-900 dark:text-gray-100">${formatNumber(parseFloat(sale.total_amount), 2)}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {new Date(sale.sale_date + 'T12:00:00').toLocaleDateString()}
+                          {localeDate(sale.sale_date + 'T12:00:00')}
                         </p>
                       </div>
                     </div>
@@ -200,7 +200,7 @@ const CustomerReturnFormPage = () => {
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Venta: {selectedSale.sale_number}</h2>
                   <p className="text-gray-600 dark:text-gray-400">Cliente: {selectedSale.customer_name}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-500">
-                    Fecha: {new Date(selectedSale.sale_date + 'T12:00:00').toLocaleDateString()}
+                    Fecha: {localeDate(selectedSale.sale_date + 'T12:00:00')}
                   </p>
                 </div>
                 <button

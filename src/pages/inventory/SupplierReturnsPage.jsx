@@ -4,7 +4,7 @@ import { Package, Search, Eye, CheckCircle, XCircle, Plus } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, localeDate } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
@@ -206,7 +206,7 @@ const SupplierReturnsPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-500">
-                        {new Date(ret.return_date).toLocaleDateString()}
+                        {localeDate(ret.return_date)}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

@@ -20,7 +20,7 @@ import {
 import ImportOpeningBalanceRowsModal from '../../components/accounting/ImportOpeningBalanceRowsModal';
 import ImportOpeningInventoryModal from '../../components/accounting/ImportOpeningInventoryModal';
 import Layout from '../../components/layout/Layout';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, toLocalDateString } from '../../utils/formatters';
 import NumericInput from '../../components/inputs/NumericInput';
 import { promptDialog } from '../../utils/dialogs';
 
@@ -96,7 +96,7 @@ const OpeningBalancesPage = () => {
 
   // Formulario de Caja/Bancos (cuenta contable genérica, sin Excel)
   const [accounts, setAccounts] = useState([]);
-  const [accountForm, setAccountForm] = useState({ account_id: '', amount: '', side: 'debit', entry_date: new Date().toISOString().slice(0, 10), description: '' });
+  const [accountForm, setAccountForm] = useState({ account_id: '', amount: '', side: 'debit', entry_date: toLocalDateString(), description: '' });
   const [savingAccount, setSavingAccount] = useState(false);
 
   const loadBridgeStatus = useCallback(async () => {
@@ -210,7 +210,7 @@ const OpeningBalancesPage = () => {
         description: accountForm.description || null,
       });
       toast.success('Saldo inicial de cuenta cargado');
-      setAccountForm({ account_id: '', amount: '', side: 'debit', entry_date: new Date().toISOString().slice(0, 10), description: '' });
+      setAccountForm({ account_id: '', amount: '', side: 'debit', entry_date: toLocalDateString(), description: '' });
       loadBridgeStatus();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Error cargando el saldo inicial');

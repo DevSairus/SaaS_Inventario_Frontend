@@ -4,9 +4,10 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, PackageCheck, Loader2, Camera, X } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import { ensambladoraEntregasApi } from '../../api/ensambladora';
+import { toLocalDateString } from '../../utils/formatters';
 
 const inputCls = 'w-full border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-graphite-2 dark:text-gray-100';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toLocalDateString();
 
 export default function EntregaFormPage() {
   const { vin } = useParams();

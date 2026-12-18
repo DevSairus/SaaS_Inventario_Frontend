@@ -13,6 +13,7 @@ import { aiAssistantAPI, PROPOSAL_ACTION_LABELS, PROPOSAL_STATUS_LABELS } from '
 import useNexaStore from '../../store/nexaStore';
 import Pagination from '../../components/common/Pagination';
 import usePaginatedList from '../../hooks/usePaginatedList';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATUS_STYLES = {
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -29,7 +30,7 @@ const TABS = [
 
 function formatDate(d) {
   if (!d) return '-';
-  return new Date(d).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+  return localeDateTime(d, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function PayloadPreview({ actionType, payload }) {

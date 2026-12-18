@@ -5,6 +5,7 @@
 // bloquean pasar a liquidado/emitido; las advertencias solo informan.
 import React, { useState, useEffect, useCallback } from 'react';
 import { payrollPeriodsAPI } from '../../api/payroll';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATE_STYLE = {
   done: { dot: 'bg-green-500', text: 'text-green-700', label: 'Hecha' },
@@ -20,7 +21,7 @@ const LEVEL_STYLE = {
 const LEVEL_LABEL = { error: 'Bloquea', warning: 'Aviso', ok: 'OK' };
 const EVENT_LABEL = { status_change: 'Avanzó', advance_blocked: 'Bloqueado por validaciones', emission_rejected: 'Emisión con rechazos' };
 
-const fmt = (iso) => (iso ? new Date(iso).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const fmt = (iso) => (iso ? localeDateTime(iso, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 const PayrollWorkflowPanel = ({ periodId, status }) => {
   const [data, setData] = useState(null);

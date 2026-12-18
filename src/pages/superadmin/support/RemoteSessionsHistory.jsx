@@ -5,6 +5,7 @@ import { getRemoteSessions } from '../../../api/superadminSupport';
 import Pagination from '../../../components/common/Pagination';
 import { getPreferredPageSize } from '../../../utils/pageSize';
 import useUrlPageSync from '../../../hooks/useUrlPageSync';
+import { localeDateTime } from '../../../utils/formatters';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos' },
@@ -78,7 +79,7 @@ export default function RemoteSessionsHistory() {
 
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleString('es-CO', {
+    return localeDateTime(dateStr, {
       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
     });
   };

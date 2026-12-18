@@ -11,6 +11,7 @@ import { getPreferredPageSize } from '../../utils/pageSize';
 import CostAlertsPanel from '../../components/stock-alerts/CostAlertsPanel';
 import AddToOrderListModal from '../../components/order-lists/AddToOrderListModal';
 import { getPendingProducts } from '../../api/orderLists';
+import { localeDate } from '../../utils/formatters';
 
 const StockAlertsPage = () => {
   const navigate = useNavigate();
@@ -535,10 +536,10 @@ const StockAlertsPage = () => {
                         
                         {/* Columna de Fecha - Oculta en tablet */}
                         <td className="px-3 py-3 hidden md:table-cell text-sm text-gray-500">
-                          {new Date(alert.created_at).toLocaleDateString('es-ES', { 
+                          {localeDate(alert.created_at, { 
                             day: '2-digit', 
                             month: 'short' 
-                          })}
+                          }, 'es-ES')}
                         </td>
                         
                         {/* Columna de Acciones - Compacta */}
@@ -701,7 +702,7 @@ const StockAlertsPage = () => {
                               )}
                               {supplier.last_purchase_date && (
                                 <p className="text-xs text-gray-500 flex items-center gap-1">
-                                  <CalendarDaysIcon className="w-3.5 h-3.5 text-gray-400" /> Última compra: {new Date(supplier.last_purchase_date).toLocaleDateString('es-CO', {
+                                  <CalendarDaysIcon className="w-3.5 h-3.5 text-gray-400" /> Última compra: {localeDate(supplier.last_purchase_date, {
                                     year: 'numeric',
                                     month: 'long',
                                     day: 'numeric'

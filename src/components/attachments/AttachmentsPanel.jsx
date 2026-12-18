@@ -4,7 +4,7 @@ import { Download, Eye, FileText, Paperclip, Trash2, Upload } from 'lucide-react
 import useAuthStore from '../../store/authStore';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import { getAttachments, uploadAttachment, downloadAttachment, deleteAttachment } from '../../api/attachments';
-import { formatDateTime } from '../../utils/formatters';
+import { formatDateTime, toLocalDateString } from '../../utils/formatters';
 import { confirmDialog } from '../../utils/dialogs';
 
 export const ATTACHMENT_KINDS = {
@@ -24,7 +24,7 @@ export const ATTACHMENT_KINDS = {
 export const DEFAULT_KIND_KEYS = ['invoice_pdf', 'invoice_xml', 'payment_proof', 'delivery_note', 'photo', 'contract', 'quote', 'other'];
 export const SUPPLIER_KIND_KEYS = ['rut', 'chamber_of_commerce', 'contract', 'other'];
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => toLocalDateString();
 
 const ACCEPT = '.pdf,.xml,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc,.csv,.txt,.zip';
 const VIEWABLE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];

@@ -12,7 +12,7 @@ import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import { customerReturnsApi } from '../../api/customerReturns';
 import toast from 'react-hot-toast';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import useIsManagement from '../../hooks/useIsManagement';
 import { CUSTOMER_RETURN_REASONS, labelOf } from '../../utils/returnLabels';
 import ApproveCustomerReturnModal from '../../components/sales/ApproveCustomerReturnModal';
@@ -207,7 +207,7 @@ const CustomerReturnsPage = () => {
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{customerName(ret.customer)}</td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{ret.sale?.sale_number || '-'}</td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {ret.return_date ? new Date(ret.return_date).toLocaleDateString('es-CO') : '-'}
+                          {ret.return_date ? localeDate(ret.return_date) : '-'}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{labelOf(CUSTOMER_RETURN_REASONS, ret.reason)}</td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{formatCurrency(ret.total_amount)}</td>

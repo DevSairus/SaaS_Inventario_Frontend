@@ -5,7 +5,7 @@ import useBranchStore from '../../store/branchStore';
 import Layout from '../../components/layout/Layout';
 import toast from 'react-hot-toast';
 import { PlusIcon, XMarkIcon, CheckIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDateTime } from '../../utils/formatters';
 import NumericInput from '../../components/inputs/NumericInput';
 import Combobox, { HighlightMatch } from '../../components/common/Combobox';
 import ThirdPartyPicker, { ThirdPartyBadge } from '../../components/accounting/ThirdPartyPicker';
@@ -420,7 +420,7 @@ const JournalEntriesPage = () => {
                         </div>
                         <div className="text-xs text-gray-600 mt-0.5">Motivo: {c.reason}</div>
                         <div className="text-xs text-gray-400 mt-0.5">
-                          {new Date(c.created_at).toLocaleString('es-CO')} · {[c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Usuario'}
+                          {localeDateTime(c.created_at)} · {[c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Usuario'}
                           {c.entry_status === 'posted' ? ' · asiento contabilizado' : ' · asiento en borrador'}
                         </div>
                       </li>

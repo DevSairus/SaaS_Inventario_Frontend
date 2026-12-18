@@ -36,6 +36,7 @@ import { subscribeQuoteApproved } from '../../hooks/useQuoteNotifications';
 import { subscribeNewAppointment } from '../../hooks/useAppointmentNotifications';
 import useTenantStore from '../../store/tenantStore';
 import useNotificationsBundleStore from '../../store/notificationsBundleStore';
+import { localeDateTime } from '../../utils/formatters';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
@@ -310,7 +311,7 @@ function NotificationsCenter() {
                         icon={<CalendarClock size={14} />}
                         iconClass="bg-amber-50 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400"
                         title={item.customer_name}
-                        subtitle={`${new Date(item.scheduled_at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}${item.vehicle_plate ? ` · ${item.vehicle_plate}` : ''}`}
+                        subtitle={`${localeDateTime(item.scheduled_at, { dateStyle: 'medium', timeStyle: 'short' })}${item.vehicle_plate ? ` · ${item.vehicle_plate}` : ''}`}
                         onGo={() => go('/workshop/appointments')}
                         goLabel="Ver cita"
                       />

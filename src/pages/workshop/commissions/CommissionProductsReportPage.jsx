@@ -7,13 +7,14 @@ import {
   Download, CheckCircle, Clock, History,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { localeDate, toLocalDateString } from '../../../utils/formatters';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
 
 const today = new Date();
 const firstOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
-const todayStr = today.toISOString().split('T')[0];
+const todayStr = toLocalDateString(today);
 
 const ROLE_LABEL = {
   technician: 'Técnico', admin: 'Administrador', cashier: 'Cajero',
@@ -473,7 +474,7 @@ function HistoryTab({ users }) {
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {s.date_from && s.date_to ? `${s.date_from} → ${s.date_to} · ` : ''}
-                    {new Date(s.created_at).toLocaleDateString('es-CO')}
+                    {localeDate(s.created_at)}
                   </p>
                 </div>
                 <div className="text-right shrink-0">

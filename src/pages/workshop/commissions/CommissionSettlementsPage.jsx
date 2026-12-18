@@ -6,13 +6,14 @@ import {
   DollarSign, ChevronRight, Search, Calendar,
   CheckCircle, AlertCircle, Loader2, User, Tag
 } from 'lucide-react';
+import { toLocalDateString } from '../../../utils/formatters';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
 
 const today = new Date();
 const firstOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
-const todayStr = today.toISOString().split('T')[0];
+const todayStr = toLocalDateString(today);
 
 const STATUS_LABEL = {
   recibido: { label: 'Recibido', color: 'bg-gray-100 text-gray-600' },

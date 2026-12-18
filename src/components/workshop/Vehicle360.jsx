@@ -14,9 +14,10 @@ import OdometerChart from './OdometerChart';
 import { vehiclesApi } from '../../api/workshop';
 import { usePermissions } from '../../store/tenantPermissionsStore';
 import { CONCEPTS, STATUSES, fmtScore, scoreColor, REQUESTER_TYPES, PURPOSES } from '../../constants/inspection';
+import { localeDate } from '../../utils/formatters';
 
 const COP = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = (d) => (d ? new Date(String(d).length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (d) => (d ? localeDate(String(d).length === 10 ? `${d}T12:00:00` : d, { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 const fmtNum = (n) => (n == null ? '—' : Number(n).toLocaleString('es-CO'));
 const todayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 

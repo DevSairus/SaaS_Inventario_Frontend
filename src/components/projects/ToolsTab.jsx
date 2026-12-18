@@ -10,7 +10,7 @@ import {
   getProjectTools, getTools, openToolActa, getProjectToolBatches, signToolBatch, openToolBatchActa,
 } from '../../api/tools';
 import { BATCH_ROLES } from './projectConstants';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, localeDateTime } from '../../utils/formatters';
 import { CONDITIONS, inputCls } from '../tools/toolConstants';
 
 /**
@@ -57,7 +57,7 @@ export default function ToolsTab({ project, canSeeCosts }) {
   const usage = rows.reduce((s, r) => s + r.usage_cost, 0);
   const acta = (a, kind) => openToolActa(a.id, kind).catch(() => toast.error('No se pudo abrir el acta'));
   const batchActa = (b) => openToolBatchActa(b.id).catch(() => toast.error('No se pudo abrir el acta del lote'));
-  const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const fmtDateTime = (v) => (v ? localeDateTime(v, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
   return (
     <div className="space-y-4">

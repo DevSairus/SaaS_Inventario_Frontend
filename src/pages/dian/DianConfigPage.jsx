@@ -28,6 +28,7 @@ import {
   ExclamationTriangleIcon,
   InboxIcon,
 } from '@heroicons/react/24/outline';
+import { localeDate } from '../../utils/formatters';
 
 // Factura Electrónica y Documento Soporte son documentos ORIGINALES: la DIAN
 // les otorga su propia resolución de numeración (número, fecha, vigencia).
@@ -1022,8 +1023,8 @@ export default function DianConfigPage() {
                     { label: 'NIT certificado', value: certDiag.nit_cert, highlight: !certDiag.nit_match ? 'red' : 'green' },
                     { label: 'NIT configurado', value: certDiag.nit_config, highlight: !certDiag.nit_match ? 'red' : 'green' },
                     { label: 'Clave ↔ Cert', value: certDiag.key_cert_match ? '✅ Coinciden' : '❌ No coinciden', highlight: certDiag.key_cert_match ? 'green' : 'red' },
-                    { label: 'Válido desde', value: certDiag.not_before ? new Date(certDiag.not_before).toLocaleDateString('es-CO') : '?' },
-                    { label: 'Vence', value: certDiag.not_after ? new Date(certDiag.not_after).toLocaleDateString('es-CO') : '?', highlight: certDiag.is_expired ? 'red' : 'green' },
+                    { label: 'Válido desde', value: certDiag.not_before ? localeDate(certDiag.not_before) : '?' },
+                    { label: 'Vence', value: certDiag.not_after ? localeDate(certDiag.not_after) : '?', highlight: certDiag.is_expired ? 'red' : 'green' },
                     { label: 'Días restantes', value: certDiag.is_expired ? 'VENCIDO' : `${certDiag.days_remaining} días`, highlight: certDiag.is_expired ? 'red' : certDiag.days_remaining < 30 ? 'yellow' : 'green' },
                     { label: 'Software ID', value: certDiag.software_id },
                   ].map(({ label, value, highlight }) => (

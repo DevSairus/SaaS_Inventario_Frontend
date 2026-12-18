@@ -14,6 +14,7 @@ import {
   cancelOrderList, getOrderListPdf, sendOrderListEmail, logOrderListSend, getPurchaseDraft,
   getOrderListShareLink, sendOrderListWhatsApp,
 } from '../../api/orderLists';
+import { localeDateTime } from '../../utils/formatters';
 
 // Mismos roles que routes/inventory/orderLists.routes.js (revisar, enviar, cerrar)
 const MANAGE_ROLES = ['admin', 'manager', 'warehouse_keeper', 'super_admin'];
@@ -30,7 +31,7 @@ const fmtQty = (n) => {
   const v = Number(n) || 0;
   return Number.isInteger(v) ? String(v) : v.toLocaleString('es-CO', { maximumFractionDigits: 2 });
 };
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtDateTime = (d) => (d ? localeDateTime(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const userName = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || '';
 const errMsg = (e, fallback) => e.response?.data?.message || fallback;
 

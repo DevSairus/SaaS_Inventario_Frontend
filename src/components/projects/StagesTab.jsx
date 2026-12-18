@@ -10,10 +10,11 @@ import {
 } from '../../api/projects';
 import { qty, DISPATCH_ROLES } from './projectConstants';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate, localeDateTime } from '../../utils/formatters';
 
 const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50';
-const fmtDay = (v) => (v ? new Date(`${v}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const fmtDay = (v) => (v ? localeDate(`${v}T12:00:00`, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const fmtDateTime = (v) => (v ? localeDateTime(v, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 function StageBadge({ stage }) {
   const done = stage.totals.planned > 0 && stage.totals.pending === 0;

@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import Modal from '../common/Modal';
 import ProductSearchInput from '../common/ProductSearchInput';
 import { movementsAPI } from '../../api/movements';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, localeDate } from '../../utils/formatters';
 import { getMovementReasonLabel } from '../../constants/movementReasons';
 
 const ACCOUNT_LABELS = {
@@ -100,14 +100,14 @@ export default function KardexRecalcModal({ isOpen, onClose, onApplied }) {
                         <td className="px-2 py-1.5">
                           {p.changes.map((c) => (
                             <p key={c.movement_number}>
-                              {c.movement_number} · {new Date(c.date).toLocaleDateString('es-CO')} · {getMovementReasonLabel(c.type)} · {Number(c.quantity).toLocaleString('es-CO')} × {formatCurrency(c.old_cost)} → <strong>{formatCurrency(c.new_cost)}</strong>
+                              {c.movement_number} · {localeDate(c.date)} · {getMovementReasonLabel(c.type)} · {Number(c.quantity).toLocaleString('es-CO')} × {formatCurrency(c.old_cost)} → <strong>{formatCurrency(c.new_cost)}</strong>
                               {!c.accounted && <span className="text-gray-500"> (sin asiento: bodega de obra o tipo sin cuenta)</span>}
                             </p>
                           ))}
                           {p.movements_changed > p.changes.length && <p className="text-gray-500">y {p.movements_changed - p.changes.length} más</p>}
                           {(p.locked || []).map((c) => (
                             <p key={`l-${c.movement_number}`} className="text-gray-400">
-                              {c.movement_number} · {new Date(c.date).toLocaleDateString('es-CO')} · {getMovementReasonLabel(c.type)} · período cerrado: queda en {formatCurrency(c.old_cost)}
+                              {c.movement_number} · {localeDate(c.date)} · {getMovementReasonLabel(c.type)} · período cerrado: queda en {formatCurrency(c.old_cost)}
                             </p>
                           ))}
                         </td>

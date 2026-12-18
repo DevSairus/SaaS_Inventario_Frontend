@@ -5,6 +5,7 @@ import { marked } from '../utils/markdownRenderer';
 import { getPublicPostBySlug } from '../api/blog';
 import useSEO from '../hooks/useSEO';
 import { C, FONT_IMPORT_STYLE } from './blog/blogTheme';
+import { localeDate } from '../utils/formatters';
 
 const BlogPostPage = () => {
   const { slug } = useParams();
@@ -103,7 +104,7 @@ const BlogPostPage = () => {
             </h1>
 
             <p style={{ color: C.gray400, fontSize: 13, marginBottom: 24 }}>
-              {new Date(post.published_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}
+              {localeDate(post.published_at, { year: 'numeric', month: 'long', day: 'numeric' })}
               {' · '}{post.reading_time_minutes} min de lectura
             </p>
 

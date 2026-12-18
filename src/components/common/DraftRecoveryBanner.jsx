@@ -6,8 +6,9 @@
 // texto al caso "otro equipo guardó una versión más reciente mientras se
 // trabajaba acá" (ver useFormDraft.resolveConflict).
 import { History, RotateCcw, Trash2, AlertTriangle } from 'lucide-react';
+import { localeDateTime } from '../../utils/formatters';
 
-const formatSavedAt = (ts) => new Date(ts).toLocaleString('es-CO', {
+const formatSavedAt = (ts) => localeDateTime(ts, {
   day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit',
 });
 

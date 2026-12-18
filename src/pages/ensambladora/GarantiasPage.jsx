@@ -7,11 +7,12 @@ import { ensambladoraGarantiasApi } from '../../api/ensambladora';
 import Pagination from '../../components/common/Pagination';
 import usePaginatedList from '../../hooks/usePaginatedList';
 import { GARANTIA_ESTADO_CONFIG } from '../../utils/garantiaEstados';
+import { localeDate } from '../../utils/formatters';
 
 const fmtDate = (d) => {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
   } catch {
     return d;
   }

@@ -18,6 +18,7 @@ import {
   sortBranchesPrincipalFirst,
   toDateKey,
 } from '../../utils/publicBooking';
+import { localeDateTime } from '../../utils/formatters';
 
 function fmtTime(iso) {
   return new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
@@ -202,7 +203,7 @@ export default function PublicAppointmentPage() {
           <p className="text-sm text-slate-600 leading-relaxed">
             Te confirmaremos tu cita del{' '}
             <span className="font-medium text-slate-900">
-              {new Date(confirmation.scheduled_at).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}
+              {localeDateTime(confirmation.scheduled_at, { dateStyle: 'long', timeStyle: 'short' })}
             </span>
             {selectedBranch?.name ? <> en <span className="font-medium">{selectedBranch.name}</span></> : null}
             {' '}por WhatsApp.

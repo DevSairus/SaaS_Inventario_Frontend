@@ -24,9 +24,10 @@ import {
   DndContext, DragOverlay, useDraggable, useDroppable,
   MouseSensor, TouchSensor, useSensor, useSensors, closestCenter, MeasuringStrategy,
 } from '@dnd-kit/core';
+import { localeDate } from '../../utils/formatters';
 
 const COP = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = d => d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }) : '—';
+const fmtDate = d => d ? localeDate(d, { day: '2-digit', month: 'short' }) : '—';
 
 // Fase B.4 — las etapas y motivos de pérdida ya no están hardcodeados: se
 // cargan desde crmApi.listPipelineStages()/listLossReasons() (configurables

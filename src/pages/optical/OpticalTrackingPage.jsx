@@ -5,8 +5,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from '../../api/axios';
+import { localeDate } from '../../utils/formatters';
 
-const fmt = (ymd) => new Date(`${ymd}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+const fmt = (ymd) => localeDate(`${ymd}T12:00:00`, { day: 'numeric', month: 'long' });
 
 export default function OpticalTrackingPage() {
   const { token } = useParams();

@@ -14,6 +14,7 @@ import Layout from '../../components/layout/Layout';
 import Pagination from '../../components/common/Pagination';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import { confirmDialog } from '../../utils/dialogs';
+import { localeDate } from '../../utils/formatters';
 
 const PayableAlertsPage = () => {
   const navigate = useNavigate();
@@ -51,7 +52,7 @@ const PayableAlertsPage = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    return localeDate(date + 'T00:00:00', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const handleFilterChange = (field, value) => {

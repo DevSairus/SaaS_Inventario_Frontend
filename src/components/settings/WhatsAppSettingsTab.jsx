@@ -11,6 +11,7 @@ import WaEventTemplatesSection from './WaEventTemplatesSection';
 import { invalidateWhatsAppPitboxStatus } from '../../hooks/useWhatsAppPitbox';
 import { confirmDialog } from '../../utils/dialogs';
 import { parseEmbeddedSignupMessage } from '../../utils/waEmbeddedSignup';
+import { localeDateTime } from '../../utils/formatters';
 
 function WhatsAppIcon({ className }) {
   return (
@@ -280,7 +281,7 @@ export default function WhatsAppSettingsTab() {
                   <p className="text-xs text-green-700">Token permanente · no requiere reconexión</p>
                 ) : waStatus.token_expires_at && (
                   <p className={`text-xs ${waStatus.token_expired ? 'text-red-600 font-medium' : 'text-amber-700'}`}>
-                    {waStatus.token_expired ? 'Token expirado — reconecta' : `Token vence: ${new Date(waStatus.token_expires_at).toLocaleString()}`}
+                    {waStatus.token_expired ? 'Token expirado — reconecta' : `Token vence: ${localeDateTime(waStatus.token_expires_at)}`}
                   </p>
                 )}
               </>

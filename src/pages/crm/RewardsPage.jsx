@@ -24,9 +24,10 @@ import {
   Gift, Award, Settings2, RefreshCw, CheckCircle2, AlertTriangle, Link2,
   Wallet, Inbox, Plus, Trash2, Pencil, X, Trophy,
 } from 'lucide-react';
+import { localeDate } from '../../utils/formatters';
 
 const COP = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
-const fmtDate = d => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: '2-digit' }) : '—');
+const fmtDate = d => (d ? localeDate(`${String(d).slice(0, 10)}T12:00:00`, { day: '2-digit', month: 'short', year: '2-digit' }) : '—');
 
 const STATUS_META = {
   pendiente_aprobacion: { label: 'Pendiente de aprobación', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },

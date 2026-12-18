@@ -14,6 +14,7 @@ import {
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
 import { getPreferredPageSize } from '../../utils/pageSize';
+import { localeDateTime } from '../../utils/formatters';
 
 const STATUS_COLORS = {
   accepted: 'bg-green-100 text-green-800',
@@ -100,7 +101,7 @@ export default function DianEventsPage() {
               {events.map(ev => (
                 <tr key={ev.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
-                    {new Date(ev.created_at).toLocaleString('es-CO')}
+                    {localeDateTime(ev.created_at)}
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center gap-1">

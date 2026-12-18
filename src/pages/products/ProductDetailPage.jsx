@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { productsAPI } from '../../api/products';
 import useAuthStore from '../../store/authStore';
 import { productSalePrice } from '../../utils/salePricing';
+import { localeDate } from '../../utils/formatters';
 
 const COP = (n) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
@@ -344,7 +345,7 @@ export default function ProductDetailPage() {
                               <td className="py-1.5 pr-4 text-gray-700">{parseFloat(doc.cantidad || 0)}</td>
                               <td className="py-1.5 pr-4 text-gray-700">{doc.estado || '—'}</td>
                               <td className="py-1.5 pr-4 text-gray-700">
-                                {doc.fecha ? new Date(doc.fecha).toLocaleDateString('es-CO') : '—'}
+                                {doc.fecha ? localeDate(doc.fecha) : '—'}
                               </td>
                             </tr>
                           ))}

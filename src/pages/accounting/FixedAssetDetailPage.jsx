@@ -7,7 +7,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { fixedAssetsAPI, FIXED_ASSET_CATEGORY_LABELS, DEPRECIATION_METHOD_LABELS } from '../../api/accounting';
 import Layout from '../../components/layout/Layout';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, toLocalDateString } from '../../utils/formatters';
 import { ArrowLeftIcon, AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import NumericInput from '../../components/inputs/NumericInput';
 
@@ -109,11 +109,11 @@ const FixedAssetDetailPage = () => {
                   Registrar uso del mes
                 </button>
               )}
-              <button onClick={() => setImpairForm({ impairment_date: new Date().toISOString().slice(0, 10), amount: '', reason: '', reverse: false })} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
+              <button onClick={() => setImpairForm({ impairment_date: toLocalDateString(), amount: '', reason: '', reverse: false })} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
                 Registrar deterioro
               </button>
               {Number(asset.impaired) > 0 && (
-                <button onClick={() => setImpairForm({ impairment_date: new Date().toISOString().slice(0, 10), amount: '', reason: '', reverse: true })} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
+                <button onClick={() => setImpairForm({ impairment_date: toLocalDateString(), amount: '', reason: '', reverse: true })} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
                   Revertir deterioro
                 </button>
               )}
