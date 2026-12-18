@@ -5,7 +5,7 @@ import Modal from '../common/Modal';
 import PendingBillingPanel, { STATUS_LABELS } from './PendingBillingPanel';
 import { formatCurrency } from '../../utils/formatters';
 
-export default function PendingBillingModal({ open, customerId, preselect, selectAllEligible, creditDays, onClose, onBilled }) {
+export default function PendingBillingModal({ open, customerId, preselect, selectAllEligible, creditDays, initialPickedUp, onClose, onBilled }) {
   return (
     <Modal isOpen={open} onClose={onClose} title="Facturar en una sola factura" size="lg">
       {open && (
@@ -14,6 +14,7 @@ export default function PendingBillingModal({ open, customerId, preselect, selec
           preselect={preselect}
           selectAllEligible={selectAllEligible}
           creditDays={creditDays}
+          initialPickedUp={initialPickedUp}
           onCancel={onClose}
           onBilled={onBilled}
         />

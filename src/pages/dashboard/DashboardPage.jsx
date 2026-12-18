@@ -151,6 +151,7 @@ const OT_STATUS = {
   en_proceso: { label: 'En Proceso', bg: 'bg-yellow-100', text: 'text-yellow-700' },
   en_espera:  { label: 'En Espera',  bg: 'bg-orange-100', text: 'text-orange-700' },
   listo:      { label: 'Listo',      bg: 'bg-green-100',  text: 'text-green-700' },
+  por_retirar: { label: 'Por retirar', bg: 'bg-violet-100', text: 'text-violet-700' },
 };
 
 /* ── Página ──────────────────────────────────────────────── */

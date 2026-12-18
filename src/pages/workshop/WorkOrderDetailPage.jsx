@@ -34,11 +34,12 @@ import IntakeAuthorizationCard from '../../components/consents/IntakeAuthorizati
 import { consentsAPI } from '../../api/consents';
 import { groupDocumentItems } from '../../components/combos/comboUtils';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
+import { daysSinceText } from '../../utils/daysSince';
 import OrderBayCard from '../../components/workshop/board/OrderBayCard';
 import PendingBillingModal, { PendingBillingNotice } from '../../components/sales/PendingBillingModal';
 import { fetchOtherPending } from '../../components/sales/PendingBillingPanel';
 
-const STATUS_FLOW = ['recibido', 'en_proceso', 'en_espera', 'listo', 'entregado'];
+const STATUS_FLOW = ['recibido', 'en_proceso', 'en_espera', 'listo', 'por_retirar', 'entregado'];
 
 // Ítems del inventario de ingreso si el tenant no configuró los suyos
 // (mismos que backend consent.service.js#DEFAULT_INTAKE_CHECKLIST).
@@ -60,6 +61,8 @@ const STATUS_TRANSITIONS = {
   en_proceso: ['en_espera', 'listo'],
   en_espera:  ['en_proceso', 'listo'],
   listo:      ['entregado'],
+  // Facturada o con remisión: el vehículo sigue en el taller hasta entregarlo.
+  por_retirar: ['entregado'],
   entregado:  [],
   cancelado:  [],
 };
@@ -68,6 +71,7 @@ const STATUS_CONFIG = {
   en_proceso: { label: 'En Proceso',  color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300', icon: Wrench },
   en_espera:  { label: 'En Espera',   color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300', icon: AlertTriangle },
   listo:      { label: 'Listo',       color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',   icon: CheckCircle },
+  por_retirar: { label: 'Por retirar', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300', icon: Clock },
   entregado:  { label: 'Entregado',   color: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-400',     icon: CheckCircle },
   cancelado:  { label: 'Cancelado',   color: 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300',       icon: AlertTriangle },
 };
@@ -107,6 +111,9 @@ export default function WorkOrderDetailPage() {
 
   // Reversar estado (solo admin) — OT bloqueada en 'listo'/'entregado'
   const [showRevertModal, setShowRevertModal] = useState(false);
+  // Al generar el documento: ¿el cliente se lleva el vehículo ahora? Si no, la
+  // OT queda 'por_retirar' y sigue contando en la ocupación del taller.
+  const [genPickedUp, setGenPickedUp] = useState(false);
   const [revertTarget, setRevertTarget] = useState('en_proceso');
   const [revertReason, setRevertReason] = useState('');
   const [reverting, setReverting] = useState(false);
@@ -500,6 +507,7 @@ export default function WorkOrderDetailPage() {
     const d = { admin_pct: 10, unforeseen_pct: 5, profit_pct: 5, ...(taxConfig?.aiu || {}) };
     setGenAiu({ enabled: false, admin_pct: d.admin_pct, unforeseen_pct: d.unforeseen_pct, profit_pct: d.profit_pct, object: '' });
     setGenCreditDays(Number(billTo?.payment_terms) > 0 ? Number(billTo.payment_terms) : 30);
+    setGenPickedUp(false);
     setShowGenSaleModal(true);
   };
 
@@ -522,6 +530,7 @@ export default function WorkOrderDetailPage() {
       const pendingBalance = parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0);
       await generateSale(id, {
         document_type: docType,
+        vehicle_picked_up: genPickedUp,
         ...(pendingBalance > 0.01 ? { credit_days: genCreditDays } : {}),
         ...(genAiu.enabled ? {
           aiu_enabled: true,
@@ -790,7 +799,7 @@ export default function WorkOrderDetailPage() {
   const sc         = STATUS_CONFIG[order.status] || STATUS_CONFIG.recibido;
   // 'listo' ahora también bloquea edición (ver revertStatus en el backend) --
   // solo se puede seguir editando en recibido/en_proceso/en_espera.
-  const isClosed   = ['listo', 'entregado', 'cancelado'].includes(order.status);
+  const isClosed   = ['listo', 'por_retirar', 'entregado', 'cancelado'].includes(order.status);
   // OT espejo de Impulsa (Auteco): las líneas y el total vienen de allá en cada
   // cambio de estado; editarlas acá se perdería con el siguiente archivo.
   const isExternal = !!order.external_source;
@@ -950,7 +959,7 @@ export default function WorkOrderDetailPage() {
     </div>
   );
 
-  const isLocked   = ['listo', 'entregado'].includes(order.status); // reversable por admin
+  const isLocked   = ['listo', 'por_retirar', 'entregado'].includes(order.status); // reversable por admin
   const StatusIcon = sc.icon;
   const nextStatuses = STATUS_TRANSITIONS[order.status] || [];
 
@@ -987,6 +996,8 @@ export default function WorkOrderDetailPage() {
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Ingresado: {new Date(order.received_at).toLocaleDateString('es-CO')}
                 {order.promised_at && ` · Entrega: ${new Date(order.promised_at).toLocaleDateString('es-CO')}`}
+                {order.status === 'por_retirar' && order.closed_at && ` · Por retirar ${daysSinceText(order.closed_at)}`}
+                {order.status === 'entregado' && order.delivered_at && ` · Retirado: ${new Date(order.delivered_at).toLocaleDateString('es-CO')}`}
               </p>
             </div>
           </div>
@@ -1008,9 +1019,18 @@ export default function WorkOrderDetailPage() {
                 changeStatus(id, s);
               }}
                 className="px-3 py-1.5 text-xs font-medium border border-gray-200 dark:border-white/10 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition">
-                → {STATUS_CONFIG[s].label}
+                {order.status === 'por_retirar' ? 'Entregar vehículo' : `→ ${STATUS_CONFIG[s].label}`}
               </button>
             ))}
+            {order.status === 'entregado' && order.sale_id && (
+              <button
+                onClick={async () => {
+                  if (await confirmDialog('La OT vuelve a "Por retirar" y cuenta otra vez en la ocupación del taller. La factura o remisión no cambia.', { title: '¿El vehículo sigue en el taller?', confirmText: 'Sí, sigue en el taller', cancelText: 'Volver' })) changeStatus(id, 'por_retirar');
+                }}
+                className="px-3 py-1.5 text-xs font-medium border border-gray-200 dark:border-white/10 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition">
+                Sigue en el taller
+              </button>
+            )}
             {!isClosed && (
               <button
                 onClick={async () => {
@@ -1027,7 +1047,7 @@ export default function WorkOrderDetailPage() {
                 Cancelar OT
               </button>
             )}
-            {['listo', 'entregado'].includes(order.status) && !order.sale_id && (
+            {['listo', 'por_retirar', 'entregado'].includes(order.status) && !order.sale_id && (
               <button onClick={handleGenerateSale} disabled={generatingSale}
                 className="px-4 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center gap-1.5 transition">
                 <FileText size={13} />
@@ -2454,7 +2474,7 @@ export default function WorkOrderDetailPage() {
               <div className="p-6 border-b border-gray-100">
                 <h2 className="text-lg font-bold text-gray-900">¿Qué documento deseas generar?</h2>
                 <p className="text-sm text-gray-500 mt-1">
-                  La OT quedará marcada como <strong>Entregada</strong>
+                  La OT quedará marcada como <strong>{genPickedUp || order?.status === 'entregado' || !order?.vehicle_id ? 'Entregada' : 'Por retirar'}</strong>
                 </p>
               </div>
               <div className="p-5 space-y-3">
@@ -2512,6 +2532,17 @@ export default function WorkOrderDetailPage() {
                       ))}
                     </select>
                   </div>
+                )}
+                {order?.status !== 'entregado' && order?.vehicle_id && (
+                  <label className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 p-3 cursor-pointer dark:bg-violet-900/20 dark:border-violet-800/40">
+                    <input type="checkbox" checked={genPickedUp} onChange={(e) => setGenPickedUp(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300" />
+                    <span>
+                      <span className="block text-sm font-medium text-violet-900 dark:text-violet-200">El cliente retira el vehículo ahora</span>
+                      <span className="block text-xs text-violet-800 dark:text-violet-300 mt-0.5">
+                        {genPickedUp ? 'La OT queda Entregada y libera su bahía.' : 'La OT queda Por retirar: sigue ocupando espacio en el tablero hasta que la entregues.'}
+                      </span>
+                    </span>
+                  </label>
                 )}
                 {[
                   {
@@ -2589,7 +2620,7 @@ export default function WorkOrderDetailPage() {
                   <option value="recibido">Recibido</option>
                   <option value="en_proceso">En Proceso</option>
                   <option value="en_espera">En Espera</option>
-                  {order.status === 'entregado' && <option value="listo">Listo</option>}
+                  {['por_retirar', 'entregado'].includes(order.status) && <option value="listo">Listo</option>}
                 </select>
               </div>
               <div>
@@ -2654,7 +2685,7 @@ export default function WorkOrderDetailPage() {
           pendingNotice?.docType === 'factura'
             ? { key: 'single', label: 'Facturar solo esta OT', description: 'Emite la factura de esta OT ahora.' }
             : { key: 'single', label: 'Generar solo la remisión de esta OT', description: pendingNotice?.disabledReason ? 'Genera la remisión de esta OT ahora.' : 'Podrás agruparla después con las demás (solo dentro de este mes).' },
-          pendingNotice?.docType === 'factura' && !pendingNotice?.disabledReason && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda entregada y la remisión pendiente para agruparla (solo dentro de este mes).' },
+          pendingNotice?.docType === 'factura' && !pendingNotice?.disabledReason && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda cerrada y la remisión pendiente para agruparla (solo dentro de este mes).' },
         ].filter(Boolean)}
         onChoose={(choice) => {
           const docType = pendingNotice?.docType;
@@ -2669,6 +2700,7 @@ export default function WorkOrderDetailPage() {
         customerId={billToId}
         preselect={{ workOrderIds: [order?.id] }}
         selectAllEligible
+        initialPickedUp={genPickedUp}
         creditDays={parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0) > 0.01 ? genCreditDays : undefined}
         onClose={() => setGroupBilling(false)}
         onBilled={(result) => { setGroupBilling(false); navigate(`/sales/${result.sale_id}`); }}

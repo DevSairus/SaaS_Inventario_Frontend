@@ -16,9 +16,11 @@ import {
   CheckCircleIcon,
   TruckIcon,
   XCircleIcon,
+  ClockIcon,
 } from '@heroicons/react/24/outline';
 import Pagination from '../../components/common/Pagination';
 import useUrlPageSync from '../../hooks/useUrlPageSync';
+import { daysSinceText } from '../../utils/daysSince';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 
@@ -55,6 +57,14 @@ const STATUS_CONFIG = {
     hover:  'hover:bg-green-50 hover:border-green-300 hover:shadow-green-100',
     number: 'text-green-900',
   },
+  por_retirar: {
+    label: 'Por retirar', Icon: ClockIcon,
+    badge:  'bg-violet-100 text-violet-800 ring-1 ring-violet-300',
+    card:   'bg-violet-50/60 border-violet-200 border-l-violet-500',
+    icon:   'bg-violet-100 text-violet-600',
+    hover:  'hover:bg-violet-50 hover:border-violet-300 hover:shadow-violet-100',
+    number: 'text-violet-900',
+  },
   entregado: {
     label: 'Entregado',  Icon: TruckIcon,
     badge:  'bg-gray-100 text-gray-500 ring-1 ring-gray-200',
@@ -82,7 +92,7 @@ export default function WorkOrdersPage() {
   const { sendFromBackend } = useWhatsAppPitbox();
   const hidePrices = user?.role === 'technician';
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('activas'); // activas = excluye entregado/cancelado
+  const [status, setStatus] = useState('activas'); // activas = en trabajo o listas; por_retirar tiene su propio filtro
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(getPreferredPageSize);
   const [sendingId, setSendingId] = useState(null);
@@ -101,7 +111,7 @@ export default function WorkOrdersPage() {
   const [groupBilling, setGroupBilling] = useState(false);
   // A quién se factura: el conductor si la OT tiene uno distinto al propietario.
   const billToId = (o) => o.driver_customer_id || o.customer_id || null;
-  const isBillable = (o) => ['listo', 'entregado'].includes(o.status) && !o.sale_id && !!billToId(o);
+  const isBillable = (o) => ['listo', 'por_retirar', 'entregado'].includes(o.status) && !o.sale_id && !!billToId(o);
   const toggleSelected = (e, order, customerName) => {
     e.stopPropagation();
     setSelected(prev => prev.some(x => x.id === order.id)
@@ -296,6 +306,9 @@ export default function WorkOrdersPage() {
                         <Clock size={10} />
                         {new Date(order.received_at).toLocaleDateString('es-CO')}
                       </div>
+                      {order.status === 'por_retirar' && (
+                        <div className="text-[11px] font-medium text-violet-700 dark:text-violet-300">Por retirar {daysSinceText(order.closed_at || order.status_changed_at)}</div>
+                      )}
                     </div>
                     <button
                       onClick={(e) => handleSendWhatsApp(e, order.id)}

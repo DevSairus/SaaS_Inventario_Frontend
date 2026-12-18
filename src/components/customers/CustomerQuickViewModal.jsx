@@ -16,7 +16,7 @@ const customerName = (c) => c?.business_name || [c?.first_name, c?.last_name].fi
 
 const OT_STATUS = {
   recibido: 'Recibida', en_proceso: 'En proceso', en_espera: 'En espera',
-  listo: 'Lista', entregado: 'Entregada', cancelado: 'Cancelada',
+  listo: 'Lista', por_retirar: 'Por retirar', entregado: 'Entregada', cancelado: 'Cancelada',
 };
 
 function Row({ icon: Icon, children }) {

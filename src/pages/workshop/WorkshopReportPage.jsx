@@ -6,7 +6,7 @@ import ExcelJS from 'exceljs';
 
 const STATUS_LABELS = {
   recibido: 'Recibido', en_proceso: 'En proceso',
-  en_espera: 'En espera', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado'
+  en_espera: 'En espera', listo: 'Listo', por_retirar: 'Por retirar', entregado: 'Entregado', cancelado: 'Cancelado'
 };
 
 const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n || 0);
@@ -171,7 +171,7 @@ export default function WorkshopReportPage() {
                         <td className="px-3 py-2 text-sm font-mono font-semibold text-gray-800">{r.order_number}</td>
                         <td className="px-3 py-2">
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                            r.status === 'entregado' ? 'bg-green-100 text-green-700' :
+                            ['por_retirar', 'entregado'].includes(r.status) ? 'bg-green-100 text-green-700' :
                             r.status === 'cancelado' ? 'bg-red-100 text-red-700' :
                             r.status === 'listo'     ? 'bg-blue-100 text-blue-700' :
                             'bg-yellow-100 text-yellow-700'

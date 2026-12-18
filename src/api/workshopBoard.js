@@ -37,6 +37,7 @@ export const BAY_KINDS = [
   { value: 'elevador', label: 'Elevador' },
   { value: 'alineacion', label: 'Alineación' },
   { value: 'lavado', label: 'Lavado' },
+  { value: 'espera', label: 'Zona de espera / parqueo' },
   { value: 'otro', label: 'Otro' },
 ];
 

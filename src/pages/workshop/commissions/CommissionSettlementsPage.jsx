@@ -19,6 +19,7 @@ const STATUS_LABEL = {
   en_proceso: { label: 'En proceso', color: 'bg-blue-100 text-blue-700' },
   en_espera: { label: 'En espera', color: 'bg-yellow-100 text-yellow-700' },
   listo: { label: 'Listo', color: 'bg-purple-100 text-purple-700' },
+  por_retirar: { label: 'Por retirar', color: 'bg-violet-100 text-violet-700' },
   entregado: { label: 'Entregado', color: 'bg-green-100 text-green-700' },
   cancelado: { label: 'Cancelado', color: 'bg-red-100 text-red-600' },
 };

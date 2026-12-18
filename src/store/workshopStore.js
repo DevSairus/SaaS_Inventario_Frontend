@@ -116,7 +116,7 @@ const useWorkshopStore = create((set, get) => ({
   },
 
   changeStatus: async (id, status, extra = {}) => {
-    const labels = { en_proceso: 'En Proceso', en_espera: 'En Espera', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' };
+    const labels = { en_proceso: 'En Proceso', en_espera: 'En Espera', listo: 'Listo', por_retirar: 'Por retirar', entregado: 'Entregado', cancelado: 'Cancelado' };
     try {
       const res = await workOrdersApiOffline.changeStatus(id, { status, ...extra }, get().currentOrder?.updated_at);
       if (res.data.data._pendingSync) {

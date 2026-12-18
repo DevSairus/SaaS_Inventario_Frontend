@@ -42,6 +42,7 @@ const OT_STATUS = {
   en_proceso: { label: 'En Proceso', cls: 'bg-yellow-100 text-yellow-700' },
   en_espera:  { label: 'En Espera',  cls: 'bg-orange-100 text-orange-700' },
   listo:      { label: 'Listo',      cls: 'bg-green-100 text-green-700' },
+  por_retirar: { label: 'Por retirar', cls: 'bg-violet-100 text-violet-700' },
   entregado:  { label: 'Entregado',  cls: 'bg-gray-100 text-gray-600' },
   cancelado:  { label: 'Cancelado',  cls: 'bg-red-100 text-red-600' },
 };

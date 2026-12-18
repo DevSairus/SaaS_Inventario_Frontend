@@ -10,6 +10,7 @@ const STATUS_CONFIG = {
   en_proceso: { label: 'En proceso',  step: 1, color: '#f59e0b', bg: '#fffbeb', desc: 'Estamos trabajando en tu vehículo.' },
   en_espera:  { label: 'En espera',   step: 1, color: '#f97316', bg: '#fff7ed', desc: 'Esperando repuesto o aprobación.' },
   listo:      { label: '¡Listo!',     step: 2, color: '#10b981', bg: '#ecfdf5', desc: 'Tu vehículo está listo para ser recogido.' },
+  por_retirar: { label: '¡Listo para retirar!', step: 2, color: '#7c3aed', bg: '#f5f3ff', desc: 'Tu vehículo está terminado y te espera en el taller. Ya puedes pasar a recogerlo.' },
   entregado:  { label: 'Entregado',   step: 3, color: '#6b7280', bg: '#f9fafb', desc: 'Vehículo entregado. ¡Gracias por tu confianza!' },
   cancelado:  { label: 'Cancelado',   step: -1, color: '#ef4444', bg: '#fef2f2', desc: 'La orden fue cancelada.' },
 };

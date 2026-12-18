@@ -1,7 +1,7 @@
 // frontend/src/components/workshop/board/OrderBayCard.jsx
 // Tarjeta "Bahía" del detalle de la OT: asigna, cambia o libera la bahía
-// (PATCH /work-orders/:id/bay). Se puede también con la OT en "Listo", para
-// sacar el carro del elevador mientras espera la entrega. Solo se ofrecen las
+// (PATCH /work-orders/:id/bay). Se puede también con la OT en "Listo" o
+// "Por retirar", para pasar el carro del elevador a la zona de espera. Solo se ofrecen las
 // bahías activas y libres de la sede activa.
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -9,7 +9,7 @@ import { MapPin } from 'lucide-react';
 import useBranchStore from '../../../store/branchStore';
 import { workshopBoardApi, bayKindLabel } from '../../../api/workshopBoard';
 
-const ACTIVE = ['recibido', 'en_proceso', 'en_espera', 'listo'];
+const ACTIVE = ['recibido', 'en_proceso', 'en_espera', 'listo', 'por_retirar'];
 
 export default function OrderBayCard({ order, onChanged }) {
   const activeBranchId = useBranchStore((s) => s.activeBranchId);

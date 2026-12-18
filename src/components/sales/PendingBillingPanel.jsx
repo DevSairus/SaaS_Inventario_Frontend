@@ -59,12 +59,14 @@ function Row({ checked, disabled, onToggle, title, subtitle, amount, reasons }) 
   );
 }
 
-export default function PendingBillingPanel({ customerId, preselect = {}, selectAllEligible = false, onBilled, onCancel, creditDays }) {
+export default function PendingBillingPanel({ customerId, preselect = {}, selectAllEligible = false, onBilled, onCancel, creditDays, initialPickedUp = false }) {
   const [pending, setPending] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
   const [notes, setNotes] = useState('');
   const [billing, setBilling] = useState(false);
+  // ¿Los vehículos se retiran ya? Si no, sus OT quedan "Por retirar".
+  const [pickedUp, setPickedUp] = useState(initialPickedUp);
 
   const load = async () => {
     setLoading(true);
@@ -107,7 +109,7 @@ export default function PendingBillingPanel({ customerId, preselect = {}, select
   const handleBill = async () => {
     const ok = await confirmDialog(
       `Se emitirá UNA factura electrónica por ${formatCurrency(total)} con ${chosen.length} documentos de ${pending.customer.name}.`
-      + `${chosen.some((d) => d.kind === 'wo') ? ' Las OT seleccionadas se cierran con remisión y quedan entregadas.' : ''}`
+      + `${chosen.some((d) => d.kind === 'wo') ? ` Las OT seleccionadas se cierran con remisión y quedan ${pickedUp ? 'entregadas' : 'por retirar'}.` : ''}`
       + `${techWarning ? `\n\n${techWarning}` : ''}`,
       { title: 'Facturar en una sola factura', confirmText: 'Emitir factura' },
     );
@@ -119,6 +121,7 @@ export default function PendingBillingPanel({ customerId, preselect = {}, select
         saleIds: chosen.filter((d) => d.kind === 'rem').map((d) => d.id),
         notes,
         creditDays,
+        vehiclePickedUp: pickedUp,
       });
       toast.success(data.message || 'Factura creada', { duration: 6000 });
       onBilled?.(data.data);
@@ -158,7 +161,7 @@ export default function PendingBillingPanel({ customerId, preselect = {}, select
             {docs.filter((d) => d.kind === 'wo').map((o) => (
               <Row key={o.key} checked={selected.has(o.key)} disabled={!o.eligible} onToggle={() => toggle(o.key)}
                 title={`${o.order_number}${o.vehicle_plate ? ` · ${o.vehicle_plate}` : ''}`}
-                subtitle={[o.status === 'listo' ? 'Lista' : 'Entregada', o.technician_name && `Técnico: ${o.technician_name}`, Number(o.paid_amount) > 0 && `Abonado ${formatCurrency(o.paid_amount)}`].filter(Boolean).join(' · ')}
+                subtitle={[{ listo: 'Lista', por_retirar: 'Por retirar' }[o.status] || 'Entregada', o.technician_name && `Técnico: ${o.technician_name}`, Number(o.paid_amount) > 0 && `Abonado ${formatCurrency(o.paid_amount)}`].filter(Boolean).join(' · ')}
                 amount={o.total_amount} reasons={o.reasons} />
             ))}
           </div>
@@ -195,6 +198,12 @@ export default function PendingBillingPanel({ customerId, preselect = {}, select
           <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
             placeholder="Nota para la factura (opcional)"
             className="w-full rounded-lg border border-gray-300 dark:border-white/10 dark:bg-white/5 px-3 py-2 text-sm" />
+          {chosen.some((d) => d.kind === 'wo' && d.status !== 'entregado') && (
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+              <input type="checkbox" checked={pickedUp} onChange={(e) => setPickedUp(e.target.checked)} />
+              El cliente retira los vehículos ahora <span className="text-xs text-gray-500">(si no, las OT quedan Por retirar)</span>
+            </label>
+          )}
           {techWarning && <div className="text-xs rounded-lg bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300 px-3 py-2">{techWarning}</div>}
           {branchMismatch && <div className="text-xs rounded-lg bg-red-50 text-red-700 px-3 py-2">Los documentos seleccionados son de sedes distintas: solo se pueden agrupar los de una misma sede.</div>}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

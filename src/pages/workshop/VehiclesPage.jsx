@@ -35,6 +35,7 @@ const STATUS_CONFIG = {
   en_proceso: { label: 'En Proceso', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300', dot: 'bg-yellow-500', icon: Wrench },
   en_espera:  { label: 'En Espera',  color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300', dot: 'bg-orange-500', icon: AlertTriangle },
   listo:      { label: 'Listo',      color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',   dot: 'bg-green-500',  icon: CheckCircle },
+  por_retirar: { label: 'Por retirar', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300', dot: 'bg-violet-500', icon: CheckCircle },
   entregado:  { label: 'Entregado',  color: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-400',     dot: 'bg-gray-400',   icon: CheckCircle },
   cancelado:  { label: 'Cancelado',  color: 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300',       dot: 'bg-red-400',    icon: XCircle },
 };
@@ -510,7 +511,7 @@ export default function VehiclesPage() {
                 {history && history.length > 0 && (
                   <div className="flex gap-6 mt-4 pt-4 border-t border-gray-50 dark:border-white/10">
                     <div><p className="text-xl font-bold text-gray-900 dark:text-gray-100">{history.length}</p><p className="text-xs text-gray-400 dark:text-gray-500">visitas</p></div>
-                    <div><p className="text-xl font-bold text-gray-900 dark:text-gray-100">{history.filter(o => o.status === 'entregado').length}</p><p className="text-xs text-gray-400 dark:text-gray-500">completadas</p></div>
+                    <div><p className="text-xl font-bold text-gray-900 dark:text-gray-100">{history.filter(o => ['por_retirar', 'entregado'].includes(o.status)).length}</p><p className="text-xs text-gray-400 dark:text-gray-500">completadas</p></div>
                     <div><p className="text-xl font-bold text-gray-900 dark:text-gray-100">{COP(totalFacturado)}</p><p className="text-xs text-gray-400 dark:text-gray-500">facturado total</p></div>
                     {showHistory.current_mileage && (
                       <div><p className="text-xl font-bold text-gray-900 dark:text-gray-100">{fmtMeter(showHistory.current_mileage, meterUnitOf(showHistory))}</p><p className="text-xs text-gray-400 dark:text-gray-500">{meterUnitOf(showHistory) === 'h' ? 'horas actuales' : 'km actuales'}</p></div>
