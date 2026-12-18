@@ -502,14 +502,14 @@ function IntakeChecklistModal({ checklist, items, onClose }) {
             <div className="space-y-1.5">
               {registeredItems.map(({ key, label }) => {
                 const v = checklist[key];
-                const isOk = v === true, isBad = v === false, isNA = v === null;
+                const isOk = v === true, isReg = v === 'regular', isBad = v === false, isNA = v === null;
                 return (
                   <div key={key} className="flex items-center justify-between text-sm py-1.5 border-b border-gray-50 dark:border-white/10 last:border-0">
                     <span className="text-gray-600 dark:text-gray-400">{label}</span>
                     <span className={`font-semibold text-xs px-2 py-0.5 rounded-full ${
-                      isOk ? 'bg-green-50 text-green-700' : isBad ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-500'
+                      isOk ? 'bg-green-50 text-green-700' : isReg ? 'bg-amber-50 text-amber-700' : isBad ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-500'
                     }`}>
-                      {isOk ? 'OK' : isBad ? 'Mal' : isNA ? 'N/A' : '—'}
+                      {isOk ? 'OK' : isReg ? 'Regular' : isBad ? 'Mal' : isNA ? 'N/A' : '—'}
                     </span>
                   </div>
                 );

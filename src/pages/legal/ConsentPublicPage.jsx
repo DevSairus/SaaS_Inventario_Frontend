@@ -26,6 +26,7 @@ const CHANNEL_NOUNS = { email: 'correo', whatsapp: 'WhatsApp' };
 
 const ITEM_STYLES = {
   ok:    { label: 'OK',          cls: 'bg-emerald-50 text-emerald-700' },
+  regular: { label: 'Regular', cls: 'bg-amber-50 text-amber-700' },
   bad:   { label: 'Con novedad', cls: 'bg-red-50 text-red-700' },
   na:    { label: 'N/A',         cls: 'bg-stone-100 text-stone-500' },
 };

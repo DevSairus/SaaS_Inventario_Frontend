@@ -2197,14 +2197,15 @@ export default function WorkOrderDetailPage() {
                       </span>
                     </div>
                   )}
-                  {INTAKE_ITEMS.filter(({ key }) => typeof order.checklist_in[key] === 'boolean').slice(0, 6).map(({ key, label }) => {
+                  {INTAKE_ITEMS.filter(({ key }) => typeof order.checklist_in[key] === 'boolean' || order.checklist_in[key] === 'regular').slice(0, 6).map(({ key, label }) => {
                     const v = order.checklist_in[key];
                     if (v === undefined || v === null) return null;
+                    const isReg = v === 'regular';
                     return (
                       <div key={key} className="flex items-center justify-between text-xs">
                         <span className="text-gray-500">{label}</span>
-                        <span className={v ? 'text-green-600 font-medium' : 'text-red-500 font-medium'}>
-                          {v ? '✓ OK' : '✗ No'}
+                        <span className={isReg ? 'text-amber-600 font-medium' : v ? 'text-green-600 font-medium' : 'text-red-500 font-medium'}>
+                          {isReg ? '~ Regular' : v ? '✓ OK' : '✗ No'}
                         </span>
                       </div>
                     );
@@ -2351,15 +2352,16 @@ export default function WorkOrderDetailPage() {
                   <p className="text-sm font-semibold text-gray-700 mb-3">Estado de elementos</p>
                   <div className="grid grid-cols-1 gap-1.5">
                     {ITEMS.map(({ key, label }) => {
-                      const v = checklist[key]; // true | false | null | undefined
+                      const v = checklist[key]; // true | 'regular' | false | null | undefined
                       // undefined = sin registrar, null = N/A explícito
                       const isOk  = v === true;
+                      const isReg = v === 'regular';
                       const isBad = v === false;
                       const isNA  = v === null;
                       const isUnset = v === undefined;
                       return (
                         <div key={key} className={`flex items-center justify-between rounded-lg px-3 py-2 ${
-                          isUnset ? 'bg-gray-50' : isOk ? 'bg-green-50' : isBad ? 'bg-red-50' : 'bg-gray-50'
+                          isUnset ? 'bg-gray-50' : isOk ? 'bg-green-50' : isReg ? 'bg-amber-50' : isBad ? 'bg-red-50' : 'bg-gray-50'
                         }`}>
                           <span className="text-sm text-gray-700 font-medium">{label}</span>
                           <div className="flex gap-1.5">
@@ -2374,6 +2376,18 @@ export default function WorkOrderDetailPage() {
                                     : 'bg-white text-gray-400 border-gray-300 hover:border-green-400 hover:text-green-600'
                               }`}>
                               OK
+                            </button>
+                            <button type="button"
+                              disabled={checklistReadonly}
+                              onClick={() => !checklistReadonly && setCL(key, 'regular')}
+                              className={`px-3 py-1 rounded-md text-xs font-semibold border transition ${
+                                isReg
+                                  ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                                  : checklistReadonly
+                                    ? 'bg-gray-50 text-gray-300 border-gray-200 cursor-default'
+                                    : 'bg-white text-gray-400 border-gray-300 hover:border-amber-400 hover:text-amber-600'
+                              }`}>
+                              REG
                             </button>
                             <button type="button"
                               disabled={checklistReadonly}
