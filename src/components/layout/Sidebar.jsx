@@ -65,6 +65,8 @@ const NAV = [
       { label: "Reporte Taller",        path: "/workshop/report" },
       { label: "Liquidación Servicios", path: "/workshop/commission-settlements" },
       { label: "Comisiones Productos",  path: "/workshop/commission-products" },
+      // Sobre toda la facturación (no solo repuestos); misma pantalla que en Ventas.
+      { label: "Comisión vendedores",   path: "/sales/seller-commissions", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
       { label: "Comisiones · Categorías", path: "/workshop/commission-categories", roles: ["admin", "super_admin"] },
       // diagramTemplates.routes.js: PUT /settings y PATCH /:id/points solo admin/super_admin.
       { label: "Biblioteca de diagramas", path: "/workshop/diagram-library", roles: ["admin", "super_admin"] },
@@ -129,10 +131,13 @@ const NAV = [
     id: "sales", label: "Ventas", icon: "cart", module: "sales",
     children: [
       { label: "Nueva Venta",      path: "/sales/new" },
-      { label: "Historial Ventas", path: "/sales" },
+      { label: "Historial Ventas", path: "/sales", excludePaths: ["/sales/report", "/sales/seller-commissions"] },
       // Solo si la empresa factura remisiones y no las oculta (ver hasFeature).
       { label: "Pendientes por facturar", path: "/sales/pending-billing", feature: "allow_remision_to_invoice", hideIfFeature: "hide_remisiones_for_non_admin" },
       { label: "Facturación recurrente", path: "/sales/recurring" },
+      // salesReports.controller.js: admin/manager/accountant (+ super_admin).
+      { label: "Informe de ventas", path: "/sales/report", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
+      { label: "Comisión vendedores", path: "/sales/seller-commissions", roles: ["admin", "super_admin", "manager", "accountant", "accounting_assistant"] },
       { label: "Clientes",         path: "/customers" },
     ],
   },

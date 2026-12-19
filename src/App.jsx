@@ -78,6 +78,8 @@ const UserForm = lazy(() => import('./pages/users/UserForm'));
 const SalesPage = lazy(() => import('./pages/sales/SalesPage'));
 const RecurringInvoicesPage = lazy(() => import('./pages/sales/RecurringInvoicesPage'));
 const PendingBillingPage = lazy(() => import('./pages/sales/PendingBillingPage'));
+const SalesReportPage = lazy(() => import('./pages/sales/SalesReportPage'));
+const SellerCommissionsPage = lazy(() => import('./pages/sales/SellerCommissionsPage'));
 const QuotesPage = lazy(() => import('./pages/sales/QuotesPage'));
 const SaleFormPage = lazy(() => import('./pages/sales/SaleFormPage'));
 const SaleDetailPage = lazy(() => import('./pages/sales/SaleDetailPage'));
@@ -551,6 +553,9 @@ function App() {
         {/* ── Ventas ─────────────────────────────────── */}
         <Route path="sales"          element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SalesPage /></Suspense></TenantRoute>} />
         <Route path="sales/recurring" element={<TenantRoute module="sales" roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><RecurringInvoicesPage /></Suspense></TenantRoute>} />
+        {/* Informe de ventas y comisión de vendedores: también para empresas solo con Taller (sus OT facturan). */}
+        <Route path="sales/report" element={<TenantRoute module={['sales', 'workshop']} roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><SalesReportPage /></Suspense></TenantRoute>} />
+        <Route path="sales/seller-commissions" element={<TenantRoute module={['sales', 'workshop']} roles={['admin', 'manager', 'accountant', 'accounting_assistant']}><Suspense fallback={<Loading fullScreen />}><SellerCommissionsPage /></Suspense></TenantRoute>} />
         <Route path="sales/pending-billing" element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><PendingBillingPage /></Suspense></TenantRoute>} />
         <Route path="sales/new"      element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SaleFormPage /></Suspense></TenantRoute>} />
         <Route path="sales/:id/edit" element={<TenantRoute module="sales"><Suspense fallback={<Loading fullScreen />}><SaleFormPage /></Suspense></TenantRoute>} />

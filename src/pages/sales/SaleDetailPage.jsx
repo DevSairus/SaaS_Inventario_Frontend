@@ -85,6 +85,34 @@ export default function SaleDetailPage() {
   // Anular/devolver desde la venta crea y aprueba la devolución de una vez:
   // mismo permiso que aprobar devoluciones (checkRole en sales.routes.js).
   const isManagement = useIsManagement();
+  // Vendedor (comisión por facturación): gerencia/contabilidad lo cambia en cualquier estado.
+  const [sellerEdit, setSellerEdit] = useState(null); // null = sin editar; string = id elegido
+  const [sellerOptions, setSellerOptions] = useState([]);
+  const [sellerSaving, setSellerSaving] = useState(false);
+  const startSellerEdit = async (current) => {
+    try {
+      if (!sellerOptions.length) {
+        const res = await salesApi.getSellers();
+        setSellerOptions(Array.isArray(res?.data?.data) ? res.data.data : []);
+      }
+      setSellerEdit(current || '');
+    } catch {
+      toast.error('No se pudieron cargar los vendedores');
+    }
+  };
+  const saveSeller = async () => {
+    setSellerSaving(true);
+    try {
+      await salesApi.setSeller(id, sellerEdit || null);
+      toast.success('Vendedor actualizado');
+      setSellerEdit(null);
+      fetchSaleById(id);
+    } catch (e) {
+      toast.error(e?.response?.data?.message || 'No se pudo cambiar el vendedor');
+    } finally {
+      setSellerSaving(false);
+    }
+  };
   const [showNoteModal, setShowNoteModal] = useState(null); // null | 'credit' | 'debit'
   const [showConvertModal, setShowConvertModal] = useState(false);
   const [stockErrors, setStockErrors] = useState([]);
@@ -963,6 +991,47 @@ export default function SaleDetailPage() {
                   <div>
                     <p className="text-sm text-gray-600">Creado por</p>
                     <p className="font-medium">{sale.created_by_name || 'Sistema'}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Vendedor</p>
+                    {sellerEdit === null ? (
+                      <p className="font-medium flex items-center gap-2">
+                        <span>
+                          {sale.seller
+                            ? `${sale.seller.first_name || ''} ${sale.seller.last_name || ''}`.trim()
+                            : (sale.created_by_name || 'Sin vendedor')}
+                        </span>
+                        {isManagement && !isQuote && sale.status !== 'draft' && (
+                          <button
+                            type="button"
+                            onClick={() => startSellerEdit(sale.seller_id || sale.created_by)}
+                            className="text-xs text-blue-600 hover:underline"
+                          >
+                            Cambiar
+                          </button>
+                        )}
+                      </p>
+                    ) : (
+                      <div className="flex items-center gap-2 mt-1">
+                        <select
+                          value={sellerEdit}
+                          onChange={(e) => setSellerEdit(e.target.value)}
+                          className="border border-gray-300 rounded-lg px-2 py-1 text-sm"
+                        >
+                          <option value="">Quien registró la venta</option>
+                          {sellerOptions.map((u) => (
+                            <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>
+                          ))}
+                        </select>
+                        <button type="button" disabled={sellerSaving} onClick={saveSeller}
+                          className="text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+                          Guardar
+                        </button>
+                        <button type="button" onClick={() => setSellerEdit(null)} className="text-xs text-gray-600 hover:underline">
+                          Cancelar
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
                 {sale.notes && (

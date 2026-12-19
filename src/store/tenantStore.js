@@ -2,6 +2,15 @@
 import { create } from 'zustand';
 import axios from '../api/axios';
 
+// Lo que la OT necesita de la orden de servicio impresa. Sin configurar, la
+// lista de documentos es la base del backend (serviceOrderPrint.service.js).
+const DEFAULT_RECEIVED_DOCUMENTS = ['Matrícula', 'SOAT', 'Manual de garantía', 'Casco'];
+const serviceOrderPrintFlags = (sop) => ({
+  enabled: !!sop?.enabled,
+  pickup_enabled: !!sop?.enabled && sop?.pickup_enabled !== false,
+  received_documents: Array.isArray(sop?.received_documents) ? sop.received_documents : DEFAULT_RECEIVED_DOCUMENTS,
+});
+
 const useTenantStore = create((set, get) => ({
   features: null,  // null = todavía no cargado
   enabledModules: null, // null = todavía no cargado; array de module keys una vez cargado
@@ -13,6 +22,11 @@ const useTenantStore = create((set, get) => ({
   // Tipos de vehículo que atiende la empresa (business_config.vehicle_types);
   // null o [] = todos. Ver constants/vehicleTypes.js.
   vehicleTypes: null,
+  // Orden de servicio impresa (business_config.service_order_print): qué
+  // botones de impresión muestra la OT.
+  serviceOrderPrint: serviceOrderPrintFlags(null),
+  // Botón "Facturar ya" en la OT (business_config.workshop_quick_invoice).
+  quickInvoice: false,
   loading: false,
 
   fetchFeatures: async () => {
@@ -42,6 +56,8 @@ const useTenantStore = create((set, get) => ({
           taxConfig: res.data.data.tax_config || {},
           marginMethod: res.data.data.business_config?.margin_method === 'markup' ? 'markup' : 'on_sale',
           vehicleTypes: res.data.data.business_config?.vehicle_types || null,
+          serviceOrderPrint: serviceOrderPrintFlags(res.data.data.business_config?.service_order_print),
+          quickInvoice: res.data.data.business_config?.workshop_quick_invoice === true,
           loading: false,
         });
       }
@@ -79,9 +95,13 @@ const useTenantStore = create((set, get) => ({
   // Llamar desde TenantSettingsPage después de guardar los tipos de vehículo.
   setVehicleTypes: (types) => set({ vehicleTypes: Array.isArray(types) && types.length ? types : null }),
 
+  // Llamar desde TenantSettingsPage después de guardar la orden de servicio impresa.
+  setServiceOrderPrint: (sop) => set({ serviceOrderPrint: serviceOrderPrintFlags(sop) }),
+  setQuickInvoice: (on) => set({ quickInvoice: !!on }),
+
   // Llamar al cerrar sesión para no arrastrar los módulos del tenant anterior
   // a la siguiente sesión (por ejemplo si otro usuario inicia sesión en el mismo navegador).
-  reset: () => set({ features: null, enabledModules: null, tenantSlug: null, taxConfig: null, marginMethod: 'on_sale', vehicleTypes: null, loading: false }),
+  reset: () => set({ features: null, enabledModules: null, tenantSlug: null, taxConfig: null, marginMethod: 'on_sale', vehicleTypes: null, serviceOrderPrint: serviceOrderPrintFlags(null), quickInvoice: false, loading: false }),
 }));
 
 export default useTenantStore;

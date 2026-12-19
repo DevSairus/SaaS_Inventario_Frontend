@@ -1101,3 +1101,165 @@ export const exportKardexToExcel = async (data, filters = {}) => {
 
   await downloadWorkbook(wb, `kardex_${(p.sku || p.name || 'producto').replace(/[^\w-]+/g, '_')}_${toLocalDateString()}.xlsx`);
 };
+
+// ============================================================================
+// INFORME DETALLADO DE VENTAS Y COMISIÓN DE VENDEDORES
+// ============================================================================
+
+const styleHeaderRow = (sheet) => {
+  const header = sheet.getRow(1);
+  header.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+};
+
+const PAYMENT_FORM_LABEL = { contado: 'Contado', credito: 'Crédito' };
+const SALE_STATUS_LABEL = { completed: 'Confirmada', pending: 'Pendiente', cancelled: 'Anulada', draft: 'Borrador' };
+
+/**
+ * Informe detallado de ventas: hoja de documentos (con fila de totales) y,
+ * si las filas traen `lines`, una hoja con el detalle por línea.
+ * `rows` y `totals` son los de GET /sales/reports/detailed.
+ */
+export const exportSalesReportToExcel = async ({ rows = [], totals = null, period = {} }, filename = 'informe-ventas') => {
+  const wb = new ExcelJS.Workbook();
+  const money = ['Subtotal', 'Descuento', 'IVA', 'Otros impuestos', 'Total', 'Base sin IVA', 'Pagado', 'Saldo', 'Costo', 'Utilidad'];
+  const docRows = rows.map((r) => ({
+    'Fecha': r.day || '',
+    'Tipo': r.doc_type_label || r.doc_type,
+    'Número': r.number || '',
+    'Número DIAN': r.dian_number || '',
+    'Referencia': r.reference_number || '',
+    'Cliente': r.customer_name || '',
+    'NIT/CC': r.customer_tax_id || '',
+    'Vendedor': r.seller_name || '',
+    'Sede': r.branch_name || '',
+    'Subtotal': r.subtotal ?? 0,
+    'Descuento': r.discount ?? 0,
+    'IVA': r.iva ?? 0,
+    'Otros impuestos': r.other_taxes ?? 0,
+    'Total': r.total ?? 0,
+    'Base sin IVA': r.net ?? 0,
+    'Pagado': r.paid ?? 0,
+    'Saldo': r.balance ?? 0,
+    'Costo': r.cost ?? '',
+    'Utilidad': r.profit ?? '',
+    'Margen %': r.margin ?? '',
+    'Forma de pago': [PAYMENT_FORM_LABEL[r.payment_form] || r.payment_form, r.payment_method].filter(Boolean).join(' · '),
+    'Estado': SALE_STATUS_LABEL[r.status] || r.status || '',
+    'Suma en totales': r.counted ? 'Sí' : 'No',
+  }));
+  const ws = addSheetFromObjects(wb, 'Documentos', docRows.length ? docRows : [{ 'Fecha': 'Sin documentos en el período' }]);
+  if (docRows.length) {
+    money.forEach((k) => applyCurrencyColumn(ws, k));
+    if (totals) {
+      const totalRow = ws.addRow({
+        'Fecha': 'TOTALES', 'Número': `${totals.documents} documentos`,
+        'Subtotal': totals.subtotal, 'Descuento': totals.discount, 'IVA': totals.iva, 'Otros impuestos': totals.other_taxes,
+        'Total': totals.total, 'Base sin IVA': totals.net, 'Pagado': totals.paid, 'Saldo': totals.balance,
+        'Costo': totals.cost, 'Utilidad': totals.profit, 'Margen %': totals.margin ?? '',
+      });
+      totalRow.font = { bold: true };
+      money.forEach((k) => { totalRow.getCell(k).numFmt = CURRENCY_FORMAT; });
+    }
+    ws.columns.forEach((c) => { c.width = money.includes(c.key) ? 15 : 14; });
+    ws.getColumn('Cliente').width = 32;
+    ws.getColumn('Vendedor').width = 22;
+    styleHeaderRow(ws);
+  }
+
+  const lineRows = rows.flatMap((r) => (r.lines || []).map((l) => ({
+    'Fecha': r.day || '',
+    'Tipo': r.doc_type_label || r.doc_type,
+    'Número': r.number || '',
+    'Cliente': r.customer_name || '',
+    'Vendedor': r.seller_name || '',
+    'Tipo de línea': l.item_type === 'service' ? 'Servicio / mano de obra' : l.item_type === 'product' ? 'Producto / repuesto' : 'Línea libre',
+    'Producto/servicio': l.product_name || '',
+    'Código': l.product_sku || '',
+    'Cantidad': l.quantity,
+    'Precio unitario': l.unit_price,
+    'Descuento': l.discount,
+    'Base sin IVA': l.net,
+    'IVA': l.iva,
+    'Otros impuestos': l.other_taxes,
+    'Total': l.total,
+    'Costo': l.cost ?? '',
+    'Utilidad': l.profit ?? '',
+  })));
+  if (lineRows.length) {
+    const wl = addSheetFromObjects(wb, 'Detalle por línea', lineRows);
+    ['Precio unitario', 'Descuento', 'Base sin IVA', 'IVA', 'Otros impuestos', 'Total', 'Costo', 'Utilidad'].forEach((k) => applyCurrencyColumn(wl, k));
+    wl.columns.forEach((c) => { c.width = 15; });
+    wl.getColumn('Producto/servicio').width = 36;
+    wl.getColumn('Cliente').width = 28;
+    styleHeaderRow(wl);
+  }
+
+  const suffix = period.from_date && period.to_date ? `-${period.from_date}_${period.to_date}` : `-${toLocalDateString()}`;
+  await downloadWorkbook(wb, `${filename}${suffix}.xlsx`);
+};
+
+/**
+ * Comisión de vendedores sobre facturación: resumen por vendedor y detalle
+ * de documentos. `sellers` es data de GET /sales/reports/seller-commissions,
+ * con `commission_percentage`/`commission` ya ajustados en pantalla.
+ */
+export const exportSellerCommissionsToExcel = async ({ sellers = [], period = {} }, filename = 'comision-vendedores') => {
+  const wb = new ExcelJS.Workbook();
+  const summary = sellers.map((s) => ({
+    'Vendedor': s.seller_name,
+    'Documentos': s.documents,
+    'Facturado sin IVA': s.invoiced,
+    'Notas crédito y devoluciones': -s.credits,
+    'Repuestos / productos': s.by_type.product,
+    'Servicios / mano de obra': s.by_type.service,
+    'Otros (líneas libres)': s.by_type.free_line,
+    'Base comisión': s.base,
+    'IVA': s.tax ?? 0,
+    'Total con IVA': s.total_with_tax ?? 0,
+    '% Comisión': Number(s.commission_percentage) || 0,
+    'Comisión': s.commission,
+  }));
+  const money = ['Facturado sin IVA', 'Notas crédito y devoluciones', 'Repuestos / productos', 'Servicios / mano de obra', 'Otros (líneas libres)', 'Base comisión', 'IVA', 'Total con IVA', 'Comisión'];
+  const ws = addSheetFromObjects(wb, 'Resumen', summary.length ? summary : [{ 'Vendedor': 'Sin documentos en el período' }]);
+  if (summary.length) {
+    money.forEach((k) => applyCurrencyColumn(ws, k));
+    const sum = (k) => summary.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+    const totalRow = ws.addRow({
+      'Vendedor': 'TOTALES', 'Documentos': sum('Documentos'),
+      ...Object.fromEntries(money.map((k) => [k, sum(k)])),
+    });
+    totalRow.font = { bold: true };
+    money.forEach((k) => { totalRow.getCell(k).numFmt = CURRENCY_FORMAT; });
+    ws.columns.forEach((c) => { c.width = 18; });
+    ws.getColumn('Vendedor').width = 28;
+    styleHeaderRow(ws);
+  }
+
+  const detail = sellers.flatMap((s) => (s.details || []).map((d) => ({
+    'Vendedor': s.seller_name,
+    'Fecha': d.day || '',
+    'Tipo': d.doc_type_label || d.doc_type,
+    'Número': d.number || '',
+    'Número DIAN': d.dian_number || '',
+    'Cliente': d.customer_name || '',
+    'Repuestos / productos': d.by_type?.product ?? 0,
+    'Servicios / mano de obra': d.by_type?.service ?? 0,
+    'Otros (líneas libres)': d.by_type?.free_line ?? 0,
+    'Base sin IVA': d.net,
+    'IVA': d.tax ?? 0,
+    'Total con IVA': d.total ?? 0,
+  })));
+  if (detail.length) {
+    const wd = addSheetFromObjects(wb, 'Documentos', detail);
+    ['Repuestos / productos', 'Servicios / mano de obra', 'Otros (líneas libres)', 'Base sin IVA', 'IVA', 'Total con IVA'].forEach((k) => applyCurrencyColumn(wd, k));
+    wd.columns.forEach((c) => { c.width = 16; });
+    wd.getColumn('Cliente').width = 30;
+    wd.getColumn('Vendedor').width = 24;
+    styleHeaderRow(wd);
+  }
+
+  const suffix = period.from_date && period.to_date ? `-${period.from_date}_${period.to_date}` : `-${toLocalDateString()}`;
+  await downloadWorkbook(wb, `${filename}${suffix}.xlsx`);
+};

@@ -16,10 +16,11 @@ import BarcodeScanner from '../../components/common/BarcodeScanner';
 import {
   ArrowLeft, Wrench, Car, User, Package, Plus, Trash2, Pencil,
   Camera, FileText, AlertTriangle, CheckCircle, Clock, DollarSign,
-  Printer, Download, ClipboardList, Share2, Image, Link2, Layers,
+  Printer, Download, ClipboardList, Share2, Image, Link2, Layers, X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { ClipboardDocumentListIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import ConfirmSaleWithPaymentModal from '../../components/sales/ConfirmSaleWithPaymentModal';
+import { customerAdvancesAPI } from '../../api/customerAdvances';
 import ProductImageViewer from '../../components/products/ProductImageViewer';
 import DiagramMapEditor from '../../components/workshop/DiagramMapEditor';
 import NumericInput from '../../components/inputs/NumericInput';
@@ -36,6 +37,9 @@ import { groupDocumentItems } from '../../components/combos/comboUtils';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 import { daysSinceText } from '../../utils/daysSince';
 import OrderBayCard from '../../components/workshop/board/OrderBayCard';
+import ManualQuoteApprovalModal, { MANUAL_APPROVAL_CHANNEL_LABELS } from '../../components/workshop/ManualQuoteApprovalModal';
+import Modal from '../../components/common/Modal';
+import { workOrderTypesApi } from '../../api/workOrderTypes';
 import PendingBillingModal, { PendingBillingNotice } from '../../components/sales/PendingBillingModal';
 import { fetchOtherPending } from '../../components/sales/PendingBillingPanel';
 
@@ -93,7 +97,7 @@ export default function WorkOrderDetailPage() {
     sendQuoteRequest, resendQuoteRequest, applyApprovedItems,
   } = useWorkshopStore();
   const { searchProducts } = useProductsStore();
-  const { features, fetchFeatures, taxConfig } = useTenantStore();
+  const { features, fetchFeatures, taxConfig, serviceOrderPrint, quickInvoice, enabledModules } = useTenantStore();
   // Config propia de la OT, separada de hide_remision_tax (que solo aplica a
   // remisiones/facturas de Ventas) para que activar/desactivar una no afecte
   // a la otra por accidente.
@@ -216,7 +220,7 @@ export default function WorkOrderDetailPage() {
     setSavingEditItem(true);
     try {
       const payload = { quantity: editItemVals.quantity, unit_price: editItemVals.unit_price };
-      if (item.item_type === 'free_line') payload.product_name = editItemVals.product_name;
+      if (item.item_type === 'free_line' || item.product?.custom_description) payload.product_name = editItemVals.product_name;
       await updateItem(id, item.id, payload);
       setEditingItemId(null);
     } catch { /* el store ya muestra el toast de error */ }
@@ -284,6 +288,14 @@ export default function WorkOrderDetailPage() {
   const [resendingQuoteId, setResendingQuoteId] = useState(null);
   const [applyingQuoteId, setApplyingQuoteId] = useState(null);
   const [showApprovedItems, setShowApprovedItems] = useState(false);
+  const [showManualApproval, setShowManualApproval] = useState(false);
+  // Tipos de orden activos (sin tipos, no se muestra nada) y cierre sin factura.
+  const [orderTypes, setOrderTypes] = useState([]);
+  useEffect(() => {
+    workOrderTypesApi.list({ active: 1 }).then((r) => setOrderTypes(r.data.data || [])).catch(() => setOrderTypes([]));
+  }, []);
+  const [closeNoInvoice, setCloseNoInvoice] = useState(null); // { picked_up, mileage_out }
+  const [closingNoInvoice, setClosingNoInvoice] = useState(false);
 
   // El store ya avisa el éxito y los errores de la cotización.
   const handleSendQuoteRequest = async () => {
@@ -433,6 +445,9 @@ export default function WorkOrderDetailPage() {
       ...prev,
       product_id:   product.id,
       product_name: product.name,
+      // Descripción libre: se escribe el trabajo realizado (reemplaza el nombre).
+      custom_description: !!product.custom_description,
+      work_text:    '',
       unit_price:   product.base_price || '',
       item_type:    product.is_labor ? 'mano_obra' : (product.product_type === 'service' ? 'servicio' : 'repuesto'),
     }));
@@ -469,13 +484,15 @@ export default function WorkOrderDetailPage() {
       if (!newItem.product_name.trim()) return toast.error('Escribe una descripción para la línea libre.');
     } else if (!newItem.product_id) {
       return toast.error('Debes seleccionar un producto antes de agregar.');
+    } else if (newItem.custom_description && !newItem.work_text?.trim()) {
+      return toast.error('Describe el trabajo realizado.');
     }
     if (!newItem.unit_price)  return toast.error('El precio unitario es requerido. Verifica que el producto tenga un precio configurado.');
     setAddingItem(true);
     try {
       await addItem(id, {
         product_id:    isFreeLine ? undefined : newItem.product_id,
-        product_name:  isFreeLine ? newItem.product_name.trim() : undefined,
+        product_name:  isFreeLine ? newItem.product_name.trim() : (newItem.custom_description ? newItem.work_text.trim() : undefined),
         item_type:     newItem.item_type,
         quantity:      newItem.quantity,
         unit_price:    newItem.unit_price,
@@ -503,35 +520,51 @@ export default function WorkOrderDetailPage() {
     }
   };
 
-  const handleGenerateSale = () => {
+  // Facturar ya: la OT todavía no está en Listo; el backend la pasa en la misma operación.
+  const isQuickFlow = () => ['recibido', 'en_proceso', 'en_espera'].includes(order?.status);
+  // Tipo de documento sugerido al abrir la ventana ('remision' cuando se
+  // eligió "cerrar con remisión y facturar después").
+  const [genDocPreset, setGenDocPreset] = useState(null);
+  // Último pedido de generación (para reintentar tras completar el cliente DIAN).
+  const lastGenRef = useRef(null);
+
+  // Generar el documento de la OT: primero se avisa si el cliente tiene otras
+  // OT o remisiones por facturar (para agruparlas); después, una sola ventana
+  // con el tipo de documento y el cobro (contado, parcial, mixto o crédito),
+  // la misma de confirmar una venta. Así no hay que ir a la venta a registrar
+  // el pago, y la factura sale a la DIAN como contado si se pagó.
+  const handleGenerateSale = async () => {
     const d = { admin_pct: 10, unforeseen_pct: 5, profit_pct: 5, ...(taxConfig?.aiu || {}) };
     setGenAiu({ enabled: false, admin_pct: d.admin_pct, unforeseen_pct: d.unforeseen_pct, profit_pct: d.profit_pct, object: '' });
     setGenCreditDays(Number(billTo?.payment_terms) > 0 ? Number(billTo.payment_terms) : 30);
     setGenPickedUp(false);
-    setShowGenSaleModal(true);
-  };
-
-  const confirmGenerateSale = async (docType, { skipPendingCheck = false } = {}) => {
-    // Antes de generar el documento (factura o remisión): ¿el cliente tiene
-    // otras OT o remisiones por facturar? (no con AIU: no se agrupa)
-    if (!skipPendingCheck && !genAiu.enabled && billToId) {
+    setGenDocPreset(null);
+    if (!isQuickFlow() && billToId) {
       setGeneratingSale(true);
       const found = await fetchOtherPending(billToId, { excludeWorkOrderId: order.id, allowDisabled: true });
       setGeneratingSale(false);
       if (found) {
-        setShowGenSaleModal(false);
-        setPendingNotice({ others: found.others, open: found.open, docType, disabledReason: found.disabledReason });
+        setPendingNotice({ others: found.others, open: found.open, docType: null, disabledReason: found.disabledReason });
         return;
       }
     }
+    setShowGenSaleModal(true);
+  };
+
+  const confirmGenerateSale = async (paymentData) => {
+    lastGenRef.current = paymentData;
+    const { advance_applications, excess_advance_amount, ...payment } = paymentData || {};
+    const docType = payment.document_type || 'remision';
+    const advanceAmount = (advance_applications || []).reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0);
     setShowGenSaleModal(false);
     setGeneratingSale(true);
     try {
-      const pendingBalance = parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0);
-      await generateSale(id, {
+      const result = await generateSale(id, {
+        ...payment,
         document_type: docType,
         vehicle_picked_up: genPickedUp,
-        ...(pendingBalance > 0.01 ? { credit_days: genCreditDays } : {}),
+        ...(advanceAmount > 0 ? { advance_amount: advanceAmount } : {}),
+        ...(isQuickFlow() ? { quick_invoice: true } : {}),
         ...(genAiu.enabled ? {
           aiu_enabled: true,
           aiu_admin_pct: genAiu.admin_pct,
@@ -540,15 +573,24 @@ export default function WorkOrderDetailPage() {
           aiu_object: genAiu.object,
         } : {}),
       });
+      lastGenRef.current = null;
+      if (result?.receipts?.length) {
+        toast.success(`Pago registrado: ${result.receipts.map((r) => r.receipt_number).join(', ')}`);
+      }
+      if (advance_applications?.length && result?.sale_id) {
+        try {
+          await customerAdvancesAPI.applyToSale(result.sale_id, advance_applications);
+          toast.success('Anticipo aplicado al documento');
+        } catch {
+          toast.error('El documento se generó, pero no se pudo aplicar el anticipo: aplícalo desde la venta.');
+        }
+        await fetchOrder(id);
+      }
     } catch (e) {
       const data = e?.response?.data || {};
       const msg = data.message || '';
       if (data.code === 'DIAN_CUSTOMER_INCOMPLETE') {
         setDianIncompleteModal({ customerId: data.customerId, missingFields: data.missingFields || [], docType });
-      } else if (msg.toLowerCase().includes('ítems') || msg.toLowerCase().includes('items')) {
-        toast.error('La OT no tiene ítems. Agrega al menos un repuesto o servicio antes de generar el documento.');
-      } else if (msg.toLowerCase().includes('estado') || msg.toLowerCase().includes('listo')) {
-        toast.error('La OT debe estar en estado "Listo" para generar el documento.');
       } else if (msg.toLowerCase().includes('stock')) {
         if (data.alternatives && data.alternatives.length > 0) {
           setStockAlternatives(data.alternatives);
@@ -556,9 +598,8 @@ export default function WorkOrderDetailPage() {
         } else {
           toast.error(`Sin stock suficiente: ${msg}`);
         }
-      } else {
-        toast.error(msg || 'No se pudo generar el documento. Intenta de nuevo.');
       }
+      // Los demás errores ya los muestra el store con el mensaje del servidor.
     } finally {
       setGeneratingSale(false);
     }
@@ -658,6 +699,20 @@ export default function WorkOrderDetailPage() {
   };
 
   const setCL = (key, val) => setChecklist(p => ({ ...p, [key]: val }));
+  // Esc cierra las ventanas hechas a mano de esta página (facturar / reversar).
+  useEffect(() => {
+    if (!showGenSaleModal && !showRevertModal) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showGenSaleModal && !generatingSale) setShowGenSaleModal(false);
+      if (showRevertModal && !reverting) setShowRevertModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showGenSaleModal, showRevertModal, generatingSale, reverting]);
+
+  // Autorización de retiro: { name, doc } mientras la ventana está abierta.
+  const [pickupAuth, setPickupAuth] = useState(null);
 
   // ── Control de calidad (previo a la entrega) ──────────────────────
   const [savingQC, setSavingQC] = useState(false);
@@ -683,6 +738,9 @@ export default function WorkOrderDetailPage() {
 
   // ── Estado técnico ────────────────────────────────────────────
   const [technicians,      setTechnicians]      = useState([]);
+  // Vendedor de la OT (comisión por facturación): cualquier usuario activo.
+  const [sellers,          setSellers]          = useState([]);
+  const [savingSeller,     setSavingSeller]     = useState(false);
   const [editingTech,      setEditingTech]      = useState(false);
   const [selectedTechId,   setSelectedTechId]   = useState('');
   const [savingTech,       setSavingTech]        = useState(false);
@@ -704,6 +762,11 @@ export default function WorkOrderDetailPage() {
     axios.get('/users?limit=100&role=technician').then(r => {
       const list = r.data.data?.users || r.data.users || r.data.data || [];
       setTechnicians(Array.isArray(list) ? list.filter(t => t.is_active !== false) : []);
+    }).catch(() => {});
+    // /sales/sellers: cualquier usuario de la empresa puede leerlo (/users exige admin/manager).
+    axios.get('/sales/sellers').then(r => {
+      const list = r.data.data || [];
+      setSellers(Array.isArray(list) ? list : []);
     }).catch(() => {});
     axios.get('/inventory/warehouses').then(r => {
       setWarehouses(r.data.data || []);
@@ -893,7 +956,7 @@ export default function WorkOrderDetailPage() {
             {item.item_type === 'repuesto' && item.inventory_movement_id && 'Si cambias la cantidad, el inventario se ajusta por la diferencia.'}
           </p>
         )}
-        {item.item_type === 'free_line' && (
+        {(item.item_type === 'free_line' || item.product?.custom_description) && (
           <input type="text" value={editItemVals.product_name}
             onChange={e => setEditItemVals(v => ({ ...v, product_name: e.target.value }))}
             placeholder="Descripción" className={`${inputCls} flex-1 min-w-[140px] !py-1.5`} />
@@ -960,6 +1023,8 @@ export default function WorkOrderDetailPage() {
   );
 
   const isLocked   = ['listo', 'por_retirar', 'entregado'].includes(order.status); // reversable por admin
+  // Tipo de orden que no factura (ej. garantía): se cierra sin factura.
+  const noInvoiceType = Boolean(order.order_type && !order.order_type.generates_invoice);
   const StatusIcon = sc.icon;
   const nextStatuses = STATUS_TRANSITIONS[order.status] || [];
 
@@ -985,6 +1050,36 @@ export default function WorkOrderDetailPage() {
                     <DollarSign size={11} /> Comisión liquidada
                   </span>
                 )}
+                {(order.order_type || orderTypes.length > 0) && (
+                  isLocked || hidePrices ? (
+                    order.order_type && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style={{ backgroundColor: order.order_type.color || '#6b7280' }}>
+                        {order.order_type.name}
+                      </span>
+                    )
+                  ) : (
+                    <select
+                      value={order.order_type_id || ''}
+                      onChange={async (e) => {
+                        try {
+                          await workOrdersApiOffline.update(id, { order_type_id: e.target.value || null }, order?.updated_at);
+                          await fetchOrder(id);
+                          toast.success('Tipo de orden actualizado');
+                        } catch (err) {
+                          toast.error(err?.response?.data?.message || 'No se pudo cambiar el tipo de orden');
+                        }
+                      }}
+                      title="Tipo de orden"
+                      className="px-2 py-0.5 rounded-full text-xs font-medium border border-gray-200 dark:border-white/10 bg-white dark:bg-graphite-2"
+                      style={order.order_type ? { color: order.order_type.color || undefined } : undefined}>
+                      <option value="">Sin tipo de orden</option>
+                      {order.order_type && !orderTypes.some(t => t.id === order.order_type_id) && (
+                        <option value={order.order_type_id}>{order.order_type.name}</option>
+                      )}
+                      {orderTypes.map(t => <option key={t.id} value={t.id}>{t.name}{!t.generates_invoice ? ' (no factura)' : ''}</option>)}
+                    </select>
+                  )
+                )}
                 {order.external_source === 'impulsa' && (
                   <span
                     className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300"
@@ -1005,7 +1100,9 @@ export default function WorkOrderDetailPage() {
           <div className="flex gap-2 flex-wrap items-center">
             {/* listo->entregado sigue permitido aunque 'listo' ya esté bloqueada para
                 edición -- isClosed no aplica acá, solo el terminal real (entregado/cancelado) */}
-            {!['entregado', 'cancelado'].includes(order.status) && nextStatuses.map(s => (
+            {!['entregado', 'cancelado'].includes(order.status) && nextStatuses
+              .filter(s => !(noInvoiceType && order.status === 'listo' && s === 'entregado'))
+              .map(s => (
               <button key={s} onClick={() => {
                 if (s === 'listo') {
                   const hasAnyItem = order.items?.some(
@@ -1047,7 +1144,23 @@ export default function WorkOrderDetailPage() {
                 Cancelar OT
               </button>
             )}
-            {['listo', 'por_retirar', 'entregado'].includes(order.status) && !order.sale_id && (
+            {noInvoiceType && order.status === 'listo' && !order.closed_at && (
+              <button onClick={() => setCloseNoInvoice({ picked_up: !order.vehicle_id, mileage_out: '' })} disabled={closingNoInvoice}
+                title={`Las OT de tipo "${order.order_type.name}" no generan factura`}
+                className="px-4 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center gap-1.5 transition">
+                <CheckCircle size={13} /> Cerrar sin factura
+              </button>
+            )}
+            {/* Facturación en un paso (Configuración → Taller): la OT pasa a Listo y se genera el documento */}
+            {quickInvoice && !noInvoiceType && ['recibido', 'en_proceso', 'en_espera'].includes(order.status) && !order.sale_id && (order.items?.length || 0) > 0 && (
+              <button onClick={handleGenerateSale} disabled={generatingSale}
+                title="Pasa la OT a Listo y genera la factura o remisión en un solo paso"
+                className="px-4 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center gap-1.5 transition">
+                <FileText size={13} />
+                {generatingSale ? 'Generando...' : 'Facturar ya'}
+              </button>
+            )}
+            {!noInvoiceType && ['listo', 'por_retirar', 'entregado'].includes(order.status) && !order.sale_id && (
               <button onClick={handleGenerateSale} disabled={generatingSale}
                 className="px-4 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center gap-1.5 transition">
                 <FileText size={13} />
@@ -1093,6 +1206,25 @@ export default function WorkOrderDetailPage() {
               title="Hoja para el técnico — sin precios, para dejar en el vehículo">
               <Wrench size={13} /> Hoja técnico
             </button>
+            {/* Formato impreso de la empresa (Configuración → Taller → Orden de servicio impresa) */}
+            {serviceOrderPrint.enabled && (
+              <button onClick={() => openPDF('service_order')}
+                className="px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/40 dark:hover:bg-emerald-900/50 flex items-center gap-1.5 transition"
+                title="Orden de servicio con condiciones, firmas y desprendible para reclamar el vehículo">
+                <FileText size={13} /> Orden de servicio
+              </button>
+            )}
+            {serviceOrderPrint.pickup_enabled && (
+              <button onClick={() => {
+                  const p = order.driver_customer_id && order.driver ? order.driver : order.customer;
+                  const name = p ? (p.business_name || `${p.first_name || ''} ${p.last_name || ''}`.trim()) : '';
+                  setPickupAuth({ name, doc: p?.tax_id || '' });
+                }}
+                className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 dark:bg-graphite-2 dark:text-gray-300 dark:border-white/10 dark:hover:bg-white/10 flex items-center gap-1.5 transition"
+                title="Autorización para retirar el vehículo">
+                <Printer size={13} /> Retiro
+              </button>
+            )}
           </div>
         </div>
 
@@ -1261,6 +1393,92 @@ export default function WorkOrderDetailPage() {
               disabled={isClosed}
             />
 
+            {pickupAuth && (
+              <Modal isOpen onClose={() => setPickupAuth(null)} title="Autorización de retiro" size="md">
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Persona autorizada para retirar el vehículo. Por defecto, el conductor de la OT o el cliente.
+                  </p>
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Nombre</label>
+                    <input value={pickupAuth.name} onChange={e => setPickupAuth(a => ({ ...a, name: e.target.value }))} maxLength={120}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-white/10 rounded-lg dark:bg-graphite-2" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Cédula</label>
+                    <input value={pickupAuth.doc} onChange={e => setPickupAuth(a => ({ ...a, doc: e.target.value }))} maxLength={30}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-white/10 rounded-lg dark:bg-graphite-2" />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setPickupAuth(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">Cancelar</button>
+                    <button type="button"
+                      onClick={() => { openPDF('pickup', { authorized_name: pickupAuth.name.trim(), authorized_doc: pickupAuth.doc.trim() }); setPickupAuth(null); }}
+                      className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 flex items-center gap-1.5">
+                      <Printer size={14} /> Imprimir
+                    </button>
+                  </div>
+                </div>
+              </Modal>
+            )}
+
+            {closeNoInvoice && (
+              <Modal isOpen onClose={() => setCloseNoInvoice(null)} title={`Cerrar sin factura — ${order.order_type?.name || ''}`} size="md">
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    La OT se cierra sin factura ni remisión al cliente. Los repuestos aprobados que falten se descuentan del inventario y su costo
+                    se registra en la contabilidad contra la cuenta configurada para este tipo de orden.
+                  </p>
+                  {order.vehicle_id && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={closeNoInvoice.picked_up}
+                        onChange={e => setCloseNoInvoice(c => ({ ...c, picked_up: e.target.checked }))} />
+                      El cliente retira el vehículo ahora
+                    </label>
+                  )}
+                  {order.vehicle_id && closeNoInvoice.picked_up && (
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">{meterUnitOf(order.vehicle) === 'h' ? 'Horas de salida' : 'Kilometraje de salida'} (opcional)</label>
+                      <input type="number" min="0" value={closeNoInvoice.mileage_out}
+                        onChange={e => setCloseNoInvoice(c => ({ ...c, mileage_out: e.target.value }))}
+                        className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-white/10 rounded-lg dark:bg-graphite-2" />
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setCloseNoInvoice(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">Volver</button>
+                    <button type="button" disabled={closingNoInvoice}
+                      onClick={async () => {
+                        setClosingNoInvoice(true);
+                        try {
+                          const r = await workOrdersApi.closeWithoutInvoice(id, {
+                            vehicle_picked_up: closeNoInvoice.picked_up,
+                            mileage_out: closeNoInvoice.picked_up && closeNoInvoice.mileage_out ? closeNoInvoice.mileage_out : undefined,
+                          });
+                          toast.success(r.data.message || 'OT cerrada sin factura');
+                          setCloseNoInvoice(null);
+                          await fetchOrder(id);
+                        } catch (err) {
+                          toast.error(err?.response?.data?.message || 'No se pudo cerrar la OT');
+                        } finally {
+                          setClosingNoInvoice(false);
+                        }
+                      }}
+                      className="px-4 py-2 text-sm rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 disabled:opacity-60">
+                      {closingNoInvoice ? 'Cerrando...' : 'Cerrar sin factura'}
+                    </button>
+                  </div>
+                </div>
+              </Modal>
+            )}
+
+            {showManualApproval && (
+              <ManualQuoteApprovalModal
+                order={order}
+                hidePrices={hidePrices}
+                onClose={() => setShowManualApproval(false)}
+                onDone={() => fetchOrder(id)}
+              />
+            )}
+
             <ComboPickerModal
               isOpen={showComboPicker}
               onClose={() => setShowComboPicker(false)}
@@ -1367,9 +1585,19 @@ export default function WorkOrderDetailPage() {
                       <div className="mt-2 flex items-center justify-between bg-green-50 border border-green-200 text-green-700 px-3 py-1.5 rounded-lg text-xs">
                         <span>✓ <strong>{newItem.product_name}</strong></span>
                         <button
-                          onClick={() => setNewItem(p => ({ ...p, product_id: '', product_name: '', unit_price: '' }))}
+                          onClick={() => setNewItem(p => ({ ...p, product_id: '', product_name: '', unit_price: '', custom_description: false, work_text: '' }))}
                           className="text-green-500 hover:text-red-500 ml-2 font-bold">✕
                         </button>
+                      </div>
+                    )}
+                    {newItem.product_id && newItem.custom_description && (
+                      <div className="mt-2">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Trabajo realizado *</label>
+                        <textarea rows={2} value={newItem.work_text || ''}
+                          onChange={e => setNewItem(p => ({ ...p, work_text: e.target.value }))}
+                          placeholder="Ej. Cambio de kit de arrastre y ajuste de frenos"
+                          className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-white/10 rounded-lg dark:bg-graphite-2 focus:ring-2 focus:ring-blue-500" />
+                        <p className="text-[11px] text-gray-400 mt-0.5">Este texto reemplaza el nombre del producto en la OT, el PDF y la factura.</p>
                       </div>
                     )}
 
@@ -1693,6 +1921,16 @@ export default function WorkOrderDetailPage() {
                     <h2 className="font-semibold text-sm text-gray-800 dark:text-gray-200">Cotizaciones</h2>
                   </div>
 
+                  {(order.items || []).some(i => i.approval_status === 'pendiente') && !isLocked && (
+                    <button
+                      onClick={() => setShowManualApproval(true)}
+                      className="mb-3 w-full flex items-center justify-center gap-1.5 text-xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg py-2 hover:bg-green-100 transition"
+                      title="El cliente aprobó en persona, por teléfono u otro medio"
+                    >
+                      <CheckCircle size={12} /> Registrar aprobación del cliente
+                    </button>
+                  )}
+
                   {pendingUnsent.length > 0 && (
                     <div className="mb-4 p-3 bg-amber-50 border border-amber-100 rounded-xl">
                       <p className="text-xs font-medium text-amber-700 mb-2">
@@ -1738,6 +1976,8 @@ export default function WorkOrderDetailPage() {
                             {q.status === 'respondida' && (
                               <p className="text-xs text-gray-500 mb-1.5">
                                 {q.approved_by_name} · {localeDate(q.responded_at)}
+                                {q.approval_channel && ` · Registrada por el taller (${MANUAL_APPROVAL_CHANNEL_LABELS[q.approval_channel] || q.approval_channel})`}
+                                {q.approval_notes && <span className="block text-gray-400">{q.approval_notes}</span>}
                               </p>
                             )}
                             <ul className="space-y-1">
@@ -2011,6 +2251,43 @@ export default function WorkOrderDetailPage() {
               {order.customer && !editingCustomer && !hidePrices && (
                 <WorkOrderDriverSection order={order} onChanged={() => fetchOrder(id)} />
               )}
+            </div>
+
+            {/* Vendedor (comisión por facturación) */}
+            <div className="bg-white dark:bg-graphite border border-gray-100 dark:border-white/10 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <User size={15} className="text-blue-600" />
+                <h2 className="font-semibold text-sm text-gray-800 dark:text-gray-200">Vendedor</h2>
+              </div>
+              {order.sale_id || hidePrices || sellers.length === 0 ? (
+                order.seller
+                  ? <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{order.seller.first_name} {order.seller.last_name}</p>
+                  : <p className="text-sm text-gray-400 italic">Sin vendedor</p>
+              ) : (
+                <select
+                  value={order.seller_id || ''}
+                  disabled={savingSeller}
+                  onChange={async (e) => {
+                    setSavingSeller(true);
+                    try {
+                      await workOrdersApiOffline.update(id, { seller_id: e.target.value || null }, order?.updated_at);
+                      await fetchOrder(id);
+                      toast.success('Vendedor actualizado');
+                    } catch (err) {
+                      toast.error(err?.response?.data?.message || 'No se pudo cambiar el vendedor');
+                    } finally {
+                      setSavingSeller(false);
+                    }
+                  }}
+                  className="w-full px-3 py-1.5 text-sm border border-gray-200 dark:border-white/10 rounded-lg bg-white dark:bg-graphite-2">
+                  <option value="">Sin vendedor</option>
+                  {order.seller && !sellers.some(u => u.id === order.seller_id) && (
+                    <option value={order.seller_id}>{order.seller.first_name} {order.seller.last_name}</option>
+                  )}
+                  {sellers.map(u => <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>)}
+                </select>
+              )}
+              <p className="text-[11px] text-gray-400 mt-1">La factura de esta OT queda a su nombre para la comisión.</p>
             </div>
 
             {/* Técnico */}
@@ -2437,6 +2714,26 @@ export default function WorkOrderDetailPage() {
                   />
                 </div>
 
+                {/* Documentos recibidos -- salen marcados en la orden de servicio impresa */}
+                {serviceOrderPrint.enabled && serviceOrderPrint.received_documents.length > 0 && (
+                  <div className="bg-white rounded-xl p-3 border border-gray-200">
+                    <p className="text-sm font-semibold text-gray-700 mb-2">Documentos que se reciben</p>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2">
+                      {serviceOrderPrint.received_documents.map((d) => {
+                        const list = Array.isArray(checklist.received_documents) ? checklist.received_documents : [];
+                        return (
+                          <label key={d} className="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" className="w-4 h-4 rounded" disabled={checklistReadonly}
+                              checked={list.includes(d)}
+                              onChange={(e) => setCL('received_documents', e.target.checked ? [...list, d] : list.filter((x) => x !== d))} />
+                            {d}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Objetos dejados -- van en el acta de ingreso que acepta el cliente */}
                 <div className="bg-white rounded-xl p-3 border border-gray-200">
                   <p className="text-sm font-semibold text-gray-700 mb-1">Objetos dejados en el vehículo</p>
@@ -2482,134 +2779,84 @@ export default function WorkOrderDetailPage() {
         <ProductImageViewer product={viewingImage} onClose={() => setViewingImage(null)} />
       )}
 
-      {showGenSaleModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-              <div className="p-6 border-b border-gray-100">
-                <h2 className="text-lg font-bold text-gray-900">¿Qué documento deseas generar?</h2>
-                <p className="text-sm text-gray-500 mt-1">
-                  La OT quedará marcada como <strong>{genPickedUp || order?.status === 'entregado' || !order?.vehicle_id ? 'Entregada' : 'Por retirar'}</strong>
-                </p>
-              </div>
-              <div className="p-5 space-y-3">
-                {billTo && (
-                  <p className={`text-sm rounded-lg px-3 py-2 ${order?.driver_customer_id ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-gray-600'}`}>
-                    A nombre de: <span className="font-semibold">{billTo.business_name || [billTo.first_name, billTo.last_name].filter(Boolean).join(' ')}</span>
-                    {order?.driver_customer_id && <span className="block text-xs">Conductor (el vehículo es de {order.customer ? (order.customer.business_name || [order.customer.first_name, order.customer.last_name].filter(Boolean).join(' ')) : 'otra persona'})</span>}
-                  </p>
-                )}
-                {taxConfig?.aiu?.enabled && (
-                <div className="rounded-xl border border-gray-200 p-3 space-y-2">
-                  <label className="flex items-start gap-2 text-sm text-gray-700">
-                    <input
-                      type="checkbox"
-                      checked={genAiu.enabled}
-                      onChange={(e) => setGenAiu(a => ({ ...a, enabled: e.target.checked }))}
-                      className="mt-0.5 h-4 w-4 rounded border-gray-300"
-                    />
-                    <span>
-                      <span className="font-medium">Facturar como AIU</span>
-                      <span className="block text-xs text-gray-500">Los ítems son el costo directo; el IVA va solo sobre la Utilidad.</span>
-                    </span>
-                  </label>
-                  {genAiu.enabled && (
-                    <>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[['admin_pct', 'Admin. %'], ['unforeseen_pct', 'Imprev. %'], ['profit_pct', 'Utilidad %']].map(([k, label]) => (
-                          <label key={k} className="text-xs text-gray-600">{label}
-                            <input type="number" min="0" max="100" step="0.01" value={genAiu[k]}
-                              onChange={(e) => setGenAiu(a => ({ ...a, [k]: e.target.value }))}
-                              className="mt-1 w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm" />
-                          </label>
-                        ))}
-                      </div>
-                      <input type="text" value={genAiu.object} placeholder="Contrato por concepto de…"
-                        onChange={(e) => setGenAiu(a => ({ ...a, object: e.target.value }))}
-                        className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm" />
-                    </>
-                  )}
-                </div>
-                )}
-                {parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0) > 0.01 && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                    <label className="block text-sm font-medium text-amber-900">
-                      Saldo pendiente: {COP(parseFloat(order.total_amount || 0) - parseFloat(order.paid_amount || 0))}
+      <ConfirmSaleWithPaymentModal
+        isOpen={showGenSaleModal}
+        onClose={() => { if (!generatingSale) setShowGenSaleModal(false); }}
+        onConfirm={confirmGenerateSale}
+        loading={generatingSale}
+        title={isQuickFlow() ? 'Facturar ya' : 'Generar documento de la OT'}
+        confirmLabel={isQuickFlow() ? '✓ Facturar' : '✓ Generar documento'}
+        saleTotal={Math.max(0, Math.round((parseFloat(order?.total_amount || 0) - parseFloat(order?.paid_amount || 0)) * 100) / 100)}
+        totalLabel={parseFloat(order?.paid_amount || 0) > 0
+          ? `Saldo por cobrar (total ${COP(order?.total_amount)} − abonos ${COP(order?.paid_amount)})`
+          : 'Total de la OT'}
+        currentDocType={genDocPreset}
+        defaultCreditDays={genCreditDays}
+        customerId={enabledModules?.includes('receivables') ? billToId : null}
+        canCreateAdvance={false}
+        allowCredit={!!billToId && String(billTo?.tax_id || '').trim() !== '222222222222'}
+      >
+        {billTo && (
+          <p className={`text-sm rounded-lg px-3 py-2 ${order?.driver_customer_id ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-gray-600'}`}>
+            A nombre de: <span className="font-semibold">{billTo.business_name || [billTo.first_name, billTo.last_name].filter(Boolean).join(' ')}</span>
+            {order?.driver_customer_id && <span className="block text-xs">Conductor (el vehículo es de {order.customer ? (order.customer.business_name || [order.customer.first_name, order.customer.last_name].filter(Boolean).join(' ')) : 'otra persona'})</span>}
+          </p>
+        )}
+        {taxConfig?.aiu?.enabled && (
+          <div className="rounded-xl border border-gray-200 p-3 space-y-2">
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={genAiu.enabled}
+                onChange={(e) => setGenAiu(a => ({ ...a, enabled: e.target.checked }))}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300"
+              />
+              <span>
+                <span className="font-medium">Facturar como AIU</span>
+                <span className="block text-xs text-gray-500">Los ítems son el costo directo; el IVA va solo sobre la Utilidad. El total cambia: lo que no cubra el pago queda por cobrar.</span>
+              </span>
+            </label>
+            {genAiu.enabled && (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {[['admin_pct', 'Admin. %'], ['unforeseen_pct', 'Imprev. %'], ['profit_pct', 'Utilidad %']].map(([k, label]) => (
+                    <label key={k} className="text-xs text-gray-600">{label}
+                      <input type="number" min="0" max="100" step="0.01" value={genAiu[k]}
+                        onChange={(e) => setGenAiu(a => ({ ...a, [k]: e.target.value }))}
+                        className="mt-1 w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm" />
                     </label>
-                    <p className="text-xs text-amber-800 mt-0.5 mb-2">Se emite a crédito. Plazo de pago:</p>
-                    <select
-                      value={genCreditDays}
-                      onChange={(e) => setGenCreditDays(parseInt(e.target.value, 10))}
-                      className="w-full border border-amber-300 rounded-lg px-2 py-1.5 text-sm bg-white"
-                    >
-                      {[...new Set([0, 8, 15, 30, 45, 60, 90, genCreditDays])].sort((a, b) => a - b).map((days) => (
-                        <option key={days} value={days}>{days === 0 ? 'Vence hoy' : `${days} días`}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {order?.status !== 'entregado' && order?.vehicle_id && (
-                  <label className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 p-3 cursor-pointer dark:bg-violet-900/20 dark:border-violet-800/40">
-                    <input type="checkbox" checked={genPickedUp} onChange={(e) => setGenPickedUp(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300" />
-                    <span>
-                      <span className="block text-sm font-medium text-violet-900 dark:text-violet-200">El cliente retira el vehículo ahora</span>
-                      <span className="block text-xs text-violet-800 dark:text-violet-300 mt-0.5">
-                        {genPickedUp ? 'La OT queda Entregada y libera su bahía.' : 'La OT queda Por retirar: sigue ocupando espacio en el tablero hasta que la entregues.'}
-                      </span>
-                    </span>
-                  </label>
-                )}
-                {[
-                  {
-                    type: 'remision',
-                    Icon: ClipboardDocumentListIcon,
-                    label: 'Remisión',
-                    desc: 'Documento de entrega. Sin efecto fiscal inmediato.',
-                    color: 'border-blue-200 hover:border-blue-400 hover:bg-blue-50',
-                    badge: 'text-blue-700 bg-blue-100',
-                  },
-                  {
-                    type: 'factura',
-                    Icon: DocumentTextIcon,
-                    label: 'Factura',
-                    desc: 'Documento fiscal con validez ante la DIAN.',
-                    color: 'border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50',
-                    badge: 'text-emerald-700 bg-emerald-100',
-                  },
-                ].map(({ type, Icon, label, desc, color, badge }) => (
-                  <button
-                    key={type}
-                    disabled={generatingSale}
-                    onClick={() => confirmGenerateSale(type)}
-                    className={`w-full flex items-start gap-4 p-4 border-2 rounded-xl transition-all text-left disabled:opacity-60 ${color}`}
-                  >
-                    <Icon className="w-6 h-6 shrink-0 text-gray-500 mt-0.5" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-gray-900">{label}</p>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badge}`}>{label}</span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-0.5">{desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-              <div className="px-5 pb-5">
-                <button
-                  onClick={() => setShowGenSaleModal(false)}
-                  className="w-full py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50 transition"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
+                  ))}
+                </div>
+                <input type="text" value={genAiu.object} placeholder="Contrato por concepto de…"
+                  onChange={(e) => setGenAiu(a => ({ ...a, object: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm" />
+              </>
+            )}
           </div>
         )}
+        {order?.status !== 'entregado' && order?.vehicle_id && (
+          <label className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 p-3 cursor-pointer">
+            <input type="checkbox" checked={genPickedUp} onChange={(e) => setGenPickedUp(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300" />
+            <span>
+              <span className="block text-sm font-medium text-violet-900">El cliente retira el vehículo ahora</span>
+              <span className="block text-xs text-violet-800 mt-0.5">
+                {genPickedUp ? 'La OT queda Entregada y libera su bahía.' : 'La OT queda Por retirar: sigue ocupando espacio en el tablero hasta que la entregues.'}
+              </span>
+            </span>
+          </label>
+        )}
+      </ConfirmSaleWithPaymentModal>
 
       {showRevertModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget && !reverting) setShowRevertModal(false); }}>
           <div className="bg-white dark:bg-graphite-2 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="p-6 border-b border-gray-100 dark:border-white/10">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Reversar estado de la OT</h2>
+            <div className="p-6 border-b border-gray-100 dark:border-white/10 relative">
+              <button type="button" onClick={() => setShowRevertModal(false)} disabled={reverting}
+                className="absolute top-4 right-4 p-1 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10" title="Cerrar (Esc)">
+                <X size={18} />
+              </button>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 pr-8">Reversar estado de la OT</h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                 La OT está bloqueada en <strong>{STATUS_CONFIG[order.status]?.label}</strong>. Al reversar podrás
                 volver a editarla.
@@ -2681,9 +2928,8 @@ export default function WorkOrderDetailPage() {
         missingFields={dianIncompleteModal?.missingFields || []}
         onClose={() => setDianIncompleteModal(null)}
         onCompleted={() => {
-          const docType = dianIncompleteModal?.docType;
           setDianIncompleteModal(null);
-          if (docType) confirmGenerateSale(docType, { skipPendingCheck: true });
+          if (lastGenRef.current) confirmGenerateSale(lastGenRef.current);
         }}
       />
       <PendingBillingNotice
@@ -2696,17 +2942,14 @@ export default function WorkOrderDetailPage() {
         choices={[
           pendingNotice?.others?.length > 0 && !pendingNotice?.disabledReason && { key: 'group', primary: true, label: 'Facturar junto con las demás', description: 'Elige qué OT y remisiones van en una sola factura.' },
           pendingNotice?.open?.length > 0 && { key: 'hold', primary: !pendingNotice?.others?.length || !!pendingNotice?.disabledReason, label: 'Esperar y facturar después', description: 'No se genera documento: esta OT queda Lista hasta que terminen las otras.' },
-          pendingNotice?.docType === 'factura'
-            ? { key: 'single', label: 'Facturar solo esta OT', description: 'Emite la factura de esta OT ahora.' }
-            : { key: 'single', label: 'Generar solo la remisión de esta OT', description: pendingNotice?.disabledReason ? 'Genera la remisión de esta OT ahora.' : 'Podrás agruparla después con las demás (solo dentro de este mes).' },
-          pendingNotice?.docType === 'factura' && !pendingNotice?.disabledReason && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda cerrada y la remisión pendiente para agruparla (solo dentro de este mes).' },
+          { key: 'single', label: 'Generar el documento solo de esta OT', description: 'Factura o remisión de esta OT ahora, con su cobro.' },
+          !pendingNotice?.disabledReason && { key: 'wait', label: 'Cerrar con remisión y facturar después', description: 'La OT queda cerrada y la remisión pendiente para agruparla (solo dentro de este mes).' },
         ].filter(Boolean)}
         onChoose={(choice) => {
-          const docType = pendingNotice?.docType;
           setPendingNotice(null);
           if (choice === 'hold') toast(pendingNotice?.disabledReason ? 'La OT sigue en Lista: genera su documento cuando quieras.' : 'La OT sigue en Lista. Factúrala con las demás desde el listado de OT o Ventas → Pendientes por facturar.', { duration: 7000 });
           else if (choice === 'group') setGroupBilling(true);
-          else confirmGenerateSale(choice === 'wait' ? 'remision' : docType, { skipPendingCheck: true });
+          else { setGenDocPreset(choice === 'wait' ? 'remision' : null); setShowGenSaleModal(true); }
         }}
       />
       <PendingBillingModal

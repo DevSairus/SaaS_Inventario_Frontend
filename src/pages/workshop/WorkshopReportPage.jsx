@@ -1,5 +1,6 @@
 import { alertDialog } from '../../utils/dialogs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { workOrderTypesApi } from '../../api/workOrderTypes';
 import Layout from '../../components/layout/Layout';
 import axios from '../../api/axios';
 import ExcelJS from 'exceljs';
@@ -18,6 +19,11 @@ export default function WorkshopReportPage() {
 
   const [filters, setFilters] = useState({ date_from: firstOfMonth, date_to: today });
   const [includePending, setIncludePending] = useState(false);
+  // Tipos de orden (segmentación): el filtro solo aparece si la empresa los usa.
+  const [orderTypes, setOrderTypes] = useState([]);
+  useEffect(() => {
+    workOrderTypesApi.list().then((r) => setOrderTypes(r.data.data || [])).catch(() => setOrderTypes([]));
+  }, []);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -40,6 +46,7 @@ export default function WorkshopReportPage() {
     const rows = data.data.map(r => ({
       'N° Orden':          r.order_number,
       'Estado':            STATUS_LABELS[r.status] || r.status,
+      ...(orderTypes.length ? { 'Tipo de orden': r.order_type || 'Sin tipo' } : {}),
       'Cliente':           r.customer,
       'Vehículo':          r.vehicle,
       'Técnico':           r.technician,
@@ -101,6 +108,18 @@ export default function WorkshopReportPage() {
               onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
               className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           </div>
+          {orderTypes.length > 0 && (
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">Tipo de orden</label>
+              <select value={filters.order_type_id || ''}
+                onChange={e => setFilters(f => ({ ...f, order_type_id: e.target.value || undefined }))}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                <option value="">Todos</option>
+                {orderTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <option value="none">Sin tipo</option>
+              </select>
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm text-gray-700 pb-2 cursor-pointer select-none">
             <input type="checkbox" checked={includePending}
               onChange={e => setIncludePending(e.target.checked)}
@@ -148,6 +167,33 @@ export default function WorkshopReportPage() {
           </div>
         )}
 
+        {/* Por tipo de orden */}
+        {s?.by_order_type?.length > 0 && orderTypes.length > 0 && (
+          <div className="bg-white rounded-xl shadow overflow-hidden">
+            <div className="p-4 border-b"><h3 className="font-bold text-gray-800">Por tipo de orden</h3></div>
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  {['Tipo', 'OT', 'Total', 'Costo repuestos', 'Margen neto'].map(h => (
+                    <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {s.by_order_type.map(t => (
+                  <tr key={t.order_type}>
+                    <td className="px-3 py-2 text-sm font-medium text-gray-800">{t.order_type}</td>
+                    <td className="px-3 py-2 text-sm text-gray-600">{t.orders}</td>
+                    <td className="px-3 py-2 text-sm text-gray-900">{fmt(t.revenue)}</td>
+                    <td className="px-3 py-2 text-sm text-gray-600">{fmt(t.parts_cost)}</td>
+                    <td className="px-3 py-2 text-sm text-gray-900">{fmt(t.net_margin)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {/* Tabla */}
         {data && (
           <div className="bg-white rounded-xl shadow overflow-hidden">
@@ -161,7 +207,7 @@ export default function WorkshopReportPage() {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      {['N° Orden','Estado','Cliente','Vehículo','Técnico','Creación','Entrega','Días','M. Obra','Repuestos','Total','Pendiente','Costo Repuestos','Costo M. Obra','Margen Neto','Margen %'].map(h => (
+                      {['N° Orden','Estado', ...(orderTypes.length ? ['Tipo'] : []),'Cliente','Vehículo','Técnico','Creación','Entrega','Días','M. Obra','Repuestos','Total','Pendiente','Costo Repuestos','Costo M. Obra','Margen Neto','Margen %'].map(h => (
                         <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
@@ -178,6 +224,7 @@ export default function WorkshopReportPage() {
                             'bg-yellow-100 text-yellow-700'
                           }`}>{STATUS_LABELS[r.status] || r.status}</span>
                         </td>
+                        {orderTypes.length > 0 && <td className="px-3 py-2 text-sm text-gray-600 whitespace-nowrap">{r.order_type || '—'}</td>}
                         <td className="px-3 py-2 text-sm text-gray-700 max-w-32 truncate">{r.customer}</td>
                         <td className="px-3 py-2 text-sm text-gray-600 whitespace-nowrap">{r.vehicle}</td>
                         <td className="px-3 py-2 text-sm text-gray-600 whitespace-nowrap">{r.technician}</td>

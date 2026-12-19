@@ -89,6 +89,15 @@ const ConfirmSaleWithPaymentModal = ({
   // false = el cliente es CONSUMIDOR FINAL: solo se puede confirmar pagando
   // todo (sin Parcial ni Crédito). El backend también lo valida.
   allowCredit = true,
+  // Para reusar la ventana en otros flujos (ej. facturar una OT): título,
+  // etiqueta del total, texto del botón y un bloque propio debajo del tipo
+  // de documento.
+  title = null,
+  totalLabel = null,
+  confirmLabel = null,
+  children = null,
+  // Plazo sugerido al elegir parcial / crédito (ej. el del cliente).
+  defaultCreditDays = 30,
 }) => {
   const isPaymentMode = mode === 'payment';
   const blockCredit = !isPaymentMode && !allowCredit;
@@ -121,9 +130,15 @@ const ConfirmSaleWithPaymentModal = ({
       setPaymentMethod('cash');
       setPaidAmount(saleTotal);
       setPaymentType('full');
-      setCreditDays(30);
-      setCustomDays('');
-      setUseCustomDays(false);
+      if (CREDIT_DAYS_OPTIONS.includes(Number(defaultCreditDays))) {
+        setCreditDays(Number(defaultCreditDays));
+        setCustomDays('');
+        setUseCustomDays(false);
+      } else {
+        setCreditDays(30);
+        setCustomDays(Number(defaultCreditDays) > 0 ? String(defaultCreditDays) : '');
+        setUseCustomDays(Number(defaultCreditDays) > 0);
+      }
       setCashReceived('');
       setBankAccountId(null);
       setExcessToAdvance(false);
@@ -313,7 +328,7 @@ const ConfirmSaleWithPaymentModal = ({
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-bold text-white flex items-center gap-2">
                   <CreditCardIcon className="w-6 h-6" />
-                  {isPaymentMode ? 'Registrar Pago' : 'Confirmar Venta'}
+                  {title || (isPaymentMode ? 'Registrar Pago' : 'Confirmar Venta')}
                 </h3>
                 <button type="button" onClick={onClose} className="text-white hover:text-gray-200 transition-colors">
                   <XMarkIcon className="w-6 h-6" />
@@ -348,9 +363,11 @@ const ConfirmSaleWithPaymentModal = ({
               </div>
               )}
 
+              {children}
+
               {/* Total */}
               <div className="bg-gray-50 rounded-lg p-4 border-2 border-gray-200">
-                <p className="text-sm text-gray-600 mb-1">{isPaymentMode ? 'Saldo pendiente' : 'Total de la Venta'}</p>
+                <p className="text-sm text-gray-600 mb-1">{totalLabel || (isPaymentMode ? 'Saldo pendiente' : 'Total de la Venta')}</p>
                 <p className="text-3xl font-bold text-gray-900">${saleTotal.toLocaleString('es-CO')}</p>
               </div>
 
@@ -791,7 +808,7 @@ const ConfirmSaleWithPaymentModal = ({
                     </svg>
                     Procesando...
                   </span>
-                ) : (isPaymentMode ? '✓ Registrar Pago' : '✓ Confirmar Venta')}
+                ) : (confirmLabel || (isPaymentMode ? '✓ Registrar Pago' : '✓ Confirmar Venta'))}
               </button>
             </div>
           </form>

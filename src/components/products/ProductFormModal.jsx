@@ -88,6 +88,7 @@ const ProductFormModal = ({ isOpen, onClose, product = null, newKind = null }) =
     tax_percentage: 19,
     price_includes_tax: false,
     is_labor: false,
+    custom_description: false,
     standard_hours: '',
     labor_pricing_mode: 'fixed',
     tax_config: {
@@ -197,6 +198,7 @@ const ProductFormModal = ({ isOpen, onClose, product = null, newKind = null }) =
         tax_percentage: productTaxPercentage,
         price_includes_tax: product.price_includes_tax || false,
         is_labor: product.is_labor || false,
+        custom_description: product.custom_description || false,
         standard_hours: product.standard_hours != null ? String(Number(product.standard_hours)) : '',
         labor_pricing_mode: product.labor_pricing_mode || 'fixed',
         tax_config: product.tax_config || {
@@ -251,6 +253,7 @@ const ProductFormModal = ({ isOpen, onClose, product = null, newKind = null }) =
         tax_percentage: 19,
         price_includes_tax: false,
         is_labor: false,
+    custom_description: false,
         standard_hours: '',
         labor_pricing_mode: 'fixed',
         ...(newKind === 'labor' || newKind === 'services' ? {
@@ -1305,6 +1308,23 @@ const ProductFormModal = ({ isOpen, onClose, product = null, newKind = null }) =
                       <p className="text-sm font-medium text-gray-800 dark:text-gray-200">Es mano de obra (aplica comisión a técnico)</p>
                       <p className="text-xs text-gray-500 dark:text-gray-500">
                         Al agregarlo a una Orden de Trabajo, el ítem se precarga como "Mano de obra" en vez de "Servicio" genérico.
+                      </p>
+                    </div>
+                  </label>
+                )}
+
+                {formData.product_type === 'service' && (
+                  <label className="mt-3 flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-white/10 cursor-pointer hover:border-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={!!formData.custom_description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, custom_description: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                    />
+                    <div>
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200">Descripción libre en la OT</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-500">
+                        Al agregarlo a una Orden de Trabajo se escribe el trabajo realizado, y ese texto reemplaza el nombre en la OT, el PDF y la factura. Conserva la cuenta contable y la comisión de este producto.
                       </p>
                     </div>
                   </label>

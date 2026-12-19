@@ -334,3 +334,18 @@ body {
 .qty-input { -moz-appearance: textfield; appearance: textfield; }
 .qty-input::-webkit-outer-spin-button,
 .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* =============================================
+   VENTANAS (modales) HECHAS A MANO
+   Muchas pantallas arman su ventana con un fondo
+   "fixed inset-0 flex items-center justify-center" sin
+   altura máxima: en pantallas bajas (portátil 14") la
+   ventana se salía por arriba y por abajo y no se
+   alcanzaban los botones de Cancelar / Confirmar.
+   Con esto el fondo se desplaza y "safe center" evita
+   que la parte de arriba quede cortada.
+   ============================================= */
+.fixed.inset-0.items-center.justify-center {
+  overflow-y: auto;
+  align-items: safe center;
+}

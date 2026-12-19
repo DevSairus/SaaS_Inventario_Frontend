@@ -106,6 +106,8 @@ export const workOrdersApi = {
   sendQuoteRequest: (id) => axios.post(`/workshop/work-orders/${id}/quote-requests`),
   resendQuoteRequest: (id, quoteRequestId) => axios.post(`/workshop/work-orders/${id}/quote-requests/${quoteRequestId}/resend`),
   applyApprovedItems: (id, quoteRequestId) => axios.post(`/workshop/work-orders/${id}/quote-requests/${quoteRequestId}/apply`),
+  registerManualApproval: (id, data) => axios.post(`/workshop/work-orders/${id}/quote-requests/manual-approval`, data),
+  closeWithoutInvoice: (id, data = {}) => axios.post(`/workshop/work-orders/${id}/close-without-invoice`, data),
   // Notificaciones de cotizaciones respondidas por el cliente
   getPendingQuoteNotifications: () => axios.get('/workshop/work-orders/quote-notifications/pending'),
   markQuoteNotificationSeen: (quoteRequestId) => axios.post(`/workshop/work-orders/quote-notifications/${quoteRequestId}/seen`),

@@ -39,6 +39,14 @@ const salesApi = {
   // Actualizar venta
   update: (id, data) => api.put(`/sales/${id}`, data),
 
+  // Vendedor (comisión por facturación)
+  getSellers: () => api.get('/sales/sellers'),
+  setSeller: (id, sellerId) => api.patch(`/sales/${id}/seller`, { seller_id: sellerId || null }),
+
+  // Informe detallado de ventas y comisión de vendedores
+  getDetailedReport: (params = {}, config = {}) => api.get('/sales/reports/detailed', { params, ...config }),
+  getSellerCommissions: (params = {}, config = {}) => api.get('/sales/reports/seller-commissions', { params, ...config }),
+
   // Confirmar venta (actualiza inventario)
   confirm: (id, paymentData) => api.post(`/sales/${id}/confirm`, paymentData),
 

@@ -24,6 +24,7 @@ import { daysSinceText } from '../../utils/daysSince';
 import { getPreferredPageSize } from '../../utils/pageSize';
 import useWhatsAppPitbox from '../../hooks/useWhatsAppPitbox';
 import { localeDate } from '../../utils/formatters';
+import { workOrderTypesApi } from '../../api/workOrderTypes';
 
 const STATUS_CONFIG = {
   recibido:   {
@@ -104,6 +105,12 @@ export default function WorkOrdersPage() {
   const multiBranch = branches.length > 1;
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const [branchId, setBranchId] = useState('');
+  // Tipo de orden: filtro solo si la empresa tiene tipos.
+  const [orderTypes, setOrderTypes] = useState([]);
+  const [orderTypeId, setOrderTypeId] = useState('');
+  useEffect(() => {
+    workOrderTypesApi.list().then((r) => setOrderTypes(r.data.data || [])).catch(() => setOrderTypes([]));
+  }, []);
   // Facturar varias OT del mismo cliente en una sola factura (si la empresa
   // factura remisiones y no las oculta; ver pendingBilling.service.js).
   const features = useTenantStore(s => s.features);
@@ -112,7 +119,8 @@ export default function WorkOrdersPage() {
   const [groupBilling, setGroupBilling] = useState(false);
   // A quién se factura: el conductor si la OT tiene uno distinto al propietario.
   const billToId = (o) => o.driver_customer_id || o.customer_id || null;
-  const isBillable = (o) => ['listo', 'por_retirar', 'entregado'].includes(o.status) && !o.sale_id && !!billToId(o);
+  const isBillable = (o) => ['listo', 'por_retirar', 'entregado'].includes(o.status) && !o.sale_id && !!billToId(o)
+    && !(o.order_type && !o.order_type.generates_invoice); // garantías y otros tipos sin factura
   const toggleSelected = (e, order, customerName) => {
     e.stopPropagation();
     setSelected(prev => prev.some(x => x.id === order.id)
@@ -130,8 +138,8 @@ export default function WorkOrdersPage() {
   const activeStatuses = ['recibido','en_proceso','en_espera','listo'];
   useEffect(() => {
     const statusParam = status === 'activas' ? activeStatuses.join(',') : status;
-    fetchWorkOrders({ search, status: statusParam, page, limit: pageSize, ...(branchId ? { branch_id: branchId } : {}) });
-  }, [search, status, page, pageSize, branchId]);
+    fetchWorkOrders({ search, status: statusParam, page, limit: pageSize, ...(branchId ? { branch_id: branchId } : {}), ...(orderTypeId ? { order_type_id: orderTypeId } : {}) });
+  }, [search, status, page, pageSize, branchId, orderTypeId]);
   useUrlPageSync(page, setPage);
 
   const statuses = Object.entries(STATUS_CONFIG);
@@ -218,6 +226,18 @@ export default function WorkOrdersPage() {
             {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         )}
+        {orderTypes.length > 0 && (
+          <select
+            value={orderTypeId}
+            onChange={e => { setOrderTypeId(e.target.value); setPage(1); }}
+            aria-label="Filtrar por tipo de orden"
+            className="sm:w-48 px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-graphite"
+          >
+            <option value="">Todos los tipos</option>
+            {orderTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="none">Sin tipo</option>
+          </select>
+        )}
       </div>
 
       {/* Lista */}
@@ -277,6 +297,11 @@ export default function WorkOrdersPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`font-bold text-sm ${sc.number}`}>{order.order_number}</span>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${sc.badge} inline-flex items-center gap-1`}>{sc.Icon && <sc.Icon className="w-3 h-3" />}{sc.label}</span>
+                        {order.order_type && (
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium text-white" style={{ backgroundColor: order.order_type.color || '#6b7280' }}>
+                            {order.order_type.name}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500 flex-wrap">
                         <span className="font-mono font-bold text-gray-700">{order.vehicle?.plate || '—'}</span>

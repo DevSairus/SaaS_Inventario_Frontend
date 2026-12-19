@@ -14,8 +14,10 @@ import useAuthStore from '../../store/authStore';
 import TaxConfigSection from '../../components/settings/TaxConfigSection';
 import ConsentSettingsTab from '../../components/settings/ConsentSettingsTab';
 import VehicleReminderSettings from '../../components/settings/VehicleReminderSettings';
+import ServiceOrderPrintSettings from '../../components/settings/ServiceOrderPrintSettings';
 import VehicleTypesSettings from '../../components/settings/VehicleTypesSettings';
 import WorkshopBaysSettings from '../../components/settings/WorkshopBaysSettings';
+import WorkOrderTypesSettings from '../../components/settings/WorkOrderTypesSettings';
 import WhatsAppSettingsTab from '../../components/settings/WhatsAppSettingsTab';
 import { invalidateRetentionCatalog } from '../../hooks/useRetentionCatalog';
 import { Building2, Receipt, ShoppingCart, Wrench, Landmark, MessageCircle, Printer, Package, FileText, ShieldCheck } from 'lucide-react';
@@ -34,7 +36,7 @@ const TenantSettingsPage = () => {
   const canEdit = ['admin', 'manager', 'super_admin'].includes(user?.role);
   // /dian/config exige estos roles (App.jsx y backend dian.routes.js).
   const canConfigureDian = ['admin', 'manager', 'accountant'].includes(user?.role);
-  const { setFeatures, setTaxConfig, setVehicleTypes } = useTenantStore();
+  const { setFeatures, setTaxConfig, setVehicleTypes, setServiceOrderPrint, setQuickInvoice } = useTenantStore();
   const enabledModules = useTenantStore((s) => s.enabledModules) || [];
   const hasTreasury = enabledModules.includes('treasury');
   const hasWorkshop = enabledModules.includes('workshop');
@@ -240,6 +242,8 @@ const TenantSettingsPage = () => {
         setFeatures(config.features || {});
         setTaxConfig(config.tax_config || {});
         setVehicleTypes(config.business_config?.vehicle_types);
+        setServiceOrderPrint(config.business_config?.service_order_print);
+        setQuickInvoice(config.business_config?.workshop_quick_invoice === true);
         invalidateRetentionCatalog();
         // El backend ya invalidó todas las sesiones del tenant
         // (utils/sessionRevocation.js): cerrar la propia de una vez.
@@ -977,6 +981,7 @@ const TenantSettingsPage = () => {
 
           {/* Taller — Bahías por sede + enlace de la pantalla del TV (guarda al instante) */}
           {hasWorkshop && <WorkshopBaysSettings canEdit={canEdit} />}
+          {hasWorkshop && <WorkOrderTypesSettings canEdit={canEdit} />}
 
           {/* Taller — Tipos de vehículo que atiende (tipo de establecimiento) */}
           <VehicleTypesSettings
@@ -986,6 +991,48 @@ const TenantSettingsPage = () => {
               business_config: { ...prev.business_config, vehicle_types: types },
             }))}
           />
+
+          {/* Taller — Facturar la OT en un solo paso (business_config.workshop_quick_invoice) */}
+          {hasWorkshop && (
+            <Card>
+              <div className="p-6 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-semibold mb-1">Facturar OT en un solo paso</h2>
+                  <p className="text-sm text-gray-500">
+                    Muestra el botón <strong>Facturar ya</strong> en las OT recibidas, en proceso o en espera: la OT pasa a Listo y
+                    se genera la factura o remisión de una vez, sin cambiar de estado a mano. Útil para servicios rápidos.
+                    La OT no debe tener ítems pendientes de aprobación del cliente.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => setConfig(prev => ({
+                    ...prev,
+                    business_config: { ...prev.business_config, workshop_quick_invoice: !prev.business_config?.workshop_quick_invoice },
+                  }))}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 disabled:opacity-50 ${
+                    config.business_config?.workshop_quick_invoice ? 'bg-blue-600' : 'bg-gray-300'
+                  }`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    config.business_config?.workshop_quick_invoice ? 'translate-x-6' : 'translate-x-1'
+                  }`} />
+                </button>
+              </div>
+            </Card>
+          )}
+
+          {/* Taller — Orden de servicio impresa (condiciones, desprendible, retiro) */}
+          {hasWorkshop && (
+            <ServiceOrderPrintSettings
+              businessConfig={config.business_config}
+              onChange={(value) => setConfig(prev => ({
+                ...prev,
+                business_config: { ...prev.business_config, service_order_print: value },
+              }))}
+            />
+          )}
 
           {/* Taller — Recordatorios de SOAT y técnico-mecánica */}
           <VehicleReminderSettings

@@ -17,6 +17,7 @@ import useFormDraft from '../../hooks/useFormDraft';
 import useReceptionNotice from '../../components/workshop/receptionNotice';
 import NewVehicleInlineForm, { emptyNewVehicle, newVehicleFromRunt } from '../../components/workshop/NewVehicleInlineForm';
 import useTenantStore from '../../store/tenantStore';
+import { workOrderTypesApi } from '../../api/workOrderTypes';
 import DocumentTypeSelect from '../../components/customers/DocumentTypeSelect';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import { enabledVehicleTypes, defaultVehicleType, meterUnitOf, defaultMeterUnit, meterName } from '../../constants/vehicleTypes';
@@ -142,8 +143,15 @@ export default function WorkOrderFormPage() {
   const [form, setForm] = useState({
     vehicle_id: '', customer_id: '', driver_customer_id: '', technician_id: '',
     warehouse_id: '', mileage_in: '', problem_description: '', promised_at: '', notes: '',
+    order_type_id: '',
     opportunity_id: opportunityId || null,
   });
+
+  // Tipos de orden activos de la empresa: sin tipos, el campo no aparece.
+  const [orderTypes, setOrderTypes] = useState([]);
+  useEffect(() => {
+    workOrderTypesApi.list({ active: 1 }).then((r) => setOrderTypes(r.data.data || [])).catch(() => setOrderTypes([]));
+  }, []);
 
   // Borrador local (apagón / caída de internet) -- ver hooks/useFormDraft.js.
   // Los ítems de la OT no van acá: se guardan en el servidor al agregarlos
@@ -421,9 +429,6 @@ export default function WorkOrderFormPage() {
     if (!form.problem_description?.trim()) {
       return toast.error('Ingresa la descripción del problema reportado por el cliente');
     }
-    if (!form.promised_at) {
-      return toast.error('La fecha prometida de entrega es requerida — el cliente necesita saber cuándo recoger su vehículo');
-    }
     setSaving(true);
     try {
       const order = await createOrder(form);
@@ -673,13 +678,22 @@ export default function WorkOrderFormPage() {
                   renderItem={(w, q) => <span className="font-medium text-gray-800 dark:text-gray-200"><HighlightMatch text={w.name} query={q} /></span>}
                 />
               </Field>
-              <Field label="Fecha prometida de entrega *">
+              {orderTypes.length > 0 && (
+                <Field label="Tipo de orden">
+                  <select value={form.order_type_id || ''} className={inputCls}
+                    onChange={e => setForm(f => ({ ...f, order_type_id: e.target.value }))}>
+                    <option value="">Sin tipo</option>
+                    {orderTypes.map(t => (
+                      <option key={t.id} value={t.id}>{t.name}{!t.generates_invoice ? ' (no factura)' : ''}</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label="Fecha prometida de entrega">
                 <input type="datetime-local" value={form.promised_at}
-                  className={`${inputCls} ${!form.promised_at ? 'border-amber-300' : 'border-green-300'}`}
+                  className={inputCls}
                   onChange={e => setForm(f => ({ ...f, promised_at: e.target.value }))} />
-                {!form.promised_at && (
-                  <p className="text-xs text-amber-500 mt-1">Campo obligatorio — indica al cliente cuándo estará listo su vehículo</p>
-                )}
+                <p className="text-xs text-gray-400 mt-1">Opcional — si la indicas, el cliente sabe cuándo recoger su vehículo</p>
               </Field>
             </div>
           </div>
@@ -713,7 +727,7 @@ export default function WorkOrderFormPage() {
             className="flex-1 border border-gray-200 text-gray-600 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition">
             Cancelar
           </button>
-          <button type="button" onClick={handleSubmit} disabled={saving || !form.vehicle_id || !form.customer_id || !form.problem_description?.trim() || !form.mileage_in || !form.promised_at}
+          <button type="button" onClick={handleSubmit} disabled={saving || !form.vehicle_id || !form.customer_id || !form.problem_description?.trim() || !form.mileage_in}
             className="flex-1 bg-blue-600 text-white py-2.5 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-blue-700 disabled:opacity-60 transition">
             <Save size={16}/>
             {saving ? 'Guardando...' : 'Crear Orden'}

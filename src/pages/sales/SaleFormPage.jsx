@@ -40,6 +40,7 @@ import BarcodeScanner from '../../components/common/BarcodeScanner';
 import { productsAPI } from '../../api/products';
 import { equivalencesAPI } from '../../api/equivalences';
 import { usersAPI } from '../../api/users';
+import salesApi from '../../api/sales';
 import { getServerOrigin } from '../../utils/env';
 import { 
   formatCurrency, 
@@ -59,6 +60,7 @@ import {
   ClipboardDocumentListIcon,
   DocumentTextIcon,
   WrenchScrewdriverIcon,
+  UserCircleIcon,
   PencilSquareIcon,
   LightBulbIcon,
   MagnifyingGlassIcon as SearchSvgIcon,
@@ -173,6 +175,7 @@ function SaleFormPage() {
 
   const [warehouses, setWarehouses] = useState([]);
   const [technicians, setTechnicians] = useState([]);
+  const [sellers, setSellers] = useState([]);
   const [formData, setFormData] = useState({
     customer_id: '',
     warehouse_id: '',
@@ -187,6 +190,8 @@ function SaleFormPage() {
     vehicle_year: '',
     mileage: '',
     technician_id: '',
+    // Vendedor (comisión por facturación): por defecto quien crea la venta.
+    seller_id: user?.id || '',
     global_discount_type: 'fixed',
     global_discount_value: 0,
     aiu_enabled: false,
@@ -304,6 +309,13 @@ function SaleFormPage() {
     };
     loadTechnicians();
   }, [technicianFieldEnabled]);
+
+  // Vendedores (usuarios activos de la empresa)
+  useEffect(() => {
+    salesApi.getSellers()
+      .then((res) => setSellers(Array.isArray(res?.data?.data) ? res.data.data : []))
+      .catch(() => setSellers([]));
+  }, []);
 
   useEffect(() => {
     fetchCustomers();
@@ -430,6 +442,7 @@ function SaleFormPage() {
         vehicle_year: currentSale.vehicle_year || '',
         mileage: currentSale.mileage || '',
         technician_id: currentSale.technician_id || '',
+        seller_id: currentSale.seller_id || currentSale.created_by || '',
         global_discount_type: currentSale.global_discount_type || 'fixed',
         global_discount_value: currentSale.global_discount_value || 0,
         aiu_enabled: !!currentSale.aiu_enabled,
@@ -1426,6 +1439,29 @@ function SaleFormPage() {
                   ))}
                 </select>
               </div>
+
+              {/* Vendedor — a quién se le liquida la comisión por facturación */}
+              {sellers.length > 0 && (
+                <div className="col-span-1 md:col-span-3 lg:col-span-3">
+                  <label className={labelCls}>
+                    <UserCircleIcon className="w-3.5 h-3.5 inline mr-1" />
+                    Vendedor
+                  </label>
+                  <select
+                    name="seller_id"
+                    value={formData.seller_id || ''}
+                    onChange={handleInputChange}
+                    className={fieldCls}
+                  >
+                    <option value="">Quien registra la venta</option>
+                    {sellers.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.first_name} {s.last_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Técnico — controlado por configuración del tenant */}
               {technicianFieldEnabled && (
